@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { createServerClient } from "@supabase/ssr";
+import { sendWhatsAppMessage } from "@/lib/whatsapp";
 
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const supabaseAnonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
@@ -202,6 +203,17 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    const storePhone = process.env.STORE_WHATSAPP_NUMBER || "201070022015";
+    const summaryText = [
+      "طلب صيانة جديد - البطل فون",
+      `كود المتابعة: ${data.tracking_code}`,
+      `الموديل: ${data.device_model}`,
+      `العطل: ${data.issue}`,
+      `هاتف العميل: ${data.phone}`,
+    ].join("\n");
+
+    await sendWhatsAppMessage(storePhone, summaryText);
+
     return NextResponse.json(
       {
         id: data.id,
@@ -253,15 +265,3 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
-import { sendWhatsAppMessage } from "@/lib/whatsapp";
-
-const storePhone = process.env.STORE_WHATSAPP_NUMBER || "201070022015";
-const summaryText = [
-  "طلب صيانة جديد - البطل فون",
-  `كود المتابعة: ${data.tracking_code}`,
-  `الموديل: ${data.device_model}`,
-  `العطل: ${data.issue}`,
-  `هاتف العميل: ${data.phone}`,
-].join("\n");
-
-await sendWhatsAppMessage(storePhone, summaryText);
