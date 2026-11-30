@@ -135,17 +135,40 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
 
     const deviceModel = String(
-      body.device_model ?? body.deviceModel ?? body.model ?? body.device ?? ""
+      body.device_model ??
+        body.deviceModel ??
+        body.model ??
+        body.device ??
+        body.deviceName ??
+        body.device_name ??
+        ""
     ).trim();
+
     const issue = String(
-      body.issue ?? body.problem ?? body.description ?? body.fault ?? ""
+      body.issue ??
+        body.problem ??
+        body.description ??
+        body.fault ??
+        body.fault_description ??
+        body.faultDescription ??
+        body.issue_description ??
+        body.issueDescription ??
+        ""
     ).trim();
+
     const phone = String(
-      body.phone ?? body.customer_phone ?? body.customerPhone ?? ""
+      body.phone ??
+        body.customer_phone ??
+        body.customerPhone ??
+        body.mobile ??
+        body.tel ??
+        ""
     ).trim();
+
     const customerName = String(
       body.customer_name ?? body.customerName ?? body.name ?? ""
     ).trim();
+
     const notes = String(body.notes ?? "").trim();
 
     if (!deviceModel || !issue || !phone) {
@@ -155,7 +178,8 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    const trackingCode = String(body.tracking_code ?? "").trim() || generateTrackingCode();
+    const trackingCode =
+      String(body.tracking_code ?? "").trim() || generateTrackingCode();
 
     const payload: Record<string, unknown> = {
       tracking_code: trackingCode,
