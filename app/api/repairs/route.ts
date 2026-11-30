@@ -253,3 +253,15 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }
+import { sendWhatsAppMessage } from "@/lib/whatsapp";
+
+const storePhone = process.env.STORE_WHATSAPP_NUMBER || "201070022015";
+const summaryText = [
+  "طلب صيانة جديد - البطل فون",
+  `كود المتابعة: ${data.tracking_code}`,
+  `الموديل: ${data.device_model}`,
+  `العطل: ${data.issue}`,
+  `هاتف العميل: ${data.phone}`,
+].join("\n");
+
+await sendWhatsAppMessage(storePhone, summaryText);
