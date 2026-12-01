@@ -194,4 +194,125 @@ export default function StoreHomePage() {
   const [rating, setRating] = useState<number>(5);
   const [comment, setComment] = useState('');
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
-  const [review
+  const [reviewFeedback, setReviewFeedback] = useState('');
+  const [reviewIsError, setReviewIsError] = useState(false);
+
+  const loadStoreData = async () => {
+    setLoadingProducts(true);
+    try {
+      const [prodRes, revResult] = await Promise.all([
+        fetch('/api/products', { cache: 'no-store' }),
+        supabase
+          .from('reviews')
+          .select('*')
+          .order('created_at', { ascending: false }),
+      ]);
+
+      if (prodRes.ok) {
+        const prodJson = await prodRes.json().catch(() => ({}));
+        const list = Array.isArray(prodJson)
+          ? prodJson
+          : Array.isArray(prodJson?.products)
+          ? prodJson.products
+          : Array.isArray(prodJson?.data)
+          ? prodJson.data
+          : [];
+        setProducts(list);
+      }
+
+      if (!revResult.error && Array.isArray(revResult.data)) {
+        setReviews(revResult.data);
+      }
+    } finally {
+      setLoadingProducts(false);
+    }
+  };
+
+  useEffect(() => {
+    loadStoreData();
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSlideIndex((prev) => (prev + 1) % ANNOUNCEMENTS.length);
+    }, 5500);
+    return () => clearInterval(timer);
+  }, []);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((item) => {
+      const matchesCategory =
+        selectedCategory === 'all' || item.category === selectedCategory;
+      const q = searchQuery.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        item.description.toLowerCase().includes(q) ||
+        (item.category_label || '').toLowerCase().includes(q);
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, selectedCategory, searchQuery]);
+
+  const addToCart = (product: ProductRecord) => {
+    setOrderResult(null);
+    setOrderError('');
+    setCart((prev) => {
+      const existingIndex = prev.findIndex((c) => c.product.id === product.id);
+      if (existingIndex > -1) {
+        const updated = [...prev];
+        updated[existingIndex] = {
+          ...updated[existingIndex],
+          quantity: updated[existingIndex].quantity + 1,
+        };
+        return updated;
+      }
+      return [...prev, { product, quantity: 1 }];
+    });
+  };
+
+  const updateCartQuantity = (productId: number | string, delta: number) => {
+    setCart((prev) =>
+      prev
+        .map((entry) =>
+          entry.product.id === productId
+            ? { ...entry, quantity: entry.quantity + delta }
+            : entry
+        )
+        .filter((entry) => entry.quantity > 0)
+    );
+  };
+
+  const cartTotal = useMemo(
+    () =>
+      cart.reduce(
+        (sum, entry) => sum + Number(entry.product.price || 0) * entry.quantity,
+        0
+      ),
+    [cart]
+  );
+
+  const handleCheckout = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setOrderError('');
+    setOrderResult(null);
+
+    if (cart.length === 0) {
+      setOrderError('السلة فارغة؛ أضف منتجاً واحداً على الأقل لإتمام الطلب.');
+      return;
+    }
+
+    setOrderSubmitting(true);
+    try {
+      const itemsPayload = cart.map((entry) => ({
+        product_id: entry.product.id,
+        name: entry.product.name,
+        price: Number(entry.product.price),
+        quantity: entry.quantity,
+      }));
+
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          items: itemsPayload,
+          total_amount: cartTotal,
