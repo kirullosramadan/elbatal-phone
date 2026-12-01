@@ -2,6 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
 interface ProductRecord {
@@ -56,6 +57,7 @@ interface PromoSlide {
 
 const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
+const ADMIN_FLAG_STORAGE_KEY = 'elbatal_phone_is_admin_v1';
 
 const CATEGORY_FILTERS: { value: string; label: string }[] = [
   { value: 'all', label: 'الكل' },
@@ -205,6 +207,7 @@ interface AdminRepairSummary {
 }
 
 export default function StoreHomePage() {
+  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
@@ -273,6 +276,96 @@ export default function StoreHomePage() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState('');
   const [reviewIsError, setReviewIsError] = useState(false);
+
+  // التحقق من صلاحية الأدمن عبر Supabase Auth أو علامة الجلسة/الرابط
+  useEffect(() => {
+    let active = true;
+
+    const checkAdminRole = async () => {
+      try {
+        const params = new URLSearchParams(window.location.search);
+        if (params.get('admin') === '1') {
+          localStorage.setItem(ADMIN_FLAG_STORAGE_KEY, 'true');
+          if (active) setIsAdminUser(true);
+        } else if (localStorage.getItem(ADMIN_FLAG_STORAGE_KEY) === 'true') {
+          if (active) setIsAdminUser(true);
+        }
+
+        const {
+          data: { user },
+        } = await supabase.auth.getUser();
+
+        if (!active) return;
+
+        if (user) {
+          const role =
+            user.user_metadata?.role ||
+            user.app_metadata?.role ||
+            (user.email?.toLowerCase().includes('admin') ? 'admin' : null);
+
+          if (role === 'admin') {
+            setIsAdminUser(true);
+            return;
+          }
+
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('role')
+            .eq('id', user.id)
+            .maybeSingle();
+
+          if (active && profile?.role === 'admin') {
+            setIsAdminUser(true);
+          }
+        }
+      } catch {
+        // تجاهل أخطاء التحقق عند عدم وجود جلسة
+      }
+    };
+
+    checkAdminRole();
+
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      if (!active) return;
+      const role =
+        session?.user?.user_metadata?.role ||
+        session?.user?.app_metadata?.role ||
+        (session?.user?.email?.toLowerCase().includes('admin') ? 'admin' : null);
+      if (role === 'admin') {
+        setIsAdminUser(true);
+      }
+    });
+
+    return () => {
+      active = false;
+      subscription.unsubscribe();
+    };
+  }, [supabase]);
+
+  // اختصار سريع للانتقال إلى لوحة الإدارة (Ctrl + Shift + A)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        e.key.toLowerCase() === 'a'
+      ) {
+        e.preventDefault();
+        try {
+          localStorage.setItem(ADMIN_FLAG_STORAGE_KEY, 'true');
+        } catch {
+          // تجاهل
+        }
+        setIsAdminUser(true);
+        router.push('/admin');
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [router]);
 
   useEffect(() => {
     try {
@@ -968,12 +1061,14 @@ export default function StoreHomePage() {
                 عربة التسوق ({cart.reduce((s, c) => s + c.quantity, 0)})
               </a>
             )}
-            <Link
-              href="/admin"
-              className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition"
-            >
-              لوحة الإدارة
-            </Link>
+            {isAdminUser && (
+              <Link
+                href="/admin"
+                className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition"
+              >
+                لوحة الإدارة
+              </Link>
+            )}
           </nav>
         </div>
 
@@ -1018,20 +1113,22 @@ export default function StoreHomePage() {
               </span>
             </div>
 
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setShowPromoUploader((prev) => !prev)}
-                className="px-3.5 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-bold transition cursor-pointer"
-              >
-                {showPromoUploader
-                  ? 'إغلاق إضافة صورة عرض'
-                  : '+ إضافة صورة عرض (أدمن)'}
-              </button>
-            </div>
+            {isAdminUser && (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowPromoUploader((prev) => !prev)}
+                  className="px-3.5 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-bold transition cursor-pointer"
+                >
+                  {showPromoUploader
+                    ? 'إغلاق إضافة صورة عرض'
+                    : '+ إضافة صورة عرض (أدمن)'}
+                </button>
+              </div>
+            )}
           </div>
 
-          {showPromoUploader && (
+          {isAdminUser && showPromoUploader && (
             <form
               onSubmit={handleAddPromoSlide}
               className="rounded-xl bg-slate-50 border border-indigo-200 p-4 space-y-3"
