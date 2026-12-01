@@ -235,6 +235,7 @@ export default function StoreHomePage() {
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
   const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
+  const [currentYear, setCurrentYear] = useState('2026');
 
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -299,6 +300,10 @@ export default function StoreHomePage() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState('');
   const [reviewIsError, setReviewIsError] = useState(false);
+
+  useEffect(() => {
+    setCurrentYear(String(new Date().getFullYear()));
+  }, []);
 
   // التحقق من صلاحية الأدمن عبر Supabase Auth أو علامة الجلسة/الرابط
   useEffect(() => {
@@ -2240,7 +2245,7 @@ export default function StoreHomePage() {
 
         <div className="border-t border-white/10">
           <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-            <span>© {new Date().getFullYear()} البطل فون — جميع الحقوق محفوظة</span>
+            <span>© {currentYear} البطل فون — جميع الحقوق محفوظة</span>
             <span>ELBATAL PHONE</span>
           </div>
         </div>
