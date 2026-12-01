@@ -41,6 +41,8 @@ interface TrackedResult {
   created_at?: string;
 }
 
+const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
+
 const CATEGORY_FILTERS: { value: string; label: string }[] = [
   { value: 'all', label: 'الكل' },
   { value: 'phones_new', label: 'هواتف ذكية — جديدة' },
@@ -164,6 +166,8 @@ export default function StoreHomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
 
   const [cart, setCart] = useState<CartEntry[]>([]);
+  const [cartHydrated, setCartHydrated] = useState(false);
+
   const [orderPhone, setOrderPhone] = useState('');
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderResult, setOrderResult] = useState<{
@@ -196,6 +200,31 @@ export default function StoreHomePage() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState('');
   const [reviewIsError, setReviewIsError] = useState(false);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CART_STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) {
+          setCart(parsed);
+        }
+      }
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    } finally {
+      setCartHydrated(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!cartHydrated) return;
+    try {
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cart));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, [cart, cartHydrated]);
 
   const loadStoreData = async () => {
     setLoadingProducts(true);
@@ -257,7 +286,9 @@ export default function StoreHomePage() {
     setOrderResult(null);
     setOrderError('');
     setCart((prev) => {
-      const existingIndex = prev.findIndex((c) => c.product.id === product.id);
+      const existingIndex = prev.findIndex(
+        (c) => String(c.product.id) === String(product.id)
+      );
       if (existingIndex > -1) {
         const updated = [...prev];
         updated[existingIndex] = {
@@ -274,7 +305,7 @@ export default function StoreHomePage() {
     setCart((prev) =>
       prev
         .map((entry) =>
-          entry.product.id === productId
+          String(entry.product.id) === String(productId)
             ? { ...entry, quantity: entry.quantity + delta }
             : entry
         )
@@ -745,12 +776,15 @@ export default function StoreHomePage() {
                     className="rounded-3xl bg-slate-900 border border-slate-800 overflow-hidden flex flex-col justify-between shadow-xl"
                   >
                     <div>
-                      <div className="h-52 bg-slate-950 border-b border-slate-800 relative flex items-center justify-center overflow-hidden">
+                      <Link
+                        href={`/products/${product.id}`}
+                        className="h-52 bg-slate-950 border-b border-slate-800 relative flex items-center justify-center overflow-hidden group"
+                      >
                         {product.image_url ? (
                           <img
                             src={product.image_url}
                             alt={product.name}
-                            className="w-full h-full object-cover"
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                           />
                         ) : (
                           <span className="text-xs font-bold text-slate-500">
@@ -760,13 +794,16 @@ export default function StoreHomePage() {
                         <span className="absolute top-3 right-3 px-3 py-1 rounded-xl bg-slate-950/90 border border-slate-700 text-xs font-bold text-amber-400">
                           {categoryTitle}
                         </span>
-                      </div>
+                      </Link>
 
                       <div className="p-5 space-y-3">
                         <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-lg font-black text-white">
+                          <Link
+                            href={`/products/${product.id}`}
+                            className="text-lg font-black text-white hover:text-amber-400 transition"
+                          >
                             {product.name}
-                          </h3>
+                          </Link>
                           <span className="shrink-0 text-base font-black text-amber-400">
                             {Number(product.price || 0).toLocaleString()} ج.م
                           </span>
@@ -1216,37 +1253,3 @@ export default function StoreHomePage() {
     </div>
   );
 }
-<div>
-                      <Link
-                        href={`/products/${product.id}`}
-                        className="block h-52 bg-slate-950 border-b border-slate-800 relative flex items-center justify-center overflow-hidden group"
-                      >
-                        {product.image_url ? (
-                          <img
-                            src={product.image_url}
-                            alt={product.name}
-                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
-                          />
-                        ) : (
-                          <span className="text-xs font-bold text-slate-500">
-                            صورة المنتج غير متوفرة
-                          </span>
-                        )}
-                        <span className="absolute top-3 right-3 px-3 py-1 rounded-xl bg-slate-950/90 border border-slate-700 text-xs font-bold text-amber-400">
-                          {categoryTitle}
-                        </span>
-                      </Link>
-
-                      <div className="p-5 space-y-3">
-                        <div className="flex items-start justify-between gap-2">
-                          <Link
-                            href={`/products/${product.id}`}
-                            className="text-lg font-black text-white hover:text-amber-400 transition"
-                          >
-                            {product.name}
-                          </Link>
-                          <span className="shrink-0 text-base font-black text-amber-400">
-                            {Number(product.price || 0).toLocaleString()} ج.م
-                          </span>
-                        </div>
-                        
