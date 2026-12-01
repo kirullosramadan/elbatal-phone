@@ -1,26 +1,131 @@
 import { NextResponse } from 'next/server';
-import { createServerSupabase } from '@/lib/supabase/server';
+import { createClient } from '@supabase/supabase-js';
 
-export async function POST(request: Request) {
-  const supabase = await createServerSupabase();
-  const body = await request.json();
+interface OrderItemInput {
+  product_id?: number | string;
+  name?: string;
+  price?: number;
+  quantity?: number;
+}
 
-  const trackingCode = `ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+function getSupabaseAdmin() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
-  const { data, error } = await supabase
-    .from('orders')
-    .insert({
-      tracking_code: trackingCode,
-      items: body.items ?? [],
-      total_amount: Number(body.total_amount ?? 0),
-      customer_phone: body.customer_phone ? String(body.customer_phone).trim() : null,
-    })
-    .select('id, tracking_code, total_amount, status, created_at')
-    .single();
-
-  if (error) {
-    return NextResponse.json({ error: error.message }, { status: 400 });
+  if (!url || !serviceRoleKey) {
+    throw new Error(
+      'Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY'
+    );
   }
 
-  return NextResponse.json(data, { status: 201 });
+  return createClient(url, serviceRoleKey, {
+    auth: {
+      persistSession: false,
+      autoRefreshToken: false,
+    },
+  });
+}
+
+function generateTrackingCode() {
+  const randomPart = Math.floor(100000 + Math.random() * 900000);
+  return `ORD-${randomPart}`;
+}
+
+export async function POST(request: Request) {
+  try {
+    const body = await request.json().catch(() => null);
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { error: 'بيانات الطلب غير صالحة.' },
+        { status: 400 }
+      );
+    }
+
+    const items: OrderItemInput[] = Array.isArray(body.items) ? body.items : [];
+    const totalAmount = Number(body.total_amount);
+    const customerPhone =
+      typeof body.customer_phone === 'string' && body.customer_phone.trim()
+        ? body.customer_phone.trim()
+        : null;
+
+    if (items.length === 0) {
+      return NextResponse.json(
+        { error: 'يجب إضافة منتج واحد على الأقل إلى الطلب.' },
+        { status: 400 }
+      );
+    }
+
+    const invalidItem = items.some(
+      (item) =>
+        !item ||
+        !item.name ||
+        Number(item.price) <= 0 ||
+        Number(item.quantity) <= 0 ||
+        !Number.isFinite(Number(item.price)) ||
+        !Number.isFinite(Number(item.quantity))
+    );
+
+    if (invalidItem) {
+      return NextResponse.json(
+        { error: 'توجد بيانات غير صحيحة في عناصر السلة.' },
+        { status: 400 }
+      );
+    }
+
+    if (!Number.isFinite(totalAmount) || totalAmount <= 0) {
+      return NextResponse.json(
+        { error: 'إجمالي الطلب غير صالح.' },
+        { status: 400 }
+      );
+    }
+
+    const computedTotal = items.reduce(
+      (sum, item) => sum + Number(item.price) * Number(item.quantity),
+      0
+    );
+
+    if (Math.abs(computedTotal - totalAmount) > 0.01) {
+      return NextResponse.json(
+        { error: 'إجمالي الطلب لا يتطابق مع أسعار وكميات المنتجات.' },
+        { status: 400 }
+      );
+    }
+
+    const supabaseAdmin = getSupabaseAdmin();
+    const trackingCode = generateTrackingCode();
+
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .insert([
+        {
+          tracking_code: trackingCode,
+          items,
+          total_amount: totalAmount,
+          customer_phone: customerPhone,
+          status: 'قيد المراجعة',
+        },
+      ])
+      .select()
+      .single();
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message || 'تعذر حفظ الطلب في قاعدة البيانات.' },
+        { status: 400 }
+      );
+    }
+
+    return NextResponse.json(
+      {
+        tracking_code: data?.tracking_code || trackingCode,
+        total_amount: totalAmount,
+        order: data,
+      },
+      { status: 201 }
+    );
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'خطأ غير متوقع في الخادم.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
 }
