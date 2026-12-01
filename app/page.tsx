@@ -205,7 +205,7 @@ export default function StoreHomePage() {
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
 
-  // بيانات إتمام الشراء (رقم الهاتف والعنوان إجباريان)
+  // بيانات إتمام الشراء (رقم الهاتف والعنوان *)
   const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
   const [orderAddress, setOrderAddress] = useState('');
@@ -217,7 +217,7 @@ export default function StoreHomePage() {
   } | null>(null);
   const [orderError, setOrderError] = useState('');
 
-  // بيانات طلب الصيانة (رقم الهاتف والعنوان إجباريان)
+  // بيانات طلب الصيانة (رقم الهاتف والعنوان *)
   const [deviceModel, setDeviceModel] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [repairPhone, setRepairPhone] = useState('');
@@ -354,9 +354,11 @@ export default function StoreHomePage() {
 
   const buyNowProduct = (product: ProductRecord) => {
     addToCart(product);
-    document
-      .getElementById('cart-section')
-      ?.scrollIntoView({ behavior: 'smooth' });
+    setTimeout(() => {
+      document
+        .getElementById('cart-section')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
   };
 
   const updateCartQuantity = (productId: number | string, delta: number) => {
@@ -391,14 +393,12 @@ export default function StoreHomePage() {
     }
 
     if (!isValidPhoneNumber(orderPhone)) {
-      setOrderError(
-        'رقم الهاتف إجباري ويجب أن يكون صحيحاً للتواصل والتوصيل.'
-      );
+      setOrderError('يرجى إدخال رقم هاتف صحيح * للتواصل والتوصيل.');
       return;
     }
 
     if (orderAddress.trim().length < 5) {
-      setOrderError('العنوان إجباري؛ يرجى كتابة العنوان بالتفصيل لإتمام الطلب.');
+      setOrderError('يرجى كتابة العنوان بالتفصيل * لإتمام الطلب.');
       return;
     }
 
@@ -473,12 +473,12 @@ export default function StoreHomePage() {
     setRepairResult(null);
 
     if (!isValidPhoneNumber(repairPhone)) {
-      setRepairError('رقم هاتف العميل إجباري ويجب أن يكون صحيحاً.');
+      setRepairError('يرجى إدخال رقم هاتف صحيح * للعميل.');
       return;
     }
 
     if (repairAddress.trim().length < 5) {
-      setRepairError('العنوان إجباري؛ يرجى كتابة العنوان بالتفصيل.');
+      setRepairError('يرجى كتابة العنوان بالتفصيل * لطلب الصيانة.');
       return;
     }
 
@@ -561,6 +561,13 @@ export default function StoreHomePage() {
         status,
       });
       setTrackCode(code);
+      setTrackedItem({
+        kind: 'repair',
+        tracking_code: code,
+        status,
+        title: `طلب صيانة: ${trimmedModel}`,
+        subtitle: composedIssue,
+      });
       setDeviceModel('');
       setIssueDescription('');
       setRepairPhone('');
@@ -748,36 +755,38 @@ export default function StoreHomePage() {
   };
 
   const activeSlide = ANNOUNCEMENTS[slideIndex];
+  const hasCartItems = cart.length > 0;
+  const showRepairSteps = Boolean(repairResult || trackedItem);
 
   return (
-    <div dir="rtl" className="min-h-screen bg-[#eaeded] text-[#0f1111]">
-      {/* شريط أمازون العلوي الرئيسي (#131921) */}
-      <header className="sticky top-0 z-30 bg-[#131921] text-white shadow-md">
+    <div dir="rtl" className="min-h-screen bg-[#f3f5f8] text-[#0f172a]">
+      {/* شريط علوي عصري خاص بمتجر الهواتف */}
+      <header className="sticky top-0 z-30 bg-gradient-to-l from-slate-900 via-indigo-950 to-slate-900 text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="w-11 h-11 rounded-md bg-[#febd69] text-[#131921] font-black flex items-center justify-center text-base shadow">
+            <div className="w-11 h-11 rounded-xl bg-amber-400 text-slate-950 font-black flex items-center justify-center text-base shadow">
               بطل
             </div>
             <div>
               <h1 className="text-base sm:text-lg font-black text-white leading-tight">
-                البطل فون • <span className="text-[#febd69]">ELBATAL PHONE</span>
+                البطل فون • <span className="text-amber-300">ELBATAL PHONE</span>
               </h1>
-              <p className="text-[11px] text-gray-300">
-                التوصيل إلى القنطرة غرب • الإسماعيلية
+              <p className="text-[11px] text-indigo-200">
+                هواتف • إكسسوارات • صيانة هاردوير • القنطرة غرب والإسماعيلية
               </p>
             </div>
           </div>
 
-          {/* شريط البحث بنمط أمازون */}
-          <div className="flex-1 max-w-xl min-w-[220px] flex rounded-md overflow-hidden bg-white text-[#0f1111] focus-within:ring-2 focus-within:ring-[#f90]">
+          {/* شريط البحث */}
+          <div className="flex-1 max-w-xl min-w-[220px] flex rounded-xl overflow-hidden bg-white text-slate-900 focus-within:ring-2 focus-within:ring-amber-400">
             <input
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="بحث في البطل فون عن هاتف، شاحن، إيربودز، باور بنك..."
-              className="w-full px-3.5 py-2 text-xs sm:text-sm text-[#0f1111] placeholder:text-gray-500 focus:outline-none"
+              placeholder="ابحث عن هاتف، شاحن، إيربودز، باور بنك..."
+              className="w-full px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-500 focus:outline-none"
             />
-            <span className="px-3.5 flex items-center justify-center bg-[#febd69] text-[#131921] font-black text-xs">
+            <span className="px-4 flex items-center justify-center bg-amber-400 text-slate-950 font-black text-xs">
               بحث
             </span>
           </div>
@@ -785,39 +794,41 @@ export default function StoreHomePage() {
           <nav className="flex flex-wrap items-center gap-2 text-xs font-bold">
             <a
               href="#repair-section"
-              className="px-3 py-2 rounded bg-[#232f3e] hover:bg-[#37475a] text-white transition"
+              className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition"
             >
               الصيانة
             </a>
             <a
               href="#tracking-section"
-              className="px-3 py-2 rounded bg-[#232f3e] hover:bg-[#37475a] text-white transition"
+              className="px-3 py-2 rounded-lg bg-white/10 hover:bg-white/20 text-white transition"
             >
               تتبع الطلب
             </a>
-            <a
-              href="#cart-section"
-              className="px-3.5 py-2 rounded bg-[#febd69] hover:bg-[#f3a847] text-[#131921] font-black transition"
-            >
-              عربة التسوق ({cart.reduce((s, c) => s + c.quantity, 0)})
-            </a>
+            {hasCartItems && (
+              <a
+                href="#cart-section"
+                className="px-3.5 py-2 rounded-lg bg-amber-400 hover:bg-amber-300 text-slate-950 font-black transition"
+              >
+                عربة التسوق ({cart.reduce((s, c) => s + c.quantity, 0)})
+              </a>
+            )}
             <Link
               href="/admin"
-              className="px-3 py-2 rounded bg-[#ff9900] hover:bg-[#fa8900] text-[#131921] font-black transition"
+              className="px-3 py-2 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black transition"
             >
               لوحة الإدارة
             </Link>
           </nav>
         </div>
 
-        {/* شريط الأقسام الفرعي (#232f3e) */}
-        <div className="bg-[#232f3e] text-white border-t border-white/10">
+        {/* شريط الأقسام الفرعي */}
+        <div className="bg-indigo-950/95 text-white border-t border-white/10">
           <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs">
             <a
               href="#products-section"
-              className="shrink-0 font-black text-[#febd69] px-2 py-1"
+              className="shrink-0 font-black text-amber-300 px-2 py-1"
             >
-              الكل • الأقسام:
+              الأقسام:
             </a>
             {CATEGORY_FILTERS.map((cat) => {
               const active = selectedCategory === cat.value;
@@ -826,10 +837,10 @@ export default function StoreHomePage() {
                   key={cat.value}
                   type="button"
                   onClick={() => setSelectedCategory(cat.value)}
-                  className={`shrink-0 px-3 py-1 rounded text-xs font-bold transition cursor-pointer ${
+                  className={`shrink-0 px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                     active
-                      ? 'bg-[#febd69] text-[#131921] font-black'
-                      : 'text-gray-200 hover:bg-[#37475a]'
+                      ? 'bg-amber-400 text-slate-950 font-black'
+                      : 'text-indigo-100 hover:bg-white/10'
                   }`}
                 >
                   {cat.label}
@@ -842,26 +853,26 @@ export default function StoreHomePage() {
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
         {/* بانر العروض والإعلانات */}
-        <section className="rounded-lg bg-white border border-gray-300 p-6 sm:p-8 shadow-xs">
+        <section className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs">
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
             <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-block px-3 py-1 rounded bg-[#fef6e7] border border-[#f5d08a] text-[#b12704] text-xs font-extrabold">
+              <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-extrabold">
                 {activeSlide.badge}
               </span>
-              <h2 className="text-xl sm:text-3xl font-black text-[#0f1111] leading-snug">
+              <h2 className="text-xl sm:text-3xl font-black text-slate-900 leading-snug">
                 {activeSlide.title}
               </h2>
-              <p className="text-xs sm:text-sm text-[#565959] leading-relaxed">
+              <p className="text-xs sm:text-sm text-slate-600 leading-relaxed">
                 {activeSlide.desc}
               </p>
               <div className="pt-2 flex flex-wrap items-center gap-3">
                 <a
                   href={`#${activeSlide.targetId}`}
-                  className="px-5 py-2.5 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] border border-[#fcd200] text-[#0f1111] font-bold text-xs sm:text-sm shadow-2xs transition"
+                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm shadow-2xs transition"
                 >
                   {activeSlide.cta}
                 </a>
-                <span className="text-xs text-[#565959]">
+                <span className="text-xs text-slate-500">
                   القنطرة غرب • الإسماعيلية • 01070022015 / 01226223349
                 </span>
               </div>
@@ -876,8 +887,8 @@ export default function StoreHomePage() {
                     onClick={() => setSlideIndex(idx)}
                     className={`h-2.5 rounded-full transition-all cursor-pointer ${
                       idx === slideIndex
-                        ? 'w-7 lg:w-2.5 lg:h-7 bg-[#e47911]'
-                        : 'w-2.5 h-2.5 bg-gray-300 hover:bg-gray-400'
+                        ? 'w-7 lg:w-2.5 lg:h-7 bg-indigo-600'
+                        : 'w-2.5 h-2.5 bg-slate-300 hover:bg-slate-400'
                     }`}
                     aria-label={`عرض الإعلان ${idx + 1}`}
                   />
@@ -892,7 +903,7 @@ export default function StoreHomePage() {
                         (prev - 1 + ANNOUNCEMENTS.length) % ANNOUNCEMENTS.length
                     )
                   }
-                  className="px-3 py-1.5 rounded border border-gray-300 bg-[#f0f2f2] hover:bg-gray-200 text-xs font-bold text-[#0f1111] cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer"
                 >
                   السابق
                 </button>
@@ -901,7 +912,7 @@ export default function StoreHomePage() {
                   onClick={() =>
                     setSlideIndex((prev) => (prev + 1) % ANNOUNCEMENTS.length)
                   }
-                  className="px-3 py-1.5 rounded border border-gray-300 bg-[#f0f2f2] hover:bg-gray-200 text-xs font-bold text-[#0f1111] cursor-pointer"
+                  className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer"
                 >
                   التالي
                 </button>
@@ -913,20 +924,20 @@ export default function StoreHomePage() {
         {/* قسم المنتجات والأقسام */}
         <section
           id="products-section"
-          className="rounded-lg bg-white border border-gray-300 p-5 sm:p-6 space-y-5 shadow-xs"
+          className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-6 space-y-5 shadow-xs"
         >
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-gray-200 pb-4">
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 border-b border-slate-200 pb-4">
             <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0f1111]">
+              <h2 className="text-xl sm:text-2xl font-black text-slate-900">
                 المنتجات والأقسام الأكثر طلباً
               </h2>
-              <p className="text-xs text-[#565959] mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 كل منتج مرفق بفترة الضمان وسياسة الاسترجاع ومراجعات العملاء
               </p>
             </div>
 
             <div className="flex items-center gap-2">
-              <label className="text-xs font-bold text-[#565959]">
+              <label className="text-xs font-bold text-slate-600">
                 ترتيب حسب:
               </label>
               <select
@@ -936,7 +947,7 @@ export default function StoreHomePage() {
                     e.target.value as 'default' | 'price_asc' | 'price_desc'
                   )
                 }
-                className="px-3 py-1.5 rounded-md bg-[#f0f2f2] border border-gray-300 text-[#0f1111] text-xs font-bold focus:outline-none focus:border-[#e77600]"
+                className="px-3 py-1.5 rounded-lg bg-slate-100 border border-slate-300 text-slate-900 text-xs font-bold focus:outline-none focus:border-indigo-600"
               >
                 <option value="default">الأكثر صلة</option>
                 <option value="price_asc">السعر: من الأقل إلى الأعلى</option>
@@ -950,13 +961,13 @@ export default function StoreHomePage() {
               {[1, 2, 3].map((n) => (
                 <div
                   key={n}
-                  className="h-80 rounded-lg bg-[#f7f8f8] border border-gray-200 animate-pulse p-6"
+                  className="h-80 rounded-xl bg-slate-100 border border-slate-200 animate-pulse p-6"
                 />
               ))}
             </div>
           ) : filteredProducts.length === 0 ? (
-            <div className="rounded-lg bg-[#f7f8f8] border border-gray-200 p-10 text-center space-y-2">
-              <p className="text-base font-bold text-[#0f1111]">
+            <div className="rounded-xl bg-slate-50 border border-slate-200 p-10 text-center space-y-2">
+              <p className="text-base font-bold text-slate-900">
                 لا توجد منتجات مطابقة للفئة أو البحث الحالي.
               </p>
               <button
@@ -966,7 +977,7 @@ export default function StoreHomePage() {
                   setSearchQuery('');
                   setSortBy('default');
                 }}
-                className="px-4 py-2 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] text-[#0f1111] font-bold text-xs cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer"
               >
                 عرض جميع المنتجات
               </button>
@@ -1005,12 +1016,12 @@ export default function StoreHomePage() {
                 return (
                   <article
                     key={product.id}
-                    className="rounded-lg bg-white border border-gray-200 hover:border-gray-400 overflow-hidden flex flex-col justify-between transition"
+                    className="rounded-xl bg-white border border-slate-200 hover:border-indigo-400 overflow-hidden flex flex-col justify-between transition shadow-2xs"
                   >
                     <div>
                       <Link
                         href={`/products/${product.id}`}
-                        className="h-52 bg-[#f7f8f8] border-b border-gray-200 relative flex items-center justify-center overflow-hidden group"
+                        className="h-52 bg-slate-100 border-b border-slate-200 relative flex items-center justify-center overflow-hidden group"
                       >
                         {product.image_url ? (
                           <img
@@ -1019,11 +1030,11 @@ export default function StoreHomePage() {
                             className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
                           />
                         ) : (
-                          <span className="text-xs font-bold text-gray-400">
+                          <span className="text-xs font-bold text-slate-400">
                             صورة المنتج غير متوفرة
                           </span>
                         )}
-                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded bg-[#e47911] text-white text-[11px] font-black">
+                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-indigo-900 text-amber-300 text-[11px] font-black">
                           #{index + 1} • {categoryTitle}
                         </span>
                       </Link>
@@ -1031,13 +1042,13 @@ export default function StoreHomePage() {
                       <div className="p-4 space-y-2.5">
                         <Link
                           href={`/products/${product.id}`}
-                          className="text-base font-bold text-[#0f1111] hover:text-[#c7511f] transition line-clamp-2"
+                          className="text-base font-bold text-slate-900 hover:text-indigo-700 transition line-clamp-2"
                         >
                           {product.name}
                         </Link>
 
                         <div className="flex items-center justify-between text-xs">
-                          <span className="text-[#de7921] font-bold">
+                          <span className="text-amber-600 font-bold">
                             {avgRating
                               ? `★ ${avgRating} (${productReviews.length})`
                               : '★ 4.8 (تقييمات العملاء)'}
@@ -1051,7 +1062,7 @@ export default function StoreHomePage() {
                                 isReviewOpen ? null : product.id
                               );
                             }}
-                            className="text-[#007185] hover:text-[#c7511f] hover:underline font-bold cursor-pointer"
+                            className="text-indigo-700 hover:text-indigo-900 hover:underline font-bold cursor-pointer"
                           >
                             {isReviewOpen
                               ? 'إغلاق المراجعات'
@@ -1059,50 +1070,50 @@ export default function StoreHomePage() {
                           </button>
                         </div>
 
-                        <div className="text-lg font-black text-[#0f1111]">
+                        <div className="text-lg font-black text-slate-900">
                           {Number(product.price || 0).toLocaleString()}{' '}
-                          <span className="text-xs font-bold text-[#565959]">
+                          <span className="text-xs font-bold text-slate-500">
                             ج.م
                           </span>
                         </div>
 
-                        <p className="text-xs text-[#565959] leading-relaxed line-clamp-3">
+                        <p className="text-xs text-slate-600 leading-relaxed line-clamp-3">
                           {product.description}
                         </p>
 
-                        <div className="rounded bg-[#f7f8f8] border border-gray-200 p-2.5 space-y-1 text-[11px]">
-                          <p className="text-[#067d62] font-bold">
+                        <div className="rounded-lg bg-slate-50 border border-slate-200 p-2.5 space-y-1 text-[11px]">
+                          <p className="text-emerald-700 font-bold">
                             الضمان:{' '}
-                            <span className="text-[#0f1111] font-normal">
+                            <span className="text-slate-800 font-normal">
                               {warrantyText}
                             </span>
                           </p>
-                          <p className="text-[#0f1111] font-bold">
+                          <p className="text-slate-800 font-bold">
                             الاسترجاع:{' '}
-                            <span className="text-[#565959] font-normal">
+                            <span className="text-slate-600 font-normal">
                               {returnText}
                             </span>
                           </p>
                         </div>
 
                         {isReviewOpen && (
-                          <div className="mt-3 p-3.5 rounded-lg bg-[#f7f8f8] border border-gray-200 space-y-3">
+                          <div className="mt-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
                             <div className="space-y-2 max-h-40 overflow-y-auto">
                               {productReviews.length === 0 ? (
-                                <p className="text-xs text-[#565959]">
+                                <p className="text-xs text-slate-500">
                                   كن أول من يقيّم هذا المنتج.
                                 </p>
                               ) : (
                                 productReviews.map((rev) => (
                                   <div
                                     key={rev.id}
-                                    className="p-2 rounded bg-white border border-gray-200 text-xs space-y-1"
+                                    className="p-2 rounded-lg bg-white border border-slate-200 text-xs space-y-1"
                                   >
                                     <div className="flex justify-between font-bold">
-                                      <span className="text-[#0f1111]">
+                                      <span className="text-slate-900">
                                         {rev.reviewer_name}
                                       </span>
-                                      <span className="text-[#de7921]">
+                                      <span className="text-amber-600">
                                         {'★'.repeat(
                                           Math.max(
                                             1,
@@ -1112,7 +1123,7 @@ export default function StoreHomePage() {
                                         ({rev.rating}/5)
                                       </span>
                                     </div>
-                                    <p className="text-[#565959]">{rev.comment}</p>
+                                    <p className="text-slate-600">{rev.comment}</p>
                                   </div>
                                 ))
                               )}
@@ -1120,7 +1131,7 @@ export default function StoreHomePage() {
 
                             <form
                               onSubmit={(e) => handleReviewSubmit(e, product.id)}
-                              className="space-y-2 pt-2 border-t border-gray-200"
+                              className="space-y-2 pt-2 border-t border-slate-200"
                             >
                               <input
                                 type="text"
@@ -1128,12 +1139,12 @@ export default function StoreHomePage() {
                                 value={reviewerName}
                                 onChange={(e) => setReviewerName(e.target.value)}
                                 placeholder="اسمك"
-                                className="w-full px-3 py-1.5 rounded bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs focus:outline-none focus:border-[#e77600]"
+                                className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
                               />
                               <select
                                 value={rating}
                                 onChange={(e) => setRating(Number(e.target.value))}
-                                className="w-full px-3 py-1.5 rounded bg-white border border-gray-300 text-[#0f1111] text-xs focus:outline-none focus:border-[#e77600]"
+                                className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-indigo-600"
                               >
                                 <option value={5}>5 نجوم — ممتاز</option>
                                 <option value={4}>4 نجوم — جيد جداً</option>
@@ -1147,12 +1158,12 @@ export default function StoreHomePage() {
                                 value={comment}
                                 onChange={(e) => setComment(e.target.value)}
                                 placeholder="اكتب رأيك في المنتج أو الخدمة..."
-                                className="w-full px-3 py-1.5 rounded bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs focus:outline-none focus:border-[#e77600]"
+                                className="w-full px-3 py-1.5 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
                               />
                               <button
                                 type="submit"
                                 disabled={reviewSubmitting}
-                                className="w-full py-2 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 text-[#0f1111] font-bold text-xs transition cursor-pointer"
+                                className="w-full py-2 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs transition cursor-pointer"
                               >
                                 {reviewSubmitting
                                   ? 'جاري الإرسال...'
@@ -1162,8 +1173,8 @@ export default function StoreHomePage() {
                                 <p
                                   className={`text-xs font-bold ${
                                     reviewIsError
-                                      ? 'text-[#b12704]'
-                                      : 'text-[#067d62]'
+                                      ? 'text-rose-600'
+                                      : 'text-emerald-700'
                                   }`}
                                 >
                                   {reviewFeedback}
@@ -1179,14 +1190,14 @@ export default function StoreHomePage() {
                       <button
                         type="button"
                         onClick={() => addToCart(product)}
-                        className="py-2 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] border border-[#fcd200] text-[#0f1111] font-bold text-xs transition cursor-pointer"
+                        className="py-2 rounded-xl bg-amber-400 hover:bg-amber-300 text-slate-950 font-black text-xs transition cursor-pointer"
                       >
-                        أضف إلى العربة
+                        أضف إلى السلة
                       </button>
                       <button
                         type="button"
                         onClick={() => buyNowProduct(product)}
-                        className="py-2 rounded-full bg-[#ffa41c] hover:bg-[#fa8900] border border-[#ff8f00] text-[#0f1111] font-bold text-xs transition cursor-pointer"
+                        className="py-2 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-bold text-xs transition cursor-pointer"
                       >
                         اشترِ الآن
                       </button>
@@ -1198,41 +1209,37 @@ export default function StoreHomePage() {
           )}
         </section>
 
-        {/* سلة المشتريات وإتمام الطلب (رقم الهاتف والعنوان إجباريان) */}
-        <section
-          id="cart-section"
-          className="rounded-lg bg-white border border-gray-300 p-6 space-y-5 shadow-xs"
-        >
-          <div className="flex flex-wrap justify-between items-center gap-2 border-b border-gray-200 pb-3">
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black text-[#0f1111]">
-                عربة التسوق وإتمام الطلب
-              </h2>
-              <p className="text-xs text-[#565959] mt-0.5">
-                رقم الهاتف والعنوان إجباريان للتواصل الصحيح وتوصيل طلبك
-              </p>
+        {/* سلة المشتريات وإتمام الطلب — تظهر فقط بعد اختيار منتج وإضافته للسلة */}
+        {hasCartItems && (
+          <section
+            id="cart-section"
+            className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
+          >
+            <div className="flex flex-wrap justify-between items-center gap-2 border-b border-slate-200 pb-3">
+              <div>
+                <h2 className="text-xl sm:text-2xl font-black text-slate-900">
+                  سلة المشتريات وإتمام الطلب
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  الحقول المعلّمة بـ * مطلوبة للتواصل الصحيح وتوصيل طلبك
+                </p>
+              </div>
+              <span className="text-base font-black text-indigo-900">
+                الإجمالي الفرعي: {cartTotal.toLocaleString()} ج.م
+              </span>
             </div>
-            <span className="text-base font-black text-[#b12704]">
-              الإجمالي الفرعي: {cartTotal.toLocaleString()} ج.م
-            </span>
-          </div>
 
-          {cart.length === 0 ? (
-            <p className="text-xs sm:text-sm text-[#565959]">
-              عربة التسوق فارغة حالياً. اختر منتجات من الأعلى لإضافتها.
-            </p>
-          ) : (
             <div className="space-y-2.5">
               {cart.map((entry) => (
                 <div
                   key={entry.product.id}
-                  className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-lg bg-[#f7f8f8] border border-gray-200 text-xs sm:text-sm"
+                  className="flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm"
                 >
                   <div>
-                    <p className="font-bold text-[#0f1111]">
+                    <p className="font-bold text-slate-900">
                       {entry.product.name}
                     </p>
-                    <p className="text-[#067d62] font-bold">
+                    <p className="text-emerald-700 font-bold">
                       {Number(entry.product.price).toLocaleString()} ج.م للقطعة
                     </p>
                   </div>
@@ -1241,17 +1248,17 @@ export default function StoreHomePage() {
                     <button
                       type="button"
                       onClick={() => updateCartQuantity(entry.product.id, -1)}
-                      className="w-8 h-8 rounded bg-[#f0f2f2] hover:bg-gray-200 border border-gray-300 text-[#0f1111] font-black cursor-pointer"
+                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-black cursor-pointer"
                     >
                       -
                     </button>
-                    <span className="px-2 font-bold text-[#0f1111]">
+                    <span className="px-2 font-bold text-slate-900">
                       {entry.quantity}
                     </span>
                     <button
                       type="button"
                       onClick={() => updateCartQuantity(entry.product.id, 1)}
-                      className="w-8 h-8 rounded bg-[#f0f2f2] hover:bg-gray-200 border border-gray-300 text-[#0f1111] font-black cursor-pointer"
+                      className="w-8 h-8 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-slate-900 font-black cursor-pointer"
                     >
                       +
                     </button>
@@ -1259,105 +1266,86 @@ export default function StoreHomePage() {
                 </div>
               ))}
             </div>
-          )}
 
-          <form
-            onSubmit={handleCheckout}
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2"
-          >
-            <input
-              type="text"
-              value={orderName}
-              onChange={(e) => setOrderName(e.target.value)}
-              placeholder="اسم العميل (اختياري)"
-              className="px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
-            />
-            <input
-              type="tel"
-              required
-              value={orderPhone}
-              onChange={(e) => setOrderPhone(e.target.value)}
-              placeholder="رقم الهاتف للتواصل والتوصيل (إجباري) *"
-              className="px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
-            />
-            <input
-              type="text"
-              required
-              value={orderAddress}
-              onChange={(e) => setOrderAddress(e.target.value)}
-              placeholder="العنوان بالتفصيل (إجباري) *"
-              className="px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
-            />
-            <button
-              type="submit"
-              disabled={orderSubmitting || cart.length === 0}
-              className="py-2.5 px-5 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-50 border border-[#fcd200] text-[#0f1111] font-bold text-xs sm:text-sm transition cursor-pointer"
+            <form
+              onSubmit={handleCheckout}
+              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2"
             >
-              {orderSubmitting ? 'جاري تأكيد الطلب...' : 'تأكيد الطلب'}
-            </button>
-            <input
-              type="text"
-              value={orderNotes}
-              onChange={(e) => setOrderNotes(e.target.value)}
-              placeholder="ملاحظات إضافية للتوصيل (اختياري)"
-              className="sm:col-span-2 lg:col-span-4 px-3.5 py-2 rounded-md bg-[#f7f8f8] border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
-            />
-          </form>
+              <input
+                type="text"
+                value={orderName}
+                onChange={(e) => setOrderName(e.target.value)}
+                placeholder="اسم العميل (اختياري)"
+                className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
+              />
+              <input
+                type="tel"
+                required
+                value={orderPhone}
+                onChange={(e) => setOrderPhone(e.target.value)}
+                placeholder="رقم الهاتف للتواصل والتوصيل *"
+                className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
+              />
+              <input
+                type="text"
+                required
+                value={orderAddress}
+                onChange={(e) => setOrderAddress(e.target.value)}
+                placeholder="العنوان بالتفصيل *"
+                className="px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
+              />
+              <button
+                type="submit"
+                disabled={orderSubmitting || cart.length === 0}
+                className="py-2.5 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
+              >
+                {orderSubmitting ? 'جاري تأكيد الطلب...' : 'تأكيد الطلب'}
+              </button>
+              <input
+                type="text"
+                value={orderNotes}
+                onChange={(e) => setOrderNotes(e.target.value)}
+                placeholder="ملاحظات إضافية للتوصيل (اختياري)"
+                className="sm:col-span-2 lg:col-span-4 px-3.5 py-2 rounded-xl bg-slate-50 border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
+              />
+            </form>
 
-          {orderError && (
-            <p className="text-xs sm:text-sm font-bold text-[#b12704]">
-              {orderError}
-            </p>
-          )}
-          {orderResult && (
-            <div className="p-4 rounded-lg bg-[#f4fbf7] border border-[#067d62] text-xs sm:text-sm text-[#067d62] space-y-1">
-              <p className="font-black">تم تسجيل طلبك بنجاح!</p>
-              <p className="text-[#0f1111]">
-                كود التتبع الخاص بك:{' '}
-                <strong>{orderResult.tracking_code}</strong> — الإجمالي:{' '}
-                {orderResult.total_amount.toLocaleString()} ج.م
+            {orderError && (
+              <p className="text-xs sm:text-sm font-bold text-rose-600">
+                {orderError}
               </p>
-            </div>
-          )}
-        </section>
+            )}
+            {orderResult && (
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-900 space-y-1">
+                <p className="font-black">تم تسجيل طلبك بنجاح!</p>
+                <p className="text-slate-800">
+                  كود التتبع الخاص بك:{' '}
+                  <strong>{orderResult.tracking_code}</strong> — الإجمالي:{' '}
+                  {orderResult.total_amount.toLocaleString()} ج.م
+                </p>
+              </div>
+            )}
+          </section>
+        )}
 
         {/* الصيانة وتتبع الطلبات */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <section
             id="repair-section"
-            className="rounded-lg bg-white border border-gray-300 p-6 space-y-5 shadow-xs"
+            className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
           >
-            <div className="border-b border-gray-200 pb-3">
-              <h2 className="text-xl font-black text-[#0f1111]">
-                قسم الصيانة وخطوات العمل
+            <div className="border-b border-slate-200 pb-3">
+              <h2 className="text-xl font-black text-slate-900">
+                قسم الصيانة وطلب إصلاح الجهاز
               </h2>
-              <p className="text-xs text-[#565959] mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 صيانة الهاردوير وتشخيص الأعطال بدقة مع وصول الطلب مباشرة لطلبات الصيانة.
               </p>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              {REPAIR_STEPS.map((item) => (
-                <div
-                  key={item.step}
-                  className="p-3 rounded-lg bg-[#f7f8f8] border border-gray-200 space-y-1"
-                >
-                  <span className="text-[11px] font-black text-[#c7511f]">
-                    الخطوة {item.step}
-                  </span>
-                  <h3 className="text-xs font-black text-[#0f1111]">
-                    {item.title}
-                  </h3>
-                  <p className="text-[11px] text-[#565959] leading-relaxed">
-                    {item.detail}
-                  </p>
-                </div>
-              ))}
-            </div>
-
             <form onSubmit={handleRepairSubmit} className="space-y-3.5 pt-1">
               <div>
-                <label className="block text-xs font-bold text-[#0f1111] mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   موديل الجهاز *
                 </label>
                 <input
@@ -1366,12 +1354,12 @@ export default function StoreHomePage() {
                   value={deviceModel}
                   onChange={(e) => setDeviceModel(e.target.value)}
                   placeholder="مثال: Samsung S23 Ultra أو iPhone 14 Pro"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0f1111] mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   وصف العطل *
                 </label>
                 <textarea
@@ -1380,13 +1368,13 @@ export default function StoreHomePage() {
                   value={issueDescription}
                   onChange={(e) => setIssueDescription(e.target.value)}
                   placeholder="اشرح المشكلة بدقة (فاصل باور، شاشة، شحن، شبكة، حرارة...)"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0f1111] mb-1">
-                  رقم هاتف العميل (إجباري) *
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  رقم هاتف العميل *
                 </label>
                 <input
                   type="tel"
@@ -1394,13 +1382,13 @@ export default function StoreHomePage() {
                   value={repairPhone}
                   onChange={(e) => setRepairPhone(e.target.value)}
                   placeholder="01xxxxxxxxx"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-[#0f1111] mb-1">
-                  العنوان بالتفصيل (إجباري) *
+                <label className="block text-xs font-bold text-slate-800 mb-1">
+                  العنوان بالتفصيل *
                 </label>
                 <input
                   type="text"
@@ -1408,51 +1396,78 @@ export default function StoreHomePage() {
                   value={repairAddress}
                   onChange={(e) => setRepairAddress(e.target.value)}
                   placeholder="المحافظة / المدينة / الشارع / علامة مميزة"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={repairSubmitting}
-                className="w-full py-3 rounded-full bg-[#ffd814] hover:bg-[#f7ca00] disabled:opacity-60 border border-[#fcd200] text-[#0f1111] font-bold text-xs sm:text-sm transition cursor-pointer"
+                className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
               >
                 {repairSubmitting ? 'جاري تسجيل الطلب...' : 'إرسال طلب الصيانة'}
               </button>
 
               {repairError && (
-                <p className="text-xs sm:text-sm font-bold text-[#b12704]">
+                <p className="text-xs sm:text-sm font-bold text-rose-600">
                   {repairError}
                 </p>
               )}
               {repairResult && (
-                <div className="p-4 rounded-lg bg-[#f4fbf7] border border-[#067d62] text-xs sm:text-sm text-[#067d62] space-y-1">
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-900 space-y-1">
                   <p className="font-black">تم تسجيل طلب الصيانة بنجاح!</p>
-                  <p className="text-[#0f1111]">
+                  <p className="text-slate-800">
                     كود المتابعة:{' '}
                     <strong>{repairResult.tracking_code}</strong>
                   </p>
                 </div>
               )}
             </form>
+
+            {/* خطوات تتبع العطل تظهر بعد الإرسال أو الاستعلام عن الحالة */}
+            {showRepairSteps && (
+              <div className="space-y-2.5 pt-2 border-t border-slate-200">
+                <p className="text-xs font-black text-indigo-900">
+                  خطوات تتبع العطل والصيانة:
+                </p>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {REPAIR_STEPS.map((item) => (
+                    <div
+                      key={item.step}
+                      className="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1"
+                    >
+                      <span className="text-[11px] font-black text-indigo-700">
+                        الخطوة {item.step}
+                      </span>
+                      <h3 className="text-xs font-black text-slate-900">
+                        {item.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-600 leading-relaxed">
+                        {item.detail}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </section>
 
           <section
             id="tracking-section"
-            className="rounded-lg bg-white border border-gray-300 p-6 space-y-5 shadow-xs"
+            className="rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs"
           >
-            <div className="border-b border-gray-200 pb-3">
-              <h2 className="text-xl font-black text-[#0f1111]">
+            <div className="border-b border-slate-200 pb-3">
+              <h2 className="text-xl font-black text-slate-900">
                 تتبع حالة الطلب
               </h2>
-              <p className="text-xs text-[#565959] mt-0.5">
+              <p className="text-xs text-slate-500 mt-0.5">
                 أدخل كود التتبع لمتابعة طلب صيانة أو طلب شراء منتجات عبر المراحل المعتمدة.
               </p>
             </div>
 
             <form onSubmit={handleTrackSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-bold text-[#0f1111] mb-1">
+                <label className="block text-xs font-bold text-slate-800 mb-1">
                   كود التتبع
                 </label>
                 <input
@@ -1460,53 +1475,53 @@ export default function StoreHomePage() {
                   value={trackCode}
                   onChange={(e) => setTrackCode(e.target.value)}
                   placeholder="مثال: REP-123456 أو ORD-123456"
-                  className="w-full px-3.5 py-2.5 rounded-md bg-white border border-gray-300 text-[#0f1111] placeholder:text-gray-500 text-xs sm:text-sm focus:outline-none focus:border-[#e77600]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-indigo-600"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={trackingLoading}
-                className="w-full py-3 rounded-full bg-[#f0f2f2] hover:bg-gray-200 border border-gray-300 text-[#0f1111] font-bold text-xs sm:text-sm transition cursor-pointer"
+                className="w-full py-3 rounded-xl bg-indigo-900 hover:bg-indigo-800 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
                 {trackingLoading ? 'جاري البحث...' : 'استعلام عن الحالة'}
               </button>
             </form>
 
             {trackError && (
-              <p className="text-xs sm:text-sm font-bold text-[#b12704]">
+              <p className="text-xs sm:text-sm font-bold text-rose-600">
                 {trackError}
               </p>
             )}
 
             {trackedItem && (
-              <div className="p-4 rounded-lg bg-[#f7f8f8] border border-gray-200 space-y-3.5">
+              <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3.5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <span className="text-xs font-bold text-[#c7511f]">
+                    <span className="text-xs font-bold text-indigo-700">
                       {trackedItem.tracking_code}
                     </span>
-                    <h3 className="text-base font-black text-[#0f1111]">
+                    <h3 className="text-base font-black text-slate-900">
                       {trackedItem.title}
                     </h3>
                   </div>
-                  <span className="px-3 py-1 rounded bg-[#fef6e7] border border-[#f5d08a] text-xs font-black text-[#b12704]">
+                  <span className="px-3 py-1 rounded-lg bg-amber-100 border border-amber-300 text-xs font-black text-amber-900">
                     {trackedItem.status}
                   </span>
                 </div>
 
                 {trackedItem.subtitle && (
-                  <p className="text-xs text-[#565959]">{trackedItem.subtitle}</p>
+                  <p className="text-xs text-slate-600">{trackedItem.subtitle}</p>
                 )}
 
                 {typeof trackedItem.amount === 'number' && (
-                  <p className="text-xs font-bold text-[#067d62]">
+                  <p className="text-xs font-bold text-emerald-700">
                     قيمة الطلب: {trackedItem.amount.toLocaleString()} ج.م
                   </p>
                 )}
 
                 <div className="space-y-2 pt-1">
-                  <p className="text-xs font-bold text-[#565959]">
+                  <p className="text-xs font-bold text-slate-600">
                     مراحل حالة الطلب:
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
@@ -1517,12 +1532,12 @@ export default function StoreHomePage() {
                       return (
                         <div
                           key={stageLabel}
-                          className={`p-2.5 rounded border text-xs font-bold flex items-center justify-between ${
+                          className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${
                             current
-                              ? 'bg-[#fef6e7] border-[#e77600] text-[#b12704]'
+                              ? 'bg-amber-50 border-amber-400 text-amber-900'
                               : completed
-                              ? 'bg-[#f4fbf7] border-[#067d62] text-[#067d62]'
-                              : 'bg-white border-gray-200 text-gray-400'
+                              ? 'bg-emerald-50 border-emerald-300 text-emerald-800'
+                              : 'bg-white border-slate-200 text-slate-400'
                           }`}
                         >
                           <span>{stageLabel}</span>
