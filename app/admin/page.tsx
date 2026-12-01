@@ -6,6 +6,13 @@ import { createClient } from '@/lib/supabase/client';
 
 const BUCKET_NAME = 'product-images';
 
+const ORDER_STAGES = [
+  'قيد المراجعة',
+  'قيد التنفيذ / الصيانة',
+  'في مرحلة التوصيل',
+  'تم الاستلام',
+] as const;
+
 interface CategoryOption {
   value: string;
   label: string;
@@ -179,6 +186,7 @@ export default function AdminPage() {
   const [repairs, setRepairs] = useState<RepairRequest[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
+  const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
   const loadAdminData = async () => {
     const [
@@ -348,17 +356,7 @@ export default function AdminPage() {
           image_url: publicImageUrl,
         }),
       });
-try {
-      await sendOrderWhatsAppNotification({
-        trackingCode: data?.tracking_code || trackingCode,
-        totalAmount,
-        customerPhone,
-        items,
-      });
-    } catch (waErr) {
-      console.error('WhatsApp notification error:', waErr);
-    }
-    
+
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {
@@ -390,6 +388,66 @@ try {
     }
   };
 
+  const handleUpdateOrderStatus = async (
+    orderId: number | string,
+    newStatus: string
+  ) => {
+    setMessage('');
+    setIsError(false);
+    setUpdatingStatusId(`order-${orderId}`);
+
+    const { error } = await supabase
+      .from('orders')
+      .update({ status: newStatus })
+      .eq('id', orderId);
+
+    setUpdatingStatusId(null);
+
+    if (error) {
+      setIsError(true);
+      setMessage(error.message || 'تعذر تحديث حالة طلب الشراء');
+      return;
+    }
+
+    setOrders((prev) =>
+      prev.map((item) =>
+        item.id === orderId ? { ...item, status: newStatus } : item
+      )
+    );
+    setIsError(false);
+    setMessage(`تم تحديث حالة الطلب إلى "${newStatus}"`);
+  };
+
+  const handleUpdateRepairStatus = async (
+    repairId: number | string,
+    newStatus: string
+  ) => {
+    setMessage('');
+    setIsError(false);
+    setUpdatingStatusId(`repair-${repairId}`);
+
+    const { error } = await supabase
+      .from('repair_requests')
+      .update({ status: newStatus })
+      .eq('id', repairId);
+
+    setUpdatingStatusId(null);
+
+    if (error) {
+      setIsError(true);
+      setMessage(error.message || 'تعذر تحديث حالة طلب الصيانة');
+      return;
+    }
+
+    setRepairs((prev) =>
+      prev.map((item) =>
+        item.id === repairId ? { ...item, status: newStatus } : item
+      )
+    );
+    setIsError(false);
+    setMessage(`تم تحديث حالة الصيانة إلى "${newStatus}"`);
+  };
+
   const handleDeleteReview = async (reviewId: number | string) => {
     setMessage('');
     setIsError(false);
@@ -402,6 +460,7 @@ try {
     }
 
     setReviews((prev) => prev.filter((item) => item.id !== reviewId));
+    setIsError(false);
     setMessage('تم حذف التقييم بنجاح');
   };
 
@@ -744,8 +803,10 @@ try {
                       <p className="font-bold text-white">{rev.reviewer_name}</p>
                       <p className="text-xs text-amber-400">
                         {rev.products?.name || `منتج #${rev.product_id}`} •{' '}
-                        {'★'.repeat(Math.max(1, Math.min(5, Number(rev.rating) || 5)))} (
-                        {rev.rating}/5)
+                        {'★'.repeat(
+                          Math.max(1, Math.min(5, Number(rev.rating) || 5))
+                        )}{' '}
+                        ({rev.rating}/5)
                       </p>
                     </div>
                     <button
@@ -778,18 +839,29 @@ try {
                 {repairs.map((r) => (
                   <div
                     key={r.id}
-                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-1"
+                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
                   >
                     <div className="flex justify-between items-center gap-2 font-bold text-amber-400">
                       <span>{r.device_model}</span>
                       <span>{r.tracking_code}</span>
                     </div>
                     <p className="text-slate-300">{r.issue_description}</p>
-                    <div className="flex justify-between items-center text-xs text-slate-400 pt-1">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
                       <span dir="ltr">{r.customer_phone}</span>
-                      <span className="text-emerald-400 font-bold">
-                        {r.status || 'تم استلام الطلب'}
-                      </span>
+                      <select
+                        disabled={updatingStatusId === `repair-${r.id}`}
+                        value={r.status || ORDER_STAGES[0]}
+                        onChange={(e) =>
+                          handleUpdateRepairStatus(r.id, e.target.value)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs focus:outline-none focus:border-amber-400"
+                      >
+                        {ORDER_STAGES.map((stage) => (
+                          <option key={stage} value={stage}>
+                            {stage}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 ))}
@@ -810,7 +882,7 @@ try {
                 {orders.map((o) => (
                   <div
                     key={o.id}
-                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-1"
+                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
                   >
                     <div className="flex justify-between items-center gap-2 font-bold">
                       <span className="text-emerald-400">{o.tracking_code}</span>
@@ -818,11 +890,22 @@ try {
                         {Number(o.total_amount || 0).toLocaleString()} ج.م
                       </span>
                     </div>
-                    <div className="flex justify-between items-center text-xs text-slate-400 pt-1">
+                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
                       <span>{o.customer_phone || 'بدون رقم هاتف'}</span>
-                      <span className="text-slate-300">
-                        {o.status || 'قيد التجهيز'}
-                      </span>
+                      <select
+                        disabled={updatingStatusId === `order-${o.id}`}
+                        value={o.status || ORDER_STAGES[0]}
+                        onChange={(e) =>
+                          handleUpdateOrderStatus(o.id, e.target.value)
+                        }
+                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs focus:outline-none focus:border-amber-400"
+                      >
+                        {ORDER_STAGES.map((stage) => (
+                          <option key={stage} value={stage}>
+                            {stage}
+                          </option>
+                        ))}
+                      </select>
                     </div>
                   </div>
                 ))}
