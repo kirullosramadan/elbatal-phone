@@ -42,7 +42,20 @@ interface TrackedResult {
   created_at?: string;
 }
 
+interface PromoSlide {
+  id: string;
+  badge: string;
+  title: string;
+  desc: string;
+  cta: string;
+  targetId: string;
+  imageUrl?: string | null;
+  tag?: string;
+  isCustom?: boolean;
+}
+
 const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
+const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
 
 const CATEGORY_FILTERS: { value: string; label: string }[] = [
   { value: 'all', label: 'الكل' },
@@ -79,27 +92,33 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   smart_watches: 'الساعات الذكية',
 };
 
-const ANNOUNCEMENTS = [
+const ANNOUNCEMENTS: PromoSlide[] = [
   {
+    id: 'promo-1',
     badge: 'عرض خاص • ELBATAL PHONE',
     title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
     desc: 'تشكيلة مختارة من الهواتف والإكسسوارات الأصلية مع توضيح فترة الضمان وسياسة الاسترجاع لكل منتج.',
     cta: 'تصفح المنتجات',
     targetId: 'products-section',
+    tag: 'هواتف وعروض',
   },
   {
+    id: 'promo-2',
     badge: 'صيانة هاردوير متخصصة',
     title: 'تشخيص دقيق وفحص حراري وحقن فولتية ولحام دقيق للموبايل',
     desc: 'سجّل طلب الصيانة إلكترونياً واحصل على كود تتبع لمتابعة حالة جهازك خطوة بخطوة.',
     cta: 'اطلب صيانة الآن',
     targetId: 'repair-section',
+    tag: 'صيانة احترافية',
   },
   {
+    id: 'promo-3',
     badge: 'البطل للتوصيل المنزلي',
     title: 'توصيل سريع داخل القنطرة غرب ومحافظة الإسماعيلية',
     desc: 'اطلب منتجاتك مباشرة من السلة وتابع حالة الطلب لحظة بلحظة عبر كود التتبع الخاص بك.',
     cta: 'تتبع طلبك',
     targetId: 'tracking-section',
+    tag: 'توصيل سريع',
   },
 ];
 
@@ -202,6 +221,17 @@ export default function StoreHomePage() {
   );
   const [slideIndex, setSlideIndex] = useState(0);
 
+  // عروض وصور إعلانات مضافة من الأدمن
+  const [customPromos, setCustomPromos] = useState<PromoSlide[]>([]);
+  const [showPromoUploader, setShowPromoUploader] = useState(false);
+  const [promoTitle, setPromoTitle] = useState('');
+  const [promoDesc, setPromoDesc] = useState('');
+  const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل فون');
+  const [promoImageUrl, setPromoImageUrl] = useState('');
+  const [promoTargetId, setPromoTargetId] = useState('products-section');
+  const [promoSaving, setPromoSaving] = useState(false);
+  const [promoFeedback, setPromoFeedback] = useState('');
+
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
 
@@ -269,6 +299,44 @@ export default function StoreHomePage() {
     }
   }, [cart, cartHydrated]);
 
+  useEffect(() => {
+    try {
+      const savedPromos = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
+      if (savedPromos) {
+        const parsed = JSON.parse(savedPromos);
+        if (Array.isArray(parsed)) {
+          setCustomPromos(parsed);
+        }
+      }
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  }, []);
+
+  const allAnnouncements = useMemo<PromoSlide[]>(() => {
+    const productSlides: PromoSlide[] = products
+      .filter((p) => Boolean(p.image_url))
+      .slice(0, 4)
+      .map((p) => ({
+        id: `prod-slide-${p.id}`,
+        badge: 'منتج مميز • عرض متاح',
+        title: `${p.name} — ${Number(p.price || 0).toLocaleString()} ج.م`,
+        desc:
+          p.description ||
+          'متوفر في البطل فون بضمان وفحص شامل وإمكانية التوصيل.',
+        cta: 'عرض المنتج',
+        targetId: 'products-section',
+        imageUrl: p.image_url,
+        tag:
+          p.category_label ||
+          CATEGORY_LABELS_MAP[p.category] ||
+          p.category ||
+          'عرض منتج',
+      }));
+
+    return [...customPromos, ...ANNOUNCEMENTS, ...productSlides];
+  }, [customPromos, products]);
+
   const loadStoreData = async () => {
     setLoadingProducts(true);
     try {
@@ -305,11 +373,93 @@ export default function StoreHomePage() {
   }, []);
 
   useEffect(() => {
+    const len = allAnnouncements.length || 1;
     const timer = setInterval(() => {
-      setSlideIndex((prev) => (prev + 1) % ANNOUNCEMENTS.length);
-    }, 5500);
+      setSlideIndex((prev) => (prev + 1) % len);
+    }, 4800);
     return () => clearInterval(timer);
-  }, []);
+  }, [allAnnouncements.length]);
+
+  const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPromoImageUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
+  const handleAddPromoSlide = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPromoFeedback('');
+    if (!promoTitle.trim()) {
+      setPromoFeedback('يرجى كتابة عنوان العرض أو الإعلان.');
+      return;
+    }
+
+    setPromoSaving(true);
+    try {
+      const newSlide: PromoSlide = {
+        id: `custom-${Date.now()}`,
+        badge: promoBadge.trim() || 'عرض جديد • البطل فون',
+        title: promoTitle.trim(),
+        desc:
+          promoDesc.trim() ||
+          'عرض ترويجي جديد من متجر البطل فون — تواصل معنا أو اطلب الآن.',
+        cta: 'اكتشف العرض',
+        targetId: promoTargetId || 'products-section',
+        imageUrl: promoImageUrl.trim() || null,
+        tag: 'عرض الأدمن',
+        isCustom: true,
+      };
+
+      const updated = [newSlide, ...customPromos];
+      setCustomPromos(updated);
+      try {
+        localStorage.setItem(
+          CUSTOM_PROMOS_STORAGE_KEY,
+          JSON.stringify(updated)
+        );
+      } catch {
+        // تجاهل امتلاء التخزين المحلي
+      }
+
+      try {
+        await supabase.from('promo_banners').insert([
+          {
+            title: newSlide.title,
+            description: newSlide.desc,
+            badge: newSlide.badge,
+            image_url: newSlide.imageUrl,
+          },
+        ]);
+      } catch {
+        // تجاهل إذا لم يكن الجدول منشأً
+      }
+
+      setSlideIndex(0);
+      setPromoTitle('');
+      setPromoDesc('');
+      setPromoImageUrl('');
+      setPromoFeedback('تمت إضافة صورة العرض إلى الشريط المتحرك بنجاح!');
+    } finally {
+      setPromoSaving(false);
+    }
+  };
+
+  const handleDeleteCustomPromo = (id: string) => {
+    const updated = customPromos.filter((item) => item.id !== id);
+    setCustomPromos(updated);
+    setSlideIndex(0);
+    try {
+      localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // تجاهل
+    }
+  };
 
   const filteredProducts = useMemo(() => {
     const base = products.filter((item) => {
@@ -523,7 +673,6 @@ export default function StoreHomePage() {
         code = generateRepairTrackingCode();
       }
 
-      // ضمان وصول طلب الصيانة إلى جدول repairs ليظهر في قسم طلبات الصيانة بلوحة الإدارة
       const { error: directRepairError } = await supabase
         .from('repairs')
         .insert([
@@ -754,7 +903,9 @@ export default function StoreHomePage() {
     }
   };
 
-  const activeSlide = ANNOUNCEMENTS[slideIndex];
+  const safeIndex =
+    allAnnouncements.length > 0 ? slideIndex % allAnnouncements.length : 0;
+  const activeSlide = allAnnouncements[safeIndex] || ANNOUNCEMENTS[0];
   const hasCartItems = cart.length > 0;
   const showRepairSteps = Boolean(repairResult || trackedItem);
 
@@ -852,9 +1003,140 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        {/* بانر العروض والإعلانات */}
-        <section className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 shadow-xs">
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        {/* مزيج متحرك لإعلانات المنتجات والعروض والصور + إضافة صور للعروض للأدمن */}
+        <section className="rounded-2xl bg-white border border-slate-200 p-5 sm:p-7 shadow-xs space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div className="flex items-center gap-2">
+              <span className="inline-block w-2.5 h-2.5 rounded-full bg-amber-400 animate-ping" />
+              <span className="text-xs font-black text-indigo-900">
+                عروض المنتجات والإعلانات المتحركة
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setShowPromoUploader((prev) => !prev)}
+                className="px-3.5 py-1.5 rounded-lg bg-indigo-900 hover:bg-indigo-800 text-white text-xs font-bold transition cursor-pointer"
+              >
+                {showPromoUploader
+                  ? 'إغلاق إضافة صورة عرض'
+                  : '+ إضافة صورة عرض (أدمن)'}
+              </button>
+            </div>
+          </div>
+
+          {showPromoUploader && (
+            <form
+              onSubmit={handleAddPromoSlide}
+              className="rounded-xl bg-slate-50 border border-indigo-200 p-4 space-y-3"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs font-black text-indigo-950">
+                  إضافة إعلان أو صورة عرض جديدة إلى الشريط المتحرك
+                </p>
+                {customPromos.length > 0 && (
+                  <span className="text-[11px] text-slate-500">
+                    العروض المضافة: {customPromos.length}
+                  </span>
+                )}
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                <input
+                  type="text"
+                  required
+                  value={promoTitle}
+                  onChange={(e) => setPromoTitle(e.target.value)}
+                  placeholder="عنوان العرض أو المنتج *"
+                  className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
+                />
+                <input
+                  type="text"
+                  value={promoBadge}
+                  onChange={(e) => setPromoBadge(e.target.value)}
+                  placeholder="شارة العرض (مثال: خصم خاص)"
+                  className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
+                />
+                <input
+                  type="text"
+                  value={promoImageUrl}
+                  onChange={(e) => setPromoImageUrl(e.target.value)}
+                  placeholder="رابط صورة العرض (URL)"
+                  className="px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
+                />
+                <label className="px-3 py-2 rounded-lg bg-white border border-dashed border-indigo-400 text-indigo-900 text-xs font-bold flex items-center justify-center cursor-pointer hover:bg-indigo-50 transition">
+                  <span>رفع صورة من الجهاز</span>
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handlePromoFileChange}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={promoDesc}
+                  onChange={(e) => setPromoDesc(e.target.value)}
+                  placeholder="وصف مختصر للعرض أو السعر..."
+                  className="sm:col-span-2 px-3 py-2 rounded-lg bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-indigo-600"
+                />
+                <button
+                  type="submit"
+                  disabled={promoSaving}
+                  className="py-2 px-4 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs transition cursor-pointer"
+                >
+                  {promoSaving ? 'جاري الإضافة...' : 'نشر العرض المتحرك'}
+                </button>
+              </div>
+
+              {promoImageUrl && (
+                <div className="flex items-center gap-3 pt-1">
+                  <img
+                    src={promoImageUrl}
+                    alt="معاينة العرض"
+                    className="w-16 h-16 rounded-lg object-cover border border-slate-300 bg-white"
+                  />
+                  <span className="text-[11px] text-emerald-700 font-bold">
+                    معاينة صورة العرض جاهزة للنشر
+                  </span>
+                </div>
+              )}
+
+              {promoFeedback && (
+                <p className="text-xs font-bold text-emerald-700">
+                  {promoFeedback}
+                </p>
+              )}
+
+              {customPromos.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200">
+                  {customPromos.map((item) => (
+                    <span
+                      key={item.id}
+                      className="inline-flex items-center gap-2 px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-[11px] font-bold text-slate-800"
+                    >
+                      <span>{item.title}</span>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomPromo(item.id)}
+                        className="text-rose-600 hover:text-rose-800 font-black cursor-pointer"
+                        title="حذف العرض"
+                      >
+                        ×
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
+            </form>
+          )}
+
+          {/* الشريحة الرئيسية المتحركة */}
+          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
             <div className="space-y-2.5 max-w-2xl">
               <span className="inline-block px-3 py-1 rounded-full bg-indigo-50 border border-indigo-200 text-indigo-800 text-xs font-extrabold">
                 {activeSlide.badge}
@@ -878,16 +1160,26 @@ export default function StoreHomePage() {
               </div>
             </div>
 
+            {activeSlide.imageUrl && (
+              <div className="w-full lg:w-64 h-40 rounded-2xl bg-slate-100 border border-slate-200 overflow-hidden shrink-0 flex items-center justify-center">
+                <img
+                  src={activeSlide.imageUrl}
+                  alt={activeSlide.title}
+                  className="w-full h-full object-contain p-2 transition-transform duration-500 hover:scale-105"
+                />
+              </div>
+            )}
+
             <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3">
-              <div className="flex lg:flex-col gap-2">
-                {ANNOUNCEMENTS.map((item, idx) => (
+              <div className="flex flex-wrap lg:flex-col gap-1.5 max-h-36 overflow-y-auto">
+                {allAnnouncements.map((item, idx) => (
                   <button
-                    key={item.title}
+                    key={item.id}
                     type="button"
                     onClick={() => setSlideIndex(idx)}
                     className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                      idx === slideIndex
-                        ? 'w-7 lg:w-2.5 lg:h-7 bg-indigo-600'
+                      idx === safeIndex
+                        ? 'w-7 lg:w-2.5 lg:h-6 bg-indigo-600'
                         : 'w-2.5 h-2.5 bg-slate-300 hover:bg-slate-400'
                     }`}
                     aria-label={`عرض الإعلان ${idx + 1}`}
@@ -900,7 +1192,8 @@ export default function StoreHomePage() {
                   onClick={() =>
                     setSlideIndex(
                       (prev) =>
-                        (prev - 1 + ANNOUNCEMENTS.length) % ANNOUNCEMENTS.length
+                        (prev - 1 + allAnnouncements.length) %
+                        allAnnouncements.length
                     )
                   }
                   className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer"
@@ -910,7 +1203,9 @@ export default function StoreHomePage() {
                 <button
                   type="button"
                   onClick={() =>
-                    setSlideIndex((prev) => (prev + 1) % ANNOUNCEMENTS.length)
+                    setSlideIndex(
+                      (prev) => (prev + 1) % allAnnouncements.length
+                    )
                   }
                   className="px-3 py-1.5 rounded-lg border border-slate-300 bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 cursor-pointer"
                 >
@@ -918,6 +1213,45 @@ export default function StoreHomePage() {
                 </button>
               </div>
             </div>
+          </div>
+
+          {/* شريط بطاقات العروض والمنتجات المتحرك أسفل البانر */}
+          <div className="flex gap-3 overflow-x-auto pb-2 pt-2 border-t border-slate-100">
+            {allAnnouncements.map((item, idx) => {
+              const isCurrent = idx === safeIndex;
+              return (
+                <button
+                  key={`strip-${item.id}`}
+                  type="button"
+                  onClick={() => setSlideIndex(idx)}
+                  className={`shrink-0 w-44 rounded-xl p-2.5 text-right border transition cursor-pointer flex items-center gap-2.5 ${
+                    isCurrent
+                      ? 'bg-amber-50 border-amber-400 shadow-2xs'
+                      : 'bg-slate-50 border-slate-200 hover:border-indigo-300'
+                  }`}
+                >
+                  <div className="w-11 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[10px] font-black text-indigo-900">
+                    {item.imageUrl ? (
+                      <img
+                        src={item.imageUrl}
+                        alt={item.title}
+                        className="w-full h-full object-contain"
+                      />
+                    ) : (
+                      <span>{item.tag || 'عرض'}</span>
+                    )}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="text-[11px] font-black text-slate-900 truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[10px] text-indigo-700 font-bold truncate">
+                      {item.badge}
+                    </p>
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </section>
 
