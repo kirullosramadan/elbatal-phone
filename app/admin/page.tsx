@@ -125,6 +125,14 @@ const GROUPED_CATEGORIES = PRODUCT_CATEGORIES.reduce<
   return acc;
 }, {});
 
+interface OrderItemDetail {
+  id?: number | string;
+  product_id?: number | string;
+  name?: string;
+  price?: number | string;
+  quantity?: number | string;
+}
+
 interface RepairRequest {
   id: number | string;
   tracking_code: string;
@@ -141,7 +149,21 @@ interface OrderRecord {
   total_amount: number | string;
   customer_phone?: string | null;
   status?: string;
-  items?: unknown;
+  items?: OrderItemDetail[] | string | unknown;
+  created_at?: string;
+}
+
+interface ProductRecord {
+  id: number | string;
+  name: string;
+  price: number | string;
+  category?: string;
+  category_label?: string;
+  warranty_period?: string;
+  return_policy?: string;
+  description?: string;
+  image_url?: string | null;
+  stock?: number | string | null;
   created_at?: string;
 }
 
@@ -157,6 +179,29 @@ interface ReviewRecord {
   } | null;
 }
 
+function parseOrderItems(items: OrderRecord['items']): OrderItemDetail[] {
+  if (Array.isArray(items)) return items;
+  if (typeof items === 'string' && items.trim()) {
+    try {
+      const parsed = JSON.parse(items);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+  return [];
+}
+
+function formatDateArabic(dateStr?: string) {
+  if (!dateStr) return '—';
+  const parsed = new Date(dateStr);
+  if (Number.isNaN(parsed.getTime())) return dateStr;
+  return parsed.toLocaleString('ar-EG', {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  });
+}
+
 export default function AdminPage() {
   const supabase = createClient();
 
@@ -167,6 +212,7 @@ export default function AdminPage() {
 
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
+  const [stockInput, setStockInput] = useState('10');
   const [category, setCategory] = useState<string>(PRODUCT_CATEGORIES[0].value);
   const [warrantyPeriod, setWarrantyPeriod] = useState<string>(
     WARRANTY_PRESETS[0]
@@ -183,23 +229,54 @@ export default function AdminPage() {
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
 
+  const [repairsTableName, setRepairsTableName] = useState<
+    'repair_requests' | 'repairs'
+  >('repair_requests');
   const [repairs, setRepairs] = useState<RepairRequest[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
+  const [products, setProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [updatingStatusId, setUpdatingStatusId] = useState<string | null>(null);
 
+  // فلاتر وبحث للتقارير والمنتجات والطلبات والصيانة
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderStatusFilter, setOrderStatusFilter] = useState('all');
+  const [repairSearch, setRepairSearch] = useState('');
+  const [productSearch, setProductSearch] = useState('');
+  const [productCategoryFilter, setProductCategoryFilter] = useState('all');
+
   const loadAdminData = async () => {
+    let activeRepairsTable: 'repair_requests' | 'repairs' = 'repair_requests';
+    let repairsRes = await supabase
+      .from('repair_requests')
+      .select('*')
+      .order('created_at', { ascending: false });
+
+    if (repairsRes.error) {
+      const fallbackRes = await supabase
+        .from('repairs')
+        .select('*')
+        .order('created_at', { ascending: false });
+      if (!fallbackRes.error) {
+        repairsRes = fallbackRes;
+        activeRepairsTable = 'repairs';
+      }
+    }
+    setRepairsTableName(activeRepairsTable);
+
     const [
       { data: repairsData, error: repairsError },
       { data: ordersData, error: ordersError },
+      { data: productsData, error: productsError },
       { data: reviewsData, error: reviewsError },
     ] = await Promise.all([
+      Promise.resolve(repairsRes),
       supabase
-        .from('repair_requests')
+        .from('orders')
         .select('*')
         .order('created_at', { ascending: false }),
       supabase
-        .from('orders')
+        .from('products')
         .select('*')
         .order('created_at', { ascending: false }),
       supabase
@@ -213,6 +290,9 @@ export default function AdminPage() {
     }
     if (!ordersError && Array.isArray(ordersData)) {
       setOrders(ordersData);
+    }
+    if (!productsError && Array.isArray(productsData)) {
+      setProducts(productsData);
     }
     if (!reviewsError && Array.isArray(reviewsData)) {
       setReviews(reviewsData);
@@ -295,6 +375,7 @@ export default function AdminPage() {
     setUserEmail(null);
     setRepairs([]);
     setOrders([]);
+    setProducts([]);
     setReviews([]);
     setMessage('');
     setIsError(false);
@@ -342,19 +423,25 @@ export default function AdminPage() {
         (c) => c.value === category
       );
 
+      const numericStock = Number(stockInput);
+      const payload: Record<string, unknown> = {
+        name: name.trim(),
+        price: Number(price),
+        category,
+        category_label: selectedCategoryMeta?.label ?? category,
+        warranty_period: warrantyPeriod.trim(),
+        return_policy: returnPolicy.trim(),
+        description: description.trim(),
+        image_url: publicImageUrl,
+      };
+      if (Number.isFinite(numericStock) && numericStock >= 0) {
+        payload.stock = numericStock;
+      }
+
       const response = await fetch('/api/products', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          name: name.trim(),
-          price: Number(price),
-          category,
-          category_label: selectedCategoryMeta?.label ?? category,
-          warranty_period: warrantyPeriod.trim(),
-          return_policy: returnPolicy.trim(),
-          description: description.trim(),
-          image_url: publicImageUrl,
-        }),
+        body: JSON.stringify(payload),
       });
 
       const result = await response.json().catch(() => ({}));
@@ -367,6 +454,7 @@ export default function AdminPage() {
 
       setName('');
       setPrice('');
+      setStockInput('10');
       setCategory(PRODUCT_CATEGORIES[0].value);
       setWarrantyPeriod(WARRANTY_PRESETS[0]);
       setReturnPolicy(RETURN_POLICY_PRESETS[0]);
@@ -376,6 +464,7 @@ export default function AdminPage() {
       setFileInputKey((k) => k + 1);
       setIsError(false);
       setMessage('تم رفع الصورة وحفظ المنتج والضمان وسياسة الاسترجاع بنجاح');
+      await loadAdminData();
     } catch (err: unknown) {
       setIsError(true);
       setMessage(
@@ -427,7 +516,7 @@ export default function AdminPage() {
     setUpdatingStatusId(`repair-${repairId}`);
 
     const { error } = await supabase
-      .from('repair_requests')
+      .from(repairsTableName)
       .update({ status: newStatus })
       .eq('id', repairId);
 
@@ -448,6 +537,26 @@ export default function AdminPage() {
     setMessage(`تم تحديث حالة الصيانة إلى "${newStatus}"`);
   };
 
+  const handleDeleteProduct = async (productId: number | string) => {
+    setMessage('');
+    setIsError(false);
+
+    const { error } = await supabase
+      .from('products')
+      .delete()
+      .eq('id', productId);
+
+    if (error) {
+      setIsError(true);
+      setMessage(error.message || 'تعذر حذف المنتج');
+      return;
+    }
+
+    setProducts((prev) => prev.filter((item) => item.id !== productId));
+    setIsError(false);
+    setMessage('تم حذف المنتج بنجاح');
+  };
+
   const handleDeleteReview = async (reviewId: number | string) => {
     setMessage('');
     setIsError(false);
@@ -460,8 +569,145 @@ export default function AdminPage() {
     }
 
     setReviews((prev) => prev.filter((item) => item.id !== reviewId));
-    setIsError(false);
     setMessage('تم حذف التقييم بنجاح');
+  };
+
+  const totalSalesAmount = orders.reduce(
+    (sum, o) => sum + (Number(o.total_amount) || 0),
+    0
+  );
+
+  const deliveredSalesAmount = orders
+    .filter((o) => o.status === 'تم الاستلام')
+    .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+
+  const lowStockProducts = products.filter(
+    (p) =>
+      p.stock !== null &&
+      p.stock !== undefined &&
+      p.stock !== '' &&
+      Number(p.stock) <= 3
+  );
+
+  const inventoryValuation = products.reduce((sum, p) => {
+    const unitPrice = Number(p.price) || 0;
+    const qty =
+      p.stock !== null && p.stock !== undefined && p.stock !== ''
+        ? Number(p.stock) || 0
+        : 1;
+    return sum + unitPrice * qty;
+  }, 0);
+
+  const categoryReport = Object.entries(
+    products.reduce<
+      Record<
+        string,
+        { label: string; count: number; totalStock: number; totalValue: number }
+      >
+    >((acc, prod) => {
+      const key = prod.category || 'other';
+      const label =
+        prod.category_label ||
+        PRODUCT_CATEGORIES.find((c) => c.value === prod.category)?.label ||
+        key;
+      const qty =
+        prod.stock !== null && prod.stock !== undefined && prod.stock !== ''
+          ? Number(prod.stock) || 0
+          : 0;
+      const value = (Number(prod.price) || 0) * (qty > 0 ? qty : 1);
+
+      if (!acc[key]) {
+        acc[key] = { label, count: 0, totalStock: 0, totalValue: 0 };
+      }
+      acc[key].count += 1;
+      acc[key].totalStock += qty;
+      acc[key].totalValue += value;
+      return acc;
+    }, {})
+  ).sort((a, b) => b[1].count - a[1].count);
+
+  const filteredOrders = orders.filter((o) => {
+    const q = orderSearch.trim().toLowerCase();
+    const matchesStatus =
+      orderStatusFilter === 'all' ||
+      (o.status || 'قيد المراجعة') === orderStatusFilter;
+    if (!matchesStatus) return false;
+    if (!q) return true;
+    const itemsText = parseOrderItems(o.items)
+      .map((it) => String(it.name || ''))
+      .join(' ')
+      .toLowerCase();
+    return (
+      String(o.tracking_code || '').toLowerCase().includes(q) ||
+      String(o.customer_phone || '').toLowerCase().includes(q) ||
+      itemsText.includes(q)
+    );
+  });
+
+  const filteredRepairs = repairs.filter((r) => {
+    const q = repairSearch.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      String(r.tracking_code || '').toLowerCase().includes(q) ||
+      String(r.device_model || '').toLowerCase().includes(q) ||
+      String(r.issue_description || '').toLowerCase().includes(q) ||
+      String(r.customer_phone || '').toLowerCase().includes(q)
+    );
+  });
+
+  const filteredProducts = products.filter((p) => {
+    const q = productSearch.trim().toLowerCase();
+    const matchesCategory =
+      productCategoryFilter === 'all' || p.category === productCategoryFilter;
+    if (!matchesCategory) return false;
+    if (!q) return true;
+    return (
+      String(p.name || '').toLowerCase().includes(q) ||
+      String(p.description || '').toLowerCase().includes(q) ||
+      String(p.category_label || '').toLowerCase().includes(q)
+    );
+  });
+
+  const handleExportOrdersCsv = () => {
+    const headers = [
+      'Tracking Code',
+      'Status',
+      'Total Amount (EGP)',
+      'Customer Phone',
+      'Items',
+      'Created At',
+    ];
+    const rows = orders.map((o) => {
+      const itemsSummary = parseOrderItems(o.items)
+        .map(
+          (i) =>
+            `${i.name || 'منتج'} x${Number(i.quantity || 1)} (${Number(
+              i.price || 0
+            )})`
+        )
+        .join(' | ');
+      return [
+        o.tracking_code || '',
+        o.status || 'قيد المراجعة',
+        Number(o.total_amount || 0),
+        o.customer_phone || '',
+        itemsSummary,
+        o.created_at || '',
+      ]
+        .map((cell) => `"${String(cell).replace(/"/g, '""')}"`)
+        .join(',');
+    });
+
+    const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `elbatal-orders-report-${new Date()
+      .toISOString()
+      .slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
   };
 
   const averageRating =
@@ -564,7 +810,7 @@ export default function AdminPage() {
               لوحة إدارة Elbatal Phone
             </h1>
             <p className="text-xs text-slate-400 mt-1">
-              إدارة المنتجات والضمان والاسترجاع والتقييمات وطلبات الصيانة والطلبات
+              إدارة المنتجات والأرصدة والتقارير والضمان والاسترجاع والتقييمات وطلبات الصيانة والطلبات
             </p>
           </div>
 
@@ -575,6 +821,13 @@ export default function AdminPage() {
             >
               عرض المتجر
             </Link>
+            <button
+              type="button"
+              onClick={handleExportOrdersCsv}
+              className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-300 transition cursor-pointer"
+            >
+              تصدير تقرير الطلبات (CSV)
+            </button>
             <button
               type="button"
               onClick={loadAdminData}
@@ -591,6 +844,80 @@ export default function AdminPage() {
             </button>
           </div>
         </div>
+
+        {/* بطاقات التقارير والمؤشرات العامة */}
+        <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <p className="text-xs text-slate-400 font-bold">إجمالي الطلبات</p>
+            <p className="text-lg sm:text-xl font-black text-emerald-400 mt-1">
+              {totalSalesAmount.toLocaleString()} ج.م
+            </p>
+            <p className="text-[11px] text-slate-400 mt-1">
+              المُسلّم: {deliveredSalesAmount.toLocaleString()} ج.م
+            </p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <p className="text-xs text-slate-400 font-bold">طلبات الشراء</p>
+            <p className="text-lg sm:text-xl font-black text-white mt-1">
+              {orders.length}
+            </p>
+            <p className="text-[11px] text-amber-400 mt-1">
+              قيد المراجعة:{' '}
+              {
+                orders.filter((o) => !o.status || o.status === 'قيد المراجعة')
+                  .length
+              }
+            </p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <p className="text-xs text-slate-400 font-bold">طلبات الصيانة</p>
+            <p className="text-lg sm:text-xl font-black text-sky-400 mt-1">
+              {repairs.length}
+            </p>
+            <p className="text-[11px] text-slate-400 mt-1">
+              المصدر: {repairsTableName}
+            </p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
+            <p className="text-xs text-slate-400 font-bold">
+              المنتجات والأرصدة
+            </p>
+            <p className="text-lg sm:text-xl font-black text-amber-400 mt-1">
+              {products.length} منتج
+            </p>
+            <p className="text-[11px] text-rose-300 mt-1">
+              رصيد منخفض (≤3): {lowStockProducts.length}
+            </p>
+          </div>
+
+          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
+            <p className="text-xs text-slate-400 font-bold">
+              القيمة التقديرية للمخزون
+            </p>
+            <p className="text-lg sm:text-xl font-black text-white mt-1">
+              {inventoryValuation.toLocaleString()} ج.م
+            </p>
+            <p className="text-[11px] text-slate-400 mt-1">
+              متوسط التقييم: {averageRating} / 5
+            </p>
+          </div>
+        </div>
+
+        {/* رسالة حالة النظام */}
+        {message && (
+          <p
+            className={`text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl border ${
+              isError
+                ? 'text-rose-400 bg-rose-500/10 border-rose-500/30'
+                : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+            }`}
+          >
+            {message}
+          </p>
+        )}
 
         {/* نموذج إضافة منتج جديد */}
         <form
@@ -615,7 +942,7 @@ export default function AdminPage() {
             />
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div>
               <label className="block text-xs font-bold text-slate-300 mb-1.5">
                 السعر (ج.م) *
@@ -628,6 +955,21 @@ export default function AdminPage() {
                 value={price}
                 onChange={(e) => setPrice(e.target.value)}
                 placeholder="السعر (ج.م)"
+                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                الرصيد / الكمية
+              </label>
+              <input
+                type="number"
+                min="0"
+                step="1"
+                value={stockInput}
+                onChange={(e) => setStockInput(e.target.value)}
+                placeholder="10"
                 className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
               />
             </div>
@@ -776,6 +1118,162 @@ export default function AdminPage() {
           )}
         </form>
 
+        {/* مراجعة كافة المنتجات وأرصدتها والتقارير */}
+        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 className="text-lg font-black text-white">
+                مراجعة المنتجات والأرصدة والتقارير ({filteredProducts.length} من{' '}
+                {products.length})
+              </h2>
+              <p className="text-xs text-slate-400">
+                متابعة الأصناف والكميات وتنبيهات الأرصدة المنخفضة وتقارير الفئات
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                value={productSearch}
+                onChange={(e) => setProductSearch(e.target.value)}
+                placeholder="بحث في المنتجات..."
+                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+              />
+              <select
+                value={productCategoryFilter}
+                onChange={(e) => setProductCategoryFilter(e.target.value)}
+                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+              >
+                <option value="all">كل الفئات</option>
+                {PRODUCT_CATEGORIES.map((c) => (
+                  <option key={c.value} value={c.value}>
+                    {c.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* تقرير حسب الفئة */}
+          {categoryReport.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              {categoryReport.map(([catKey, info]) => (
+                <div
+                  key={catKey}
+                  className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1"
+                >
+                  <p className="font-black text-amber-400 truncate">
+                    {info.label}
+                  </p>
+                  <p className="text-slate-300">
+                    المنتجات: <strong>{info.count}</strong> • الرصيد:{' '}
+                    <strong>{info.totalStock}</strong>
+                  </p>
+                  <p className="text-emerald-400 font-bold">
+                    القيمة: {info.totalValue.toLocaleString()} ج.م
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {filteredProducts.length === 0 ? (
+            <p className="text-xs sm:text-sm text-slate-400">
+              لا توجد منتجات مسجلة حالياً.
+            </p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-right text-xs sm:text-sm">
+                <thead>
+                  <tr className="border-b border-slate-800 text-slate-400">
+                    <th className="py-3 px-2">المنتج</th>
+                    <th className="py-3 px-2">الفئة</th>
+                    <th className="py-3 px-2">السعر</th>
+                    <th className="py-3 px-2">الرصيد</th>
+                    <th className="py-3 px-2">الضمان والاسترجاع</th>
+                    <th className="py-3 px-2">إجراء</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-800/70">
+                  {filteredProducts.map((prod) => {
+                    const hasStock =
+                      prod.stock !== null &&
+                      prod.stock !== undefined &&
+                      prod.stock !== '';
+                    const stockNum = hasStock ? Number(prod.stock) : null;
+                    const isLow = stockNum !== null && stockNum <= 3;
+
+                    return (
+                      <tr key={prod.id} className="hover:bg-slate-950/60">
+                        <td className="py-3 px-2">
+                          <div className="flex items-center gap-3">
+                            {prod.image_url ? (
+                              <img
+                                src={prod.image_url}
+                                alt={prod.name}
+                                className="w-11 h-11 rounded-xl object-cover border border-slate-800 shrink-0"
+                              />
+                            ) : (
+                              <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] text-slate-500 shrink-0">
+                                بدون صورة
+                              </div>
+                            )}
+                            <div>
+                              <p className="font-bold text-white">{prod.name}</p>
+                              {prod.description && (
+                                <p className="text-[11px] text-slate-400 line-clamp-1 max-w-xs">
+                                  {prod.description}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                        <td className="py-3 px-2 text-slate-300">
+                          {prod.category_label || prod.category || '—'}
+                        </td>
+                        <td className="py-3 px-2 font-black text-amber-400">
+                          {Number(prod.price || 0).toLocaleString()} ج.م
+                        </td>
+                        <td className="py-3 px-2">
+                          {stockNum === null ? (
+                            <span className="px-2.5 py-1 rounded-lg bg-slate-800 text-slate-300 text-xs">
+                              غير محدد
+                            </span>
+                          ) : (
+                            <span
+                              className={`px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                isLow
+                                  ? 'bg-rose-500/15 text-rose-300'
+                                  : 'bg-emerald-500/15 text-emerald-300'
+                              }`}
+                            >
+                              {stockNum}
+                            </span>
+                          )}
+                        </td>
+                        <td className="py-3 px-2 text-[11px] text-slate-300 max-w-xs">
+                          <p>{prod.warranty_period || 'ضمان قياسي'}</p>
+                          <p className="text-slate-400 line-clamp-1">
+                            {prod.return_policy || ''}
+                          </p>
+                        </td>
+                        <td className="py-3 px-2">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteProduct(prod.id)}
+                            className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-300 transition cursor-pointer"
+                          >
+                            حذف
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+
         {/* تقييمات ومراجعات المنتجات */}
         <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
           <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
@@ -826,17 +1324,27 @@ export default function AdminPage() {
 
         {/* طلبات الصيانة والطلبات */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <h2 className="text-lg font-black text-white mb-4">
-              طلبات الصيانة ({repairs.length})
-            </h2>
-            {repairs.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <h2 className="text-lg font-black text-white">
+                طلبات الصيانة ({filteredRepairs.length})
+              </h2>
+              <input
+                type="text"
+                value={repairSearch}
+                onChange={(e) => setRepairSearch(e.target.value)}
+                placeholder="بحث في الصيانة..."
+                className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+              />
+            </div>
+
+            {filteredRepairs.length === 0 ? (
               <p className="text-xs sm:text-sm text-slate-400">
                 لا توجد طلبات صيانة مسجلة حالياً.
               </p>
             ) : (
               <div className="space-y-3">
-                {repairs.map((r) => (
+                {filteredRepairs.map((r) => (
                   <div
                     key={r.id}
                     className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
@@ -847,7 +1355,10 @@ export default function AdminPage() {
                     </div>
                     <p className="text-slate-300">{r.issue_description}</p>
                     <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
-                      <span dir="ltr">{r.customer_phone}</span>
+                      <div className="flex items-center gap-3">
+                        <span dir="ltr">{r.customer_phone}</span>
+                        <span>{formatDateArabic(r.created_at)}</span>
+                      </div>
                       <select
                         disabled={updatingStatusId === `repair-${r.id}`}
                         value={r.status || ORDER_STAGES[0]}
@@ -869,46 +1380,98 @@ export default function AdminPage() {
             )}
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
-            <h2 className="text-lg font-black text-white mb-4">
-              الطلبات ({orders.length})
-            </h2>
-            {orders.length === 0 ? (
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+            <div className="flex flex-wrap justify-between items-center gap-2">
+              <h2 className="text-lg font-black text-white">
+                الطلبات ({filteredOrders.length})
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                <input
+                  type="text"
+                  value={orderSearch}
+                  onChange={(e) => setOrderSearch(e.target.value)}
+                  placeholder="بحث بكود أو هاتف..."
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                />
+                <select
+                  value={orderStatusFilter}
+                  onChange={(e) => setOrderStatusFilter(e.target.value)}
+                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                >
+                  <option value="all">كل الحالات</option>
+                  {ORDER_STAGES.map((stage) => (
+                    <option key={stage} value={stage}>
+                      {stage}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            {filteredOrders.length === 0 ? (
               <p className="text-xs sm:text-sm text-slate-400">
                 لا توجد طلبات شراء مسجلة حالياً.
               </p>
             ) : (
               <div className="space-y-3">
-                {orders.map((o) => (
-                  <div
-                    key={o.id}
-                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
-                  >
-                    <div className="flex justify-between items-center gap-2 font-bold">
-                      <span className="text-emerald-400">{o.tracking_code}</span>
-                      <span className="text-amber-400">
-                        {Number(o.total_amount || 0).toLocaleString()} ج.م
-                      </span>
+                {filteredOrders.map((o) => {
+                  const orderItems = parseOrderItems(o.items);
+                  return (
+                    <div
+                      key={o.id}
+                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
+                    >
+                      <div className="flex justify-between items-center gap-2 font-bold">
+                        <span className="text-emerald-400">
+                          {o.tracking_code}
+                        </span>
+                        <span className="text-amber-400">
+                          {Number(o.total_amount || 0).toLocaleString()} ج.م
+                        </span>
+                      </div>
+
+                      {orderItems.length > 0 && (
+                        <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1 text-xs text-slate-200">
+                          {orderItems.map((item, idx) => (
+                            <div
+                              key={`${o.id}-item-${idx}`}
+                              className="flex justify-between items-center gap-2"
+                            >
+                              <span className="font-bold">
+                                {item.name || 'منتج'}
+                              </span>
+                              <span className="text-slate-400">
+                                {Number(item.quantity || 1)} ×{' '}
+                                {Number(item.price || 0).toLocaleString()} ج.م
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+
+                      <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
+                        <div className="flex items-center gap-3">
+                          <span>{o.customer_phone || 'بدون رقم هاتف'}</span>
+                          <span>{formatDateArabic(o.created_at)}</span>
+                        </div>
+                        <select
+                          disabled={updatingStatusId === `order-${o.id}`}
+                          value={o.status || ORDER_STAGES[0]}
+                          onChange={(e) =>
+                            handleUpdateOrderStatus(o.id, e.target.value)
+                          }
+                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs focus:outline-none focus:border-amber-400"
+                        >
+                          {ORDER_STAGES.map((stage) => (
+                            <option key={stage} value={stage}>
+                              {stage}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
-                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
-                      <span>{o.customer_phone || 'بدون رقم هاتف'}</span>
-                      <select
-                        disabled={updatingStatusId === `order-${o.id}`}
-                        value={o.status || ORDER_STAGES[0]}
-                        onChange={(e) =>
-                          handleUpdateOrderStatus(o.id, e.target.value)
-                        }
-                        className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs focus:outline-none focus:border-amber-400"
-                      >
-                        {ORDER_STAGES.map((stage) => (
-                          <option key={stage} value={stage}>
-                            {stage}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
