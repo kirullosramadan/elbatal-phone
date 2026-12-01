@@ -40,6 +40,46 @@ export async function POST(request: Request) {
         { status: 400 }
       );
     }
+export async function GET(request: Request) {
+  try {
+    const { searchParams } = new URL(request.url);
+    const code = (searchParams.get('code') || '').trim().toUpperCase();
+
+    if (!code) {
+      return NextResponse.json(
+        { error: 'يرجى إدخال كود التتبع.' },
+        { status: 400 }
+      );
+    }
+
+    const supabaseAdmin = getSupabaseAdmin();
+    const { data, error } = await supabaseAdmin
+      .from('orders')
+      .select('tracking_code, status, total_amount, created_at')
+      .ilike('tracking_code', code)
+      .maybeSingle();
+
+    if (error) {
+      return NextResponse.json(
+        { error: error.message || 'تعذر البحث عن الطلب.' },
+        { status: 400 }
+      );
+    }
+
+    if (!data) {
+      return NextResponse.json(
+        { error: 'لم يتم العثور على طلب بهذا الكود.' },
+        { status: 404 }
+      );
+    }
+
+    return NextResponse.json({ order: data }, { status: 200 });
+  } catch (err) {
+    const message =
+      err instanceof Error ? err.message : 'خطأ غير متوقع في الخادم.';
+    return NextResponse.json({ error: message }, { status: 500 });
+  }
+}
 
     const items: OrderItemInput[] = Array.isArray(body.items) ? body.items : [];
     const totalAmount = Number(body.total_amount);

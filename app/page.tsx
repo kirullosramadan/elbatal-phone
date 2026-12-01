@@ -429,6 +429,26 @@ export default function StoreHomePage() {
         `/api/repairs?code=${encodeURIComponent(code)}`,
         { cache: 'no-store' }
       );
+      const orderApiRes = await fetch(
+        `/api/orders?code=${encodeURIComponent(code)}`,
+        { cache: 'no-store' }
+      );
+
+      if (orderApiRes.ok) {
+        const orderJson = await orderApiRes.json().catch(() => ({}));
+        const orderRow = orderJson.order ?? orderJson.data ?? orderJson;
+        if (orderRow?.tracking_code) {
+          setTrackedItem({
+            kind: 'order',
+            tracking_code: orderRow.tracking_code,
+            status: orderRow.status || 'قيد المراجعة',
+            title: 'طلب شراء منتجات',
+            amount: Number(orderRow.total_amount || 0),
+            created_at: orderRow.created_at,
+          });
+          return;
+        }
+      }
 
       if (repairApiRes.ok) {
         const repairJson = await repairApiRes.json().catch(() => ({}));
