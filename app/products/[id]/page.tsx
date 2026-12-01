@@ -3,7 +3,6 @@
 export const dynamic = 'force-dynamic';
 
 import React, { useEffect, useMemo, useState } from 'react';
-import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -378,9 +377,7 @@ export default function ProductDetailsPage() {
           </span>
         </nav>
 
-        {/* القسم العلوي الثلاثي على غرار صفحات المنتجات الحديثة */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          {/* العمود الأيمن: صورة المنتج */}
           <div className="lg:col-span-5 rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl">
             <div className="aspect-square rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center relative">
               {product.image_url ? (
@@ -400,7 +397,6 @@ export default function ProductDetailsPage() {
             </div>
           </div>
 
-          {/* العمود الأوسط: العنوان والسعر والتقييم والضمان */}
           <div className="lg:col-span-4 rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-4 shadow-xl">
             <div className="space-y-2">
               <span className="text-xs font-extrabold text-amber-400">
@@ -464,7 +460,6 @@ export default function ProductDetailsPage() {
             </div>
           </div>
 
-          {/* العمود الأيسر: صندوق الشراء والإضافة للسلة */}
           <aside className="lg:col-span-3 rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-5 shadow-xl">
             <div className="space-y-1 border-b border-slate-800 pb-4">
               <p className="text-xs text-slate-400">الموزع المعتمد</p>
@@ -537,7 +532,6 @@ export default function ProductDetailsPage() {
           </aside>
         </section>
 
-        {/* الوصف والمواصفات */}
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-3">
             <h2 className="text-lg font-black text-white">وصف المنتج</h2>
@@ -566,7 +560,6 @@ export default function ProductDetailsPage() {
           </div>
         </section>
 
-        {/* التقييمات والمراجعات */}
         <section
           id="reviews-section"
           className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6"
@@ -694,7 +687,6 @@ export default function ProductDetailsPage() {
           </div>
         </section>
 
-        {/* منتجات مشابهة */}
         {relatedProducts.length > 0 && (
           <section className="space-y-4">
             <h2 className="text-xl font-black text-white">
