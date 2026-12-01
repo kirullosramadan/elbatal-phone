@@ -31,6 +31,67 @@ function generateTrackingCode() {
   return `ORD-${randomPart}`;
 }
 
+async function sendOrderWhatsAppNotification(params: {
+  trackingCode: string;
+  totalAmount: number;
+  customerPhone: string | null;
+  items: OrderItemInput[];
+}) {
+  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
+  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
+  const storeWhatsApp = process.env.STORE_WHATSAPP_NUMBER;
+
+  if (!accessToken || !phoneNumberId || !storeWhatsApp) {
+    return;
+  }
+
+  const normalizedTo = storeWhatsApp.replace(/[^\d]/g, '');
+  if (!normalizedTo) {
+    return;
+  }
+
+  const itemsLines = params.items
+    .map(
+      (item, idx) =>
+        `${idx + 1}. ${item.name} × ${Number(item.quantity)} (${Number(item.price).toLocaleString()} ج.م)`
+    )
+    .join('\n');
+
+  const messageText = [
+    '🛒 *طلب شراء جديد — البطل فون*',
+    `🔖 كود التتبع: *${params.trackingCode}*`,
+    `💰 الإجمالي: *${params.totalAmount.toLocaleString()} ج.م*`,
+    `📞 هاتف العميل: ${params.customerPhone || 'غير مسجل'}`,
+    '',
+    '📦 *المنتجات:*',
+    itemsLines,
+  ].join('\n');
+
+  const endpoint = `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`;
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      messaging_product: 'whatsapp',
+      to: normalizedTo,
+      type: 'text',
+      text: {
+        preview_url: false,
+        body: messageText,
+      },
+    }),
+  });
+
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.error('WhatsApp order notification failed:', res.status, errText);
+  }
+}
+
 export async function POST(request: Request) {
   try {
     const body = await request.json().catch(() => null);
@@ -115,9 +176,22 @@ export async function POST(request: Request) {
       );
     }
 
+    const finalTrackingCode = data?.tracking_code || trackingCode;
+
+    try {
+      await sendOrderWhatsAppNotification({
+        trackingCode: finalTrackingCode,
+        totalAmount,
+        customerPhone,
+        items,
+      });
+    } catch (waErr) {
+      console.error('WhatsApp notification error:', waErr);
+    }
+
     return NextResponse.json(
       {
-        tracking_code: data?.tracking_code || trackingCode,
+        tracking_code: finalTrackingCode,
         total_amount: totalAmount,
         order: data,
       },
@@ -168,65 +242,5 @@ export async function GET(request: Request) {
     const message =
       err instanceof Error ? err.message : 'خطأ غير متوقع في الخادم.';
     return NextResponse.json({ error: message }, { status: 500 });
-  }
-}
-async function sendOrderWhatsAppNotification(params: {
-  trackingCode: string;
-  totalAmount: number;
-  customerPhone: string | null;
-  items: OrderItemInput[];
-}) {
-  const accessToken = process.env.WHATSAPP_ACCESS_TOKEN;
-  const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
-  const storeWhatsApp = process.env.STORE_WHATSAPP_NUMBER;
-
-  if (!accessToken || !phoneNumberId || !storeWhatsApp) {
-    return;
-  }
-
-  const normalizedTo = storeWhatsApp.replace(/[^\d]/g, '');
-  if (!normalizedTo) {
-    return;
-  }
-
-  const itemsLines = params.items
-    .map(
-      (item, idx) =>
-        `${idx + 1}. ${item.name} × ${Number(item.quantity)} (${Number(item.price).toLocaleString()} ج.م)`
-    )
-    .join('\n');
-
-  const messageText = [
-    '🛒 *طلب شراء جديد — البطل فون*',
-    `🔖 كود التتبع: *${params.trackingCode}*`,
-    `💰 الإجمالي: *${params.totalAmount.toLocaleString()} ج.م*`,
-    `📞 هاتف العميل: ${params.customerPhone || 'غير مسجل'}`,
-    '',
-    '📦 *المنتجات:*',
-    itemsLines,
-  ].join('\n');
-
-  const endpoint = `https://graph.facebook.com/v21.0/${phoneNumberId}/messages`;
-
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: {
-      Authorization: `Bearer ${accessToken}`,
-      'Content-Type': 'application/json',
-    },
-    body: JSON.stringify({
-      messaging_product: 'whatsapp',
-      to: normalizedTo,
-      type: 'text',
-      text: {
-        preview_url: false,
-        body: messageText,
-      },
-    }),
-  });
-
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    console.error('WhatsApp order notification failed:', res.status, errText);
   }
 }
