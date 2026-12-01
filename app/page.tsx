@@ -1216,3 +1216,37 @@ export default function StoreHomePage() {
     </div>
   );
 }
+<div>
+                      <Link
+                        href={`/products/${product.id}`}
+                        className="block h-52 bg-slate-950 border-b border-slate-800 relative flex items-center justify-center overflow-hidden group"
+                      >
+                        {product.image_url ? (
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-slate-500">
+                            صورة المنتج غير متوفرة
+                          </span>
+                        )}
+                        <span className="absolute top-3 right-3 px-3 py-1 rounded-xl bg-slate-950/90 border border-slate-700 text-xs font-bold text-amber-400">
+                          {categoryTitle}
+                        </span>
+                      </Link>
+
+                      <div className="p-5 space-y-3">
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            href={`/products/${product.id}`}
+                            className="text-lg font-black text-white hover:text-amber-400 transition"
+                          >
+                            {product.name}
+                          </Link>
+                          <span className="shrink-0 text-base font-black text-amber-400">
+                            {Number(product.price || 0).toLocaleString()} ج.م
+                          </span>
+                        </div>
+                        
