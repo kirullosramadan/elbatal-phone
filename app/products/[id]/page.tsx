@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
@@ -57,7 +57,22 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   smart_watches: 'الساعات الذكية',
 };
 
-export default function ProductDetailsPage() {
+function ProductPageFallback() {
+  return (
+    <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-6">
+      <div className="max-w-7xl mx-auto space-y-6">
+        <div className="h-10 w-64 rounded-xl bg-slate-900 animate-pulse" />
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-5 h-96 rounded-3xl bg-slate-900 animate-pulse" />
+          <div className="lg:col-span-4 h-96 rounded-3xl bg-slate-900 animate-pulse" />
+          <div className="lg:col-span-3 h-96 rounded-3xl bg-slate-900 animate-pulse" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ProductDetailsContent() {
   const params = useParams<{ id: string }>();
   const productId = params?.id ?? '';
   const supabase = useMemo(() => createClient(), []);
@@ -258,18 +273,7 @@ export default function ProductDetailsPage() {
   }, [reviews]);
 
   if (loading) {
-    return (
-      <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-6">
-        <div className="max-w-7xl mx-auto space-y-6">
-          <div className="h-10 w-64 rounded-xl bg-slate-900 animate-pulse" />
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-5 h-96 rounded-3xl bg-slate-900 animate-pulse" />
-            <div className="lg:col-span-4 h-96 rounded-3xl bg-slate-900 animate-pulse" />
-            <div className="lg:col-span-3 h-96 rounded-3xl bg-slate-900 animate-pulse" />
-          </div>
-        </div>
-      </div>
-    );
+    return <ProductPageFallback />;
   }
 
   if (notFoundError || !product) {
@@ -723,5 +727,13 @@ export default function ProductDetailsPage() {
         )}
       </main>
     </div>
+  );
+}
+
+export default function ProductDetailsPage() {
+  return (
+    <Suspense fallback={<ProductPageFallback />}>
+      <ProductDetailsContent />
+    </Suspense>
   );
 }
