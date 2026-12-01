@@ -138,7 +138,7 @@ interface RepairRequest {
   tracking_code: string;
   device_model: string;
   issue_description: string;
-  customer_phone: string;
+  customer_phone?: string | null;
   customer_name?: string | null;
   status?: string;
   created_at?: string;
@@ -245,8 +245,8 @@ export default function AdminPage() {
   const [isError, setIsError] = useState(false);
 
   const [repairsTableName, setRepairsTableName] = useState<
-    'repair_requests' | 'repairs'
-  >('repair_requests');
+    'repairs' | 'repair_requests'
+  >('repairs');
   const [repairs, setRepairs] = useState<RepairRequest[]>([]);
   const [orders, setOrders] = useState<OrderRecord[]>([]);
   const [products, setProducts] = useState<ProductRecord[]>([]);
@@ -291,22 +291,36 @@ export default function AdminPage() {
   };
 
   const loadAdminData = async () => {
-    let activeRepairsTable: 'repair_requests' | 'repairs' = 'repair_requests';
+    let activeRepairsTable: 'repairs' | 'repair_requests' = 'repairs';
+
     let repairsRes = await supabase
-      .from('repair_requests')
+      .from('repairs')
       .select('*')
       .order('created_at', { ascending: false });
 
     if (repairsRes.error) {
-      const fallbackRes = await supabase
-        .from('repairs')
+      repairsRes = await supabase.from('repairs').select('*');
+    }
+
+    if (
+      repairsRes.error ||
+      !Array.isArray(repairsRes.data) ||
+      repairsRes.data.length === 0
+    ) {
+      const altRes = await supabase
+        .from('repair_requests')
         .select('*')
         .order('created_at', { ascending: false });
-      if (!fallbackRes.error) {
-        repairsRes = fallbackRes;
-        activeRepairsTable = 'repairs';
+
+      if (!altRes.error && Array.isArray(altRes.data) && altRes.data.length > 0) {
+        repairsRes = altRes;
+        activeRepairsTable = 'repair_requests';
+      } else if (repairsRes.error && !altRes.error) {
+        repairsRes = altRes;
+        activeRepairsTable = 'repair_requests';
       }
     }
+
     setRepairsTableName(activeRepairsTable);
 
     const [
@@ -1597,7 +1611,7 @@ export default function AdminPage() {
                     <p className="text-slate-300">{r.issue_description}</p>
                     <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
                       <div className="flex items-center gap-3">
-                        <span dir="ltr">{r.customer_phone}</span>
+                        <span dir="ltr">{r.customer_phone || '—'}</span>
                         <span>{formatDateArabic(r.created_at)}</span>
                       </div>
                       <div className="flex items-center gap-2">
