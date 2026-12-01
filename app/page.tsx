@@ -15,6 +15,7 @@ interface ProductRecord {
   description: string;
   image_url?: string | null;
   in_stock?: boolean;
+  stock?: number | string | null;
 }
 
 interface ReviewRecord {
@@ -154,12 +155,18 @@ function getStageIndex(status?: string | null): number {
   return 0;
 }
 
+function isValidPhoneNumber(phone: string): boolean {
+  const digits = phone.replace(/[^\d]/g, '');
+  return digits.length >= 8;
+}
+
 interface AdminOrderSummary {
   id: number | string;
   tracking_code: string;
   status?: string;
   total_amount?: number;
   customer_phone?: string | null;
+  customer_address?: string | null;
   created_at?: string;
 }
 
@@ -170,13 +177,15 @@ interface AdminRepairSummary {
   issue_description?: string;
   status?: string;
   customer_phone?: string | null;
+  customer_address?: string | null;
   created_at?: string;
 }
+
 export default function StoreHomePage() {
   const supabase = useMemo(() => createClient(), []);
-const [isAdminUser, setIsAdminUser] = useState(false);
-const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
-const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
+  const [isAdminUser, setIsAdminUser] = useState(false);
+  const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
+  const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
 
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
@@ -184,12 +193,19 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
+  const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>(
+    'default'
+  );
   const [slideIndex, setSlideIndex] = useState(0);
 
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
 
+  // بيانات إتمام الشراء (رقم الهاتف والعنوان إجباريان)
+  const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
+  const [orderAddress, setOrderAddress] = useState('');
+  const [orderNotes, setOrderNotes] = useState('');
   const [orderSubmitting, setOrderSubmitting] = useState(false);
   const [orderResult, setOrderResult] = useState<{
     tracking_code: string;
@@ -197,9 +213,11 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
   } | null>(null);
   const [orderError, setOrderError] = useState('');
 
+  // بيانات طلب الصيانة (رقم الهاتف والعنوان إجباريان)
   const [deviceModel, setDeviceModel] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [repairPhone, setRepairPhone] = useState('');
+  const [repairAddress, setRepairAddress] = useState('');
   const [repairSubmitting, setRepairSubmitting] = useState(false);
   const [repairResult, setRepairResult] = useState<{
     tracking_code: string;
@@ -290,7 +308,7 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
   }, []);
 
   const filteredProducts = useMemo(() => {
-    return products.filter((item) => {
+    const base = products.filter((item) => {
       const matchesCategory =
         selectedCategory === 'all' || item.category === selectedCategory;
       const q = searchQuery.trim().toLowerCase();
@@ -301,7 +319,15 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
         (item.category_label || '').toLowerCase().includes(q);
       return matchesCategory && matchesSearch;
     });
-  }, [products, selectedCategory, searchQuery]);
+
+    if (sortBy === 'price_asc') {
+      return [...base].sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+    }
+    if (sortBy === 'price_desc') {
+      return [...base].sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+    }
+    return base;
+  }, [products, selectedCategory, searchQuery, sortBy]);
 
   const addToCart = (product: ProductRecord) => {
     setOrderResult(null);
@@ -320,6 +346,13 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
       }
       return [...prev, { product, quantity: 1 }];
     });
+  };
+
+  const buyNowProduct = (product: ProductRecord) => {
+    addToCart(product);
+    document
+      .getElementById('cart-section')
+      ?.scrollIntoView({ behavior: 'smooth' });
   };
 
   const updateCartQuantity = (productId: number | string, delta: number) => {
@@ -353,6 +386,18 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
       return;
     }
 
+    if (!isValidPhoneNumber(orderPhone)) {
+      setOrderError(
+        'رقم الهاتف إجباري ويجب أن يكون صحيحاً للتواصل والتوصيل.'
+      );
+      return;
+    }
+
+    if (orderAddress.trim().length < 5) {
+      setOrderError('العنوان إجباري؛ يرجى كتابة العنوان بالتفصيل لإتمام الطلب.');
+      return;
+    }
+
     setOrderSubmitting(true);
     try {
       const itemsPayload = cart.map((entry) => ({
@@ -362,13 +407,21 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
         quantity: entry.quantity,
       }));
 
+      const trimmedPhone = orderPhone.trim();
+      const trimmedAddress = orderAddress.trim();
+      const trimmedName = orderName.trim();
+      const trimmedNotes = orderNotes.trim();
+
       const res = await fetch('/api/orders', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: itemsPayload,
           total_amount: cartTotal,
-          customer_phone: orderPhone.trim() || null,
+          customer_phone: trimmedPhone,
+          customer_address: trimmedAddress,
+          customer_name: trimmedName || null,
+          notes: trimmedNotes || null,
         }),
       });
 
@@ -379,13 +432,31 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
       }
 
       const code = data.tracking_code || data.order?.tracking_code || 'ORD-NEW';
+
+      // محاولة إثراء سجل الطلب في Supabase بحقول العنوان والاسم والملاحظات إن لم يضفها الـ API
+      if (data.order?.id || data.id) {
+        const orderId = data.order?.id || data.id;
+        await supabase
+          .from('orders')
+          .update({
+            customer_phone: trimmedPhone,
+            customer_address: trimmedAddress,
+            ...(trimmedName ? { customer_name: trimmedName } : {}),
+            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+          })
+          .eq('id', orderId);
+      }
+
       setOrderResult({
         tracking_code: code,
         total_amount: cartTotal,
       });
       setTrackCode(code);
       setCart([]);
+      setOrderName('');
       setOrderPhone('');
+      setOrderAddress('');
+      setOrderNotes('');
     } catch {
       setOrderError('حدث خطأ في الاتصال أثناء إرسال الطلب.');
     } finally {
@@ -397,16 +468,32 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
     e.preventDefault();
     setRepairError('');
     setRepairResult(null);
+
+    if (!isValidPhoneNumber(repairPhone)) {
+      setRepairError('رقم هاتف العميل إجباري ويجب أن يكون صحيحاً.');
+      return;
+    }
+
+    if (repairAddress.trim().length < 5) {
+      setRepairError('العنوان إجباري؛ يرجى كتابة العنوان بالتفصيل.');
+      return;
+    }
+
     setRepairSubmitting(true);
 
     try {
+      const trimmedPhone = repairPhone.trim();
+      const trimmedAddress = repairAddress.trim();
+      const composedIssue = `${issueDescription.trim()} — العنوان: ${trimmedAddress}`;
+
       const res = await fetch('/api/repairs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           device_model: deviceModel.trim(),
-          issue_description: issueDescription.trim(),
-          customer_phone: repairPhone.trim(),
+          issue_description: composedIssue,
+          customer_phone: trimmedPhone,
+          customer_address: trimmedAddress,
         }),
       });
 
@@ -426,6 +513,7 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
       setDeviceModel('');
       setIssueDescription('');
       setRepairPhone('');
+      setRepairAddress('');
     } catch {
       setRepairError('حدث خطأ في الاتصال أثناء تسجيل طلب الصيانة.');
     } finally {
@@ -464,6 +552,17 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
             tracking_code: orderRow.tracking_code,
             status: orderRow.status || 'قيد المراجعة',
             title: 'طلب شراء منتجات',
+            subtitle:
+              [
+                orderRow.customer_phone
+                  ? `هاتف العميل: ${orderRow.customer_phone}`
+                  : null,
+                orderRow.customer_address
+                  ? `العنوان: ${orderRow.customer_address}`
+                  : null,
+              ]
+                .filter(Boolean)
+                .join(' • ') || undefined,
             amount: Number(orderRow.total_amount || 0),
             created_at: orderRow.created_at,
           });
@@ -507,9 +606,17 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
           tracking_code: orderRes.data.tracking_code,
           status: orderRes.data.status || 'قيد المراجعة',
           title: 'طلب شراء منتجات',
-          subtitle: orderRes.data.customer_phone
-            ? `هاتف العميل: ${orderRes.data.customer_phone}`
-            : undefined,
+          subtitle:
+            [
+              orderRes.data.customer_phone
+                ? `هاتف العميل: ${orderRes.data.customer_phone}`
+                : null,
+              orderRes.data.customer_address
+                ? `العنوان: ${orderRes.data.customer_address}`
+                : null,
+            ]
+              .filter(Boolean)
+              .join(' • ') || undefined,
           amount: Number(orderRes.data.total_amount || 0),
           created_at: orderRes.data.created_at,
         });
@@ -724,13 +831,27 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
               </p>
             </div>
 
-            <div className="w-full md:w-80">
+            <div className="flex flex-wrap gap-2.5 w-full md:w-auto">
+              <select
+                value={sortBy}
+                onChange={(e) =>
+                  setSortBy(
+                    e.target.value as 'default' | 'price_asc' | 'price_desc'
+                  )
+                }
+                className="px-3.5 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+              >
+                <option value="default">الترتيب الافتراضي</option>
+                <option value="price_asc">السعر: من الأقل للأعلى</option>
+                <option value="price_desc">السعر: من الأعلى للأقل</option>
+              </select>
+
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="ابحث عن هاتف، شاحن، إيربودز، باور بنك..."
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
+                className="flex-1 md:w-72 px-4 py-2.5 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
               />
             </div>
           </div>
@@ -774,6 +895,7 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
                 onClick={() => {
                   setSelectedCategory('all');
                   setSearchQuery('');
+                  setSortBy('default');
                 }}
                 className="px-4 py-2 rounded-xl bg-amber-500 text-slate-950 font-black text-xs cursor-pointer"
               >
@@ -982,13 +1104,20 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
                       </div>
                     </div>
 
-                    <div className="p-5 pt-0">
+                    <div className="p-5 pt-0 grid grid-cols-2 gap-2.5">
                       <button
                         type="button"
                         onClick={() => addToCart(product)}
-                        className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition cursor-pointer"
+                        className="py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
                       >
                         أضف إلى السلة
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => buyNowProduct(product)}
+                        className="py-3 rounded-xl bg-slate-800 hover:bg-slate-700 border border-amber-500/40 text-amber-300 font-black text-xs sm:text-sm transition cursor-pointer"
+                      >
+                        شراء الآن
                       </button>
                     </div>
                   </article>
@@ -1003,9 +1132,14 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
           className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-5"
         >
           <div className="flex flex-wrap justify-between items-center gap-2">
-            <h2 className="text-xl sm:text-2xl font-black text-white">
-              سلة المشتريات وإتمام الطلب
-            </h2>
+            <div>
+              <h2 className="text-xl sm:text-2xl font-black text-white">
+                سلة المشتريات وإتمام الطلب
+              </h2>
+              <p className="text-xs text-slate-400 mt-0.5">
+                رقم الهاتف والعنوان إجباريان لضمان التواصل الصحيح وتوصيل طلبك
+              </p>
+            </div>
             <span className="text-sm font-black text-amber-400">
               الإجمالي: {cartTotal.toLocaleString()} ج.م
             </span>
@@ -1055,14 +1189,30 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
 
           <form
             onSubmit={handleCheckout}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-2"
           >
             <input
+              type="text"
+              value={orderName}
+              onChange={(e) => setOrderName(e.target.value)}
+              placeholder="اسم العميل (اختياري)"
+              className="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
+            />
+            <input
               type="tel"
+              required
               value={orderPhone}
               onChange={(e) => setOrderPhone(e.target.value)}
-              placeholder="رقم الهاتف للتواصل والتوصيل (اختياري)"
-              className="sm:col-span-2 px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
+              placeholder="رقم الهاتف للتواصل والتوصيل (إجباري) *"
+              className="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
+            />
+            <input
+              type="text"
+              required
+              value={orderAddress}
+              onChange={(e) => setOrderAddress(e.target.value)}
+              placeholder="العنوان بالتفصيل (إجباري) *"
+              className="px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
             />
             <button
               type="submit"
@@ -1071,6 +1221,13 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
             >
               {orderSubmitting ? 'جاري تأكيد الطلب...' : 'تأكيد الطلب'}
             </button>
+            <input
+              type="text"
+              value={orderNotes}
+              onChange={(e) => setOrderNotes(e.target.value)}
+              placeholder="ملاحظات إضافية للتوصيل (اختياري)"
+              className="sm:col-span-2 lg:col-span-4 px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-800 text-white placeholder:text-slate-500 text-xs sm:text-sm focus:outline-none focus:border-amber-400"
+            />
           </form>
 
           {orderError && (
@@ -1152,7 +1309,7 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
 
               <div>
                 <label className="block text-xs font-bold text-slate-200 mb-1.5">
-                  رقم هاتف العميل *
+                  رقم هاتف العميل (إجباري) *
                 </label>
                 <input
                   type="tel"
@@ -1160,6 +1317,20 @@ const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
                   value={repairPhone}
                   onChange={(e) => setRepairPhone(e.target.value)}
                   placeholder="01xxxxxxxxx"
+                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-200 mb-1.5">
+                  العنوان بالتفصيل (إجباري) *
+                </label>
+                <input
+                  type="text"
+                  required
+                  value={repairAddress}
+                  onChange={(e) => setRepairAddress(e.target.value)}
+                  placeholder="المحافظة / المدينة / الشارع / علامة مميزة"
                   className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-400 text-sm focus:outline-none focus:border-amber-400"
                 />
               </div>
