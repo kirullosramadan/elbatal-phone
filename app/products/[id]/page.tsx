@@ -59,13 +59,13 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
 
 function ProductPageFallback() {
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100 p-6">
+    <div dir="rtl" className="min-h-screen bg-[#f5f7fa] text-[#111827] p-6">
       <div className="max-w-7xl mx-auto space-y-6">
-        <div className="h-10 w-64 rounded-xl bg-slate-900 animate-pulse" />
+        <div className="h-10 w-64 rounded-xl bg-white border border-slate-200 animate-pulse" />
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <div className="lg:col-span-5 h-96 rounded-3xl bg-slate-900 animate-pulse" />
-          <div className="lg:col-span-4 h-96 rounded-3xl bg-slate-900 animate-pulse" />
-          <div className="lg:col-span-3 h-96 rounded-3xl bg-slate-900 animate-pulse" />
+          <div className="lg:col-span-5 h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-4 h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+          <div className="lg:col-span-3 h-96 rounded-2xl bg-white border border-slate-200 animate-pulse" />
         </div>
       </div>
     </div>
@@ -280,16 +280,16 @@ function ProductDetailsContent() {
     return (
       <div
         dir="rtl"
-        className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6"
+        className="min-h-screen bg-[#f5f7fa] text-[#111827] flex items-center justify-center p-6"
       >
-        <div className="max-w-md w-full rounded-3xl bg-slate-900 border border-slate-800 p-8 text-center space-y-4">
-          <h1 className="text-xl font-black text-white">المنتج غير موجود</h1>
-          <p className="text-sm text-slate-400">
+        <div className="max-w-md w-full rounded-2xl bg-white border border-slate-200 p-8 text-center space-y-4 shadow-xs">
+          <h1 className="text-xl font-black text-slate-900">المنتج غير موجود</h1>
+          <p className="text-sm text-slate-600">
             تعذر العثور على المنتج المطلوب أو ربما تم حذفه من المتجر.
           </p>
           <Link
             href="/#products-section"
-            className="inline-block px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition"
+            className="inline-block px-5 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-sm transition"
           >
             العودة إلى المنتجات
           </Link>
@@ -328,18 +328,21 @@ function ProductDetailsContent() {
   ];
 
   return (
-    <div dir="rtl" className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="sticky top-0 z-30 bg-slate-950/90 backdrop-blur border-b border-slate-800">
-        <div className="max-w-7xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-4">
+    <div dir="rtl" className="min-h-screen bg-[#f5f7fa] text-[#111827] antialiased">
+      <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
+        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <Link href="/" className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-amber-500 text-slate-950 font-black flex items-center justify-center text-base shadow-lg">
-              بطل
-            </div>
+            <img
+              src="/images/ab-logo.png"
+              alt="البطل فون - ELBATAL PHONE"
+              className="w-11 h-11 rounded-xl object-cover shadow-xs shrink-0 border border-slate-200"
+            />
             <div>
-              <span className="text-base sm:text-lg font-black text-amber-400 block">
-                البطل فون • ELBATAL PHONE
+              <span className="text-base sm:text-xl font-black text-slate-900 block leading-tight">
+                البطل فون •{' '}
+                <span className="text-[#16a34a]">ELBATAL PHONE</span>
               </span>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-xs text-slate-600 font-medium">
                 القنطرة غرب • الإسماعيلية
               </span>
             </div>
@@ -348,74 +351,76 @@ function ProductDetailsContent() {
           <nav className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-bold">
             <Link
               href="/#products-section"
-              className="px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 transition"
+              className="px-3.5 py-2 rounded-xl bg-[#f8fafc] hover:bg-slate-100 border border-slate-300 text-slate-900 transition"
             >
               جميع المنتجات
             </Link>
             <Link
               href="/#cart-section"
-              className="px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 transition"
+              className="px-4 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black transition shadow-xs"
             >
               السلة ({cartCount})
             </Link>
           </nav>
         </div>
+
+        <div className="bg-[#2b2f36] text-white">
+          <div className="max-w-7xl mx-auto px-4 py-2 text-xs flex flex-wrap items-center gap-2 text-slate-200 font-bold">
+            <Link href="/" className="hover:text-[#4ade80]">
+              الرئيسية
+            </Link>
+            <span>/</span>
+            <Link href="/#products-section" className="hover:text-[#4ade80]">
+              المنتجات
+            </Link>
+            <span>/</span>
+            <span className="text-white">{categoryTitle}</span>
+            <span>/</span>
+            <span className="text-[#4ade80] truncate max-w-xs">
+              {product.name}
+            </span>
+          </div>
+        </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-10">
-        <nav className="text-xs text-slate-400 flex flex-wrap items-center gap-2">
-          <Link href="/" className="hover:text-amber-400">
-            الرئيسية
-          </Link>
-          <span>/</span>
-          <Link href="/#products-section" className="hover:text-amber-400">
-            المنتجات
-          </Link>
-          <span>/</span>
-          <span className="text-slate-200 font-bold">{categoryTitle}</span>
-          <span>/</span>
-          <span className="text-amber-400 font-bold truncate max-w-xs">
-            {product.name}
-          </span>
-        </nav>
-
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-5 rounded-3xl bg-slate-900 border border-slate-800 p-4 shadow-xl">
-            <div className="aspect-square rounded-2xl bg-slate-950 border border-slate-800 overflow-hidden flex items-center justify-center relative">
+          <div className="lg:col-span-5 rounded-2xl bg-white border border-slate-200 p-4 shadow-xs">
+            <div className="aspect-square rounded-xl bg-[#f8fafc] border border-slate-200 overflow-hidden flex items-center justify-center relative">
               {product.image_url ? (
                 <img
                   src={product.image_url}
                   alt={product.name}
-                  className="w-full h-full object-cover"
+                  className="w-full h-full object-contain p-3"
                 />
               ) : (
                 <span className="text-xs font-bold text-slate-500">
                   صورة المنتج غير متوفرة
                 </span>
               )}
-              <span className="absolute top-3 right-3 px-3 py-1 rounded-xl bg-slate-950/90 border border-slate-700 text-xs font-bold text-amber-400">
+              <span className="absolute top-3 right-3 px-3 py-1 rounded-lg bg-[#2b2f36] text-white text-xs font-black">
                 {categoryTitle}
               </span>
             </div>
           </div>
 
-          <div className="lg:col-span-4 rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-4 shadow-xl">
+          <div className="lg:col-span-4 rounded-2xl bg-white border border-slate-200 p-6 space-y-4 shadow-xs">
             <div className="space-y-2">
-              <span className="text-xs font-extrabold text-amber-400">
+              <span className="inline-block px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-xs font-extrabold text-[#15803d]">
                 {categoryTitle}
               </span>
-              <h1 className="text-xl sm:text-2xl font-black text-white leading-snug">
+              <h1 className="text-xl sm:text-2xl font-black text-slate-900 leading-snug">
                 {product.name}
               </h1>
             </div>
 
-            <div className="flex items-center gap-3 text-xs">
-              <span className="px-2.5 py-1 rounded-lg bg-amber-500/15 border border-amber-500/30 text-amber-300 font-black">
+            <div className="flex items-center gap-3 text-xs font-bold">
+              <span className="px-2.5 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 font-black">
                 {avgRating ? `★ ${avgRating}` : 'جديد'}
               </span>
               <a
                 href="#reviews-section"
-                className="text-slate-300 hover:text-amber-400 underline"
+                className="text-slate-700 hover:text-[#16a34a] underline"
               >
                 {reviews.length > 0
                   ? `${reviews.length} مراجعة`
@@ -423,86 +428,87 @@ function ProductDetailsContent() {
               </a>
             </div>
 
-            <div className="pt-2 border-t border-slate-800 space-y-1">
-              <div className="text-2xl sm:text-3xl font-black text-amber-400">
+            <div className="pt-2 border-t border-slate-200 space-y-1">
+              <div className="text-2xl sm:text-3xl font-black text-slate-900">
                 {Number(product.price || 0).toLocaleString()} ج.م
               </div>
               <p
                 className={`text-xs font-bold ${
-                  isAvailable ? 'text-emerald-400' : 'text-rose-400'
+                  isAvailable ? 'text-[#15803d]' : 'text-rose-600'
                 }`}
               >
                 {isAvailable ? 'متوفر للطلب الآن' : 'غير متوفر حالياً'}
               </p>
             </div>
 
-            <p className="text-xs sm:text-sm text-slate-300 leading-relaxed pt-1">
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed pt-1">
               {product.description}
             </p>
 
-            <div className="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-2 text-xs">
-              <p className="text-emerald-400 font-bold">
+            <div className="rounded-xl bg-[#f8fafc] border border-slate-200 p-4 space-y-2 text-xs">
+              <p className="text-[#15803d] font-bold">
                 الضمان:{' '}
-                <span className="text-slate-200 font-normal">
+                <span className="text-slate-800 font-medium">
                   {warrantyText}
                 </span>
               </p>
-              <p className="text-amber-300 font-bold">
+              <p className="text-slate-900 font-bold">
                 سياسة الاسترجاع:{' '}
-                <span className="text-slate-200 font-normal">
+                <span className="text-slate-700 font-medium">
                   {returnText}
                 </span>
               </p>
-              <p className="text-sky-300 font-bold">
+              <p className="text-[#0369a1] font-bold">
                 التوصيل:{' '}
-                <span className="text-slate-200 font-normal">
+                <span className="text-slate-800 font-medium">
                   متاح داخل القنطرة غرب ومحافظة الإسماعيلية أو الاستلام من الفرع
                 </span>
               </p>
             </div>
           </div>
 
-          <aside className="lg:col-span-3 rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-5 shadow-xl">
-            <div className="space-y-1 border-b border-slate-800 pb-4">
-              <p className="text-xs text-slate-400">الموزع المعتمد</p>
-              <p className="text-sm font-black text-white">
-                البطل فون • ELBATAL PHONE
+          <aside className="lg:col-span-3 rounded-2xl bg-white border border-slate-200 p-6 space-y-5 shadow-xs">
+            <div className="space-y-1 border-b border-slate-200 pb-4">
+              <p className="text-xs text-slate-500 font-bold">الموزع المعتمد</p>
+              <p className="text-sm font-black text-slate-900">
+                البطل فون •{' '}
+                <span className="text-[#16a34a]">ELBATAL PHONE</span>
               </p>
-              <p className="text-xs text-emerald-400 font-bold">
+              <p className="text-xs text-[#15803d] font-bold">
                 فحص وضمان قبل التسليم
               </p>
             </div>
 
-            <div className="space-y-2 text-xs text-slate-300">
-              <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+            <div className="space-y-2 text-xs text-slate-700 font-medium">
+              <div className="p-2.5 rounded-xl bg-[#f8fafc] border border-slate-200">
                 ✓ {returnText}
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="p-2.5 rounded-xl bg-[#f8fafc] border border-slate-200">
                 ✓ {warrantyText}
               </div>
-              <div className="p-2.5 rounded-xl bg-slate-950 border border-slate-800">
+              <div className="p-2.5 rounded-xl bg-[#f8fafc] border border-slate-200">
                 ✓ دعم فني وتواصل عبر 01070022015
               </div>
             </div>
 
             <div className="space-y-3 pt-1">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-bold text-slate-300">الكمية:</span>
+                <span className="text-xs font-bold text-slate-900">الكمية:</span>
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
-                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black cursor-pointer"
+                    className="w-8 h-8 rounded-lg bg-[#f8fafc] hover:bg-slate-100 border border-slate-300 text-slate-900 font-black cursor-pointer"
                   >
                     -
                   </button>
-                  <span className="w-7 text-center text-sm font-black text-white">
+                  <span className="w-7 text-center text-sm font-black text-slate-900">
                     {quantity}
                   </span>
                   <button
                     type="button"
                     onClick={() => setQuantity((q) => q + 1)}
-                    className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-white font-black cursor-pointer"
+                    className="w-8 h-8 rounded-lg bg-[#f8fafc] hover:bg-slate-100 border border-slate-300 text-slate-900 font-black cursor-pointer"
                   >
                     +
                   </button>
@@ -513,20 +519,20 @@ function ProductDetailsContent() {
                 type="button"
                 disabled={!isAvailable}
                 onClick={handleAddToCart}
-                className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-50 text-slate-950 font-black text-sm transition cursor-pointer"
+                className="w-full py-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-50 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
                 أضف إلى السلة
               </button>
 
               <Link
                 href="/#cart-section"
-                className="block w-full text-center py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-bold text-amber-300 transition"
+                className="block w-full text-center py-2.5 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-xs font-black text-white transition"
               >
                 الانتقال إلى السلة وإتمام الطلب
               </Link>
 
               {addedNotice && (
-                <p className="text-xs font-bold text-emerald-400 pt-1">
+                <p className="text-xs font-bold text-[#15803d] pt-1">
                   {addedNotice}
                 </p>
               )}
@@ -535,25 +541,25 @@ function ProductDetailsContent() {
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-3">
-            <h2 className="text-lg font-black text-white">وصف المنتج</h2>
-            <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-line">
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-xs">
+            <h2 className="text-lg font-black text-slate-900">وصف المنتج</h2>
+            <p className="text-xs sm:text-sm text-slate-700 leading-relaxed whitespace-pre-line">
               {product.description}
             </p>
           </div>
 
-          <div className="rounded-3xl bg-slate-900 border border-slate-800 p-6 space-y-3">
-            <h2 className="text-lg font-black text-white">المواصفات</h2>
+          <div className="rounded-2xl bg-white border border-slate-200 p-6 space-y-3 shadow-xs">
+            <h2 className="text-lg font-black text-slate-900">المواصفات</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {specRows.map((row) => (
                 <div
                   key={row.label}
-                  className="p-3 rounded-2xl bg-slate-950 border border-slate-800"
+                  className="p-3 rounded-xl bg-[#f8fafc] border border-slate-200"
                 >
-                  <span className="block text-[11px] text-slate-400">
+                  <span className="block text-xs text-slate-500 font-bold">
                     {row.label}
                   </span>
-                  <span className="text-xs sm:text-sm font-bold text-white">
+                  <span className="text-xs sm:text-sm font-black text-slate-900">
                     {row.value}
                   </span>
                 </div>
@@ -564,20 +570,20 @@ function ProductDetailsContent() {
 
         <section
           id="reviews-section"
-          className="rounded-3xl bg-slate-900 border border-slate-800 p-6 sm:p-8 space-y-6"
+          className="rounded-2xl bg-white border border-slate-200 p-6 sm:p-8 space-y-6 shadow-xs"
         >
-          <h2 className="text-xl font-black text-white">
+          <h2 className="text-xl font-black text-slate-900">
             تقييمات ومراجعات العملاء
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className="lg:col-span-4 rounded-2xl bg-slate-950 border border-slate-800 p-5 space-y-4">
+            <div className="lg:col-span-4 rounded-xl bg-[#f8fafc] border border-slate-200 p-5 space-y-4">
               <div className="flex items-baseline gap-3">
-                <span className="text-4xl font-black text-amber-400">
+                <span className="text-4xl font-black text-amber-600">
                   {avgRating ?? '—'}
                 </span>
-                <div className="text-xs text-slate-400">
-                  <p className="font-bold text-slate-200">من 5 نجوم</p>
+                <div className="text-xs text-slate-600">
+                  <p className="font-bold text-slate-900">من 5 نجوم</p>
                   <p>بناءً على {reviews.length} مراجعة</p>
                 </div>
               </div>
@@ -586,18 +592,18 @@ function ProductDetailsContent() {
                 {ratingBreakdown.map((item) => (
                   <div
                     key={item.star}
-                    className="flex items-center gap-2 text-xs"
+                    className="flex items-center gap-2 text-xs font-bold"
                   >
-                    <span className="w-10 text-amber-400 font-bold">
+                    <span className="w-10 text-amber-600">
                       {item.star} ★
                     </span>
-                    <div className="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div className="flex-1 h-2 rounded-full bg-slate-200 overflow-hidden">
                       <div
-                        className="h-full bg-amber-400"
+                        className="h-full bg-amber-500"
                         style={{ width: `${item.pct}%` }}
                       />
                     </div>
-                    <span className="w-10 text-left text-slate-400">
+                    <span className="w-10 text-left text-slate-600">
                       {item.pct}%
                     </span>
                   </div>
@@ -608,9 +614,11 @@ function ProductDetailsContent() {
             <div className="lg:col-span-8 space-y-5">
               <form
                 onSubmit={handleReviewSubmit}
-                className="rounded-2xl bg-slate-950 border border-slate-800 p-4 space-y-3"
+                className="rounded-xl bg-[#f8fafc] border border-slate-200 p-4 space-y-3"
               >
-                <p className="text-xs font-black text-amber-400">أضف تقييمك</p>
+                <p className="text-xs sm:text-sm font-black text-slate-900">
+                  أضف تقييمك
+                </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <input
                     type="text"
@@ -618,12 +626,12 @@ function ProductDetailsContent() {
                     value={reviewerName}
                     onChange={(e) => setReviewerName(e.target.value)}
                     placeholder="اسمك"
-                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-400 text-xs focus:outline-none focus:border-amber-400"
+                    className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#16a34a]"
                   />
                   <select
                     value={rating}
                     onChange={(e) => setRating(Number(e.target.value))}
-                    className="px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white text-xs focus:outline-none focus:border-amber-400"
+                    className="px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 text-xs focus:outline-none focus:border-[#16a34a]"
                   >
                     <option value={5}>5 نجوم — ممتاز</option>
                     <option value={4}>4 نجوم — جيد جداً</option>
@@ -638,19 +646,19 @@ function ProductDetailsContent() {
                   value={comment}
                   onChange={(e) => setComment(e.target.value)}
                   placeholder="اكتب تجربتك مع المنتج..."
-                  className="w-full px-3 py-2 rounded-xl bg-slate-900 border border-slate-700 text-white placeholder:text-slate-400 text-xs focus:outline-none focus:border-amber-400"
+                  className="w-full px-3 py-2 rounded-xl bg-white border border-slate-300 text-slate-900 placeholder:text-slate-400 text-xs focus:outline-none focus:border-[#16a34a]"
                 />
                 <button
                   type="submit"
                   disabled={reviewSubmitting}
-                  className="px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-xs transition cursor-pointer"
+                  className="px-5 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
                 >
                   {reviewSubmitting ? 'جاري الإرسال...' : 'إرسال التقييم'}
                 </button>
                 {reviewFeedback && (
                   <p
                     className={`text-xs font-bold ${
-                      reviewIsError ? 'text-rose-400' : 'text-emerald-400'
+                      reviewIsError ? 'text-rose-600' : 'text-[#15803d]'
                     }`}
                   >
                     {reviewFeedback}
@@ -659,7 +667,7 @@ function ProductDetailsContent() {
               </form>
 
               {reviews.length === 0 ? (
-                <div className="rounded-2xl bg-slate-950 border border-slate-800 p-6 text-center text-xs text-slate-400">
+                <div className="rounded-xl bg-[#f8fafc] border border-slate-200 p-6 text-center text-xs text-slate-600">
                   لا توجد مراجعات لهذا المنتج حتى الآن. كن أول من يقيّمه.
                 </div>
               ) : (
@@ -667,18 +675,20 @@ function ProductDetailsContent() {
                   {reviews.map((rev) => (
                     <div
                       key={rev.id}
-                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 space-y-1.5"
+                      className="p-4 rounded-xl bg-[#f8fafc] border border-slate-200 space-y-1.5"
                     >
                       <div className="flex items-center justify-between text-xs font-bold">
-                        <span className="text-white">{rev.reviewer_name}</span>
-                        <span className="text-amber-400">
+                        <span className="text-slate-900">
+                          {rev.reviewer_name}
+                        </span>
+                        <span className="text-amber-600">
                           {'★'.repeat(
                             Math.max(1, Math.min(5, Number(rev.rating) || 5))
                           )}{' '}
                           ({rev.rating}/5)
                         </span>
                       </div>
-                      <p className="text-xs sm:text-sm text-slate-300">
+                      <p className="text-xs sm:text-sm text-slate-700">
                         {rev.comment}
                       </p>
                     </div>
@@ -691,7 +701,7 @@ function ProductDetailsContent() {
 
         {relatedProducts.length > 0 && (
           <section className="space-y-4">
-            <h2 className="text-xl font-black text-white">
+            <h2 className="text-xl font-black text-slate-900">
               منتجات أخرى في نفس القسم
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -699,24 +709,24 @@ function ProductDetailsContent() {
                 <Link
                   key={item.id}
                   href={`/products/${item.id}`}
-                  className="rounded-3xl bg-slate-900 border border-slate-800 hover:border-amber-500/50 overflow-hidden transition flex flex-col"
+                  className="rounded-2xl bg-white border border-slate-200 hover:border-[#16a34a] overflow-hidden transition flex flex-col shadow-xs"
                 >
-                  <div className="h-44 bg-slate-950 border-b border-slate-800 overflow-hidden flex items-center justify-center">
+                  <div className="h-44 bg-[#f8fafc] border-b border-slate-200 overflow-hidden flex items-center justify-center p-3">
                     {item.image_url ? (
                       <img
                         src={item.image_url}
                         alt={item.name}
-                        className="w-full h-full object-cover"
+                        className="w-full h-full object-contain"
                       />
                     ) : (
                       <span className="text-xs text-slate-500">لا توجد صورة</span>
                     )}
                   </div>
                   <div className="p-4 space-y-1.5">
-                    <h3 className="text-sm font-black text-white truncate">
+                    <h3 className="text-sm font-black text-slate-900 truncate">
                       {item.name}
                     </h3>
-                    <p className="text-sm font-black text-amber-400">
+                    <p className="text-sm font-black text-[#15803d]">
                       {Number(item.price || 0).toLocaleString()} ج.م
                     </p>
                   </div>
