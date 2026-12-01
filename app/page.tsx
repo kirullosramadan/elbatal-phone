@@ -320,7 +320,7 @@ export default function StoreHomePage() {
       .map((p) => ({
         id: `prod-slide-${p.id}`,
         badge: 'منتج مميز • عرض متاح',
-        title: `${p.name} — ${Number(p.price || 0).toLocaleString()} ج.م`,
+        title: `${p.name || 'منتج'} — ${Number(p.price || 0).toLocaleString()} ج.م`,
         desc:
           p.description ||
           'متوفر في البطل فون بضمان وفحص شامل وإمكانية التوصيل.',
@@ -463,14 +463,19 @@ export default function StoreHomePage() {
 
   const filteredProducts = useMemo(() => {
     const base = products.filter((item) => {
+      if (!item) return false;
       const matchesCategory =
         selectedCategory === 'all' || item.category === selectedCategory;
       const q = searchQuery.trim().toLowerCase();
+      const itemName = String(item.name ?? '').toLowerCase();
+      const itemDesc = String(item.description ?? '').toLowerCase();
+      const itemCatLabel = String(item.category_label ?? '').toLowerCase();
+
       const matchesSearch =
         !q ||
-        item.name.toLowerCase().includes(q) ||
-        item.description.toLowerCase().includes(q) ||
-        (item.category_label || '').toLowerCase().includes(q);
+        itemName.includes(q) ||
+        itemDesc.includes(q) ||
+        itemCatLabel.includes(q);
       return matchesCategory && matchesSearch;
     });
 
