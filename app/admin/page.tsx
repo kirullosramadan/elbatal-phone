@@ -348,7 +348,17 @@ export default function AdminPage() {
           image_url: publicImageUrl,
         }),
       });
-
+try {
+      await sendOrderWhatsAppNotification({
+        trackingCode: data?.tracking_code || trackingCode,
+        totalAmount,
+        customerPhone,
+        items,
+      });
+    } catch (waErr) {
+      console.error('WhatsApp notification error:', waErr);
+    }
+    
       const result = await response.json().catch(() => ({}));
 
       if (!response.ok) {

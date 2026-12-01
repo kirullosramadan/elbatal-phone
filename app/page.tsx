@@ -154,8 +154,29 @@ function getStageIndex(status?: string | null): number {
   return 0;
 }
 
+interface AdminOrderSummary {
+  id: number | string;
+  tracking_code: string;
+  status?: string;
+  total_amount?: number;
+  customer_phone?: string | null;
+  created_at?: string;
+}
+
+interface AdminRepairSummary {
+  id: number | string;
+  tracking_code: string;
+  device_model?: string;
+  issue_description?: string;
+  status?: string;
+  customer_phone?: string | null;
+  created_at?: string;
+}
 export default function StoreHomePage() {
   const supabase = useMemo(() => createClient(), []);
+const [isAdminUser, setIsAdminUser] = useState(false);
+const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
+const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
 
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
