@@ -87,6 +87,7 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'chargers_cables_iphone', label: 'آيفون', labelEn: 'iPhone' },
       { value: 'chargers_cables_micro', label: 'ميكرو', labelEn: 'Micro USB' },
       { value: 'car_chargers', label: 'شواحن سيارات', labelEn: 'Car Chargers' },
+      { value: 'cables', label: 'كابلات', labelEn: 'Cables' },
     ],
   },
   {
@@ -101,6 +102,7 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'accessories_screens', label: 'إسكرينات', labelEn: 'Screen Protectors' },
       { value: 'power_banks', label: 'باور بنك', labelEn: 'Power Banks' },
       { value: 'smart_watches', label: 'ساعات ذكية', labelEn: 'Smart Watches' },
+      { value: 'accessories', label: 'إكسسوارات عامة', labelEn: 'All Accessories' },
     ],
   },
   {
@@ -128,6 +130,7 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'home_small', label: 'أجهزة صغيرة', labelEn: 'Small Appliances' },
       { value: 'home_kitchen', label: 'أجهزة مطبخ', labelEn: 'Kitchen' },
       { value: 'home_cooling', label: 'مراوح ومبردات', labelEn: 'Fans & Coolers' },
+      { value: 'home_appliances', label: 'كل الأجهزة المنزلية', labelEn: 'All Appliances' },
     ],
   },
   {
@@ -142,6 +145,11 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'mouse_keyboard', label: 'ماوس وكيبورد', labelEn: 'Mouse & Keyboard' },
       { value: 'monitors', label: 'شاشات', labelEn: 'Monitors' },
       { value: 'routers', label: 'راوتر', labelEn: 'Routers' },
+      { value: 'laptop_bags', label: 'شنط لاب توب', labelEn: 'Laptop Bags' },
+      { value: 'external_hdd', label: 'هارد خارجي', labelEn: 'External HDD' },
+      { value: 'printers', label: 'طابعات', labelEn: 'Printers' },
+      { value: 'cctv_cameras', label: 'كاميرات مراقبة', labelEn: 'CCTV Cameras' },
+      { value: 'computer_laptop', label: 'كل الكمبيوتر واللاب توب', labelEn: 'All Computer & Laptop' },
     ],
   },
   {
@@ -156,6 +164,7 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'game_controllers', label: 'أذرع التحكم', labelEn: 'Controllers' },
       { value: 'game_discs', label: 'أسطوانات اللعب', labelEn: 'Game Discs' },
       { value: 'gaming_accessories', label: 'إكسسوار الألعاب', labelEn: 'Gaming Gear' },
+      { value: 'gaming', label: 'كل الألعاب والإكسسوارات', labelEn: 'All Gaming' },
     ],
   },
 ];
@@ -171,6 +180,7 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   chargers_cables_iphone: 'شواحن ووصلات — آيفون',
   chargers_cables_micro: 'شواحن ووصلات — مايكرو',
   car_chargers: 'شواحن السيارات',
+  cables: 'كابلات',
   audio_handsfree: 'صوتيات — هاند فري',
   audio_airpods: 'صوتيات — إيربودز',
   audio_speakers: 'صوتيات — صب / سماعات',
@@ -196,6 +206,21 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   game_discs: 'أسطوانات اللعب',
   gaming_accessories: 'إكسسوار الألعاب',
 };
+
+function getCategoryGroupValues(category?: string | null): string[] {
+  if (!category) return [];
+  const normalized = String(category).trim();
+  const matchedGroup = CIRCLE_CATEGORIES.find(
+    (group) =>
+      group.filterValue === normalized ||
+      group.subCategories.some((sub) => sub.value === normalized)
+  );
+  if (!matchedGroup) return [normalized];
+  return [
+    matchedGroup.filterValue,
+    ...matchedGroup.subCategories.map((sub) => sub.value),
+  ];
+}
 
 function ProductPageFallback() {
   return (
@@ -223,13 +248,14 @@ function ProductDetailsContent() {
   const [headerSearch, setHeaderSearch] = useState('');
 
   const [product, setProduct] = useState<ProductRecord | null>(null);
-  const [relatedProducts, setRelatedProducts] = useState<ProductRecord[]>([]);
+  const [sameCategoryProducts, setSameCategoryProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
 
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState('');
+  const [quickAddedId, setQuickAddedId] = useState<string | number | null>(null);
   const [cartCount, setCartCount] = useState(0);
 
   const [reviewerName, setReviewerName] = useState('');
@@ -327,16 +353,22 @@ function ProductDetailsContent() {
         if (!matched) {
           setNotFoundError(true);
           setProduct(null);
+          setSameCategoryProducts([]);
         } else {
           setProduct(matched);
-          const others = allProducts
-            .filter(
-              (item) =>
-                String(item.id) !== String(matched.id) &&
-                item.category === matched.category
-            )
-            .slice(0, 3);
-          setRelatedProducts(others);
+          const groupValues = getCategoryGroupValues(matched.category);
+          const exactMatches = allProducts.filter(
+            (item) =>
+              String(item.id) !== String(matched.id) &&
+              item.category === matched.category
+          );
+          const groupMatches = allProducts.filter(
+            (item) =>
+              String(item.id) !== String(matched.id) &&
+              item.category !== matched.category &&
+              groupValues.includes(item.category)
+          );
+          setSameCategoryProducts([...exactMatches, ...groupMatches]);
         }
 
         if (!revResult.error && Array.isArray(revResult.data)) {
@@ -368,29 +400,33 @@ function ProductDetailsContent() {
     router.push(`/?q=${encodeURIComponent(q)}#products-section`);
   };
 
+  const appendToCartStorage = (targetProduct: ProductRecord, qty: number) => {
+    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const currentCart: StoredCartEntry[] = raw ? JSON.parse(raw) : [];
+    const list = Array.isArray(currentCart) ? [...currentCart] : [];
+
+    const existingIdx = list.findIndex(
+      (entry) => String(entry.product?.id) === String(targetProduct.id)
+    );
+    if (existingIdx > -1) {
+      list[existingIdx] = {
+        ...list[existingIdx],
+        quantity: Number(list[existingIdx].quantity || 0) + qty,
+      };
+    } else {
+      list.push({ product: targetProduct, quantity: qty });
+    }
+
+    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(list));
+    setCartCount(
+      list.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
+    );
+  };
+
   const handleAddToCart = () => {
     if (!product) return;
     try {
-      const raw = localStorage.getItem(CART_STORAGE_KEY);
-      const currentCart: StoredCartEntry[] = raw ? JSON.parse(raw) : [];
-      const list = Array.isArray(currentCart) ? [...currentCart] : [];
-
-      const existingIdx = list.findIndex(
-        (entry) => String(entry.product?.id) === String(product.id)
-      );
-      if (existingIdx > -1) {
-        list[existingIdx] = {
-          ...list[existingIdx],
-          quantity: Number(list[existingIdx].quantity || 0) + quantity,
-        };
-      } else {
-        list.push({ product, quantity });
-      }
-
-      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(list));
-      setCartCount(
-        list.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
-      );
+      appendToCartStorage(product, quantity);
       setAddedNotice(
         lang === 'ar'
           ? `تمت إضافة (${quantity}) من "${product.name}" إلى السلة بنجاح.`
@@ -402,6 +438,23 @@ function ProductDetailsContent() {
           ? 'تعذر حفظ المنتج في السلة، حاول مرة أخرى.'
           : 'Could not update cart, please try again.'
       );
+    }
+  };
+
+  const handleQuickAddRelated = (
+    e: React.MouseEvent<HTMLButtonElement>,
+    item: ProductRecord
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      appendToCartStorage(item, 1);
+      setQuickAddedId(item.id);
+      window.setTimeout(() => {
+        setQuickAddedId((prev) => (prev === item.id ? null : prev));
+      }, 1800);
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
     }
   };
 
@@ -1167,6 +1220,7 @@ function ProductDetailsContent() {
           </div>
         </section>
 
+        {/* 1) أولاً: قسم أيقونات الأقسام (دوائر بالصور) */}
         <section
           aria-label={lang === 'ar' ? 'أقسام المتجر' : 'Store Categories'}
           className={`rounded-2xl border p-4 sm:p-5 shadow-xs ${cardSurface}`}
@@ -1238,43 +1292,92 @@ function ProductDetailsContent() {
           </div>
         </section>
 
-        {relatedProducts.length > 0 && (
+        {/* 2) ثانياً وأسفل الأيقونات مباشرة: منتجات نفس القسم */}
+        {sameCategoryProducts.length > 0 && (
           <section className="space-y-4">
-            <h2 className="text-xl font-black">
-              {lang === 'ar'
-                ? 'منتجات أخرى في نفس القسم'
-                : 'More Products in This Category'}
-            </h2>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              {relatedProducts.map((item) => (
-                <Link
-                  key={item.id}
-                  href={`/products/${item.id}`}
-                  className={`rounded-2xl border hover:border-[#16a34a] overflow-hidden transition flex flex-col shadow-xs ${cardSurface}`}
-                >
+            <div className="flex items-center justify-between gap-3">
+              <h2 className="text-xl font-black">
+                {lang === 'ar'
+                  ? `منتجات أخرى في قسم: ${categoryTitle}`
+                  : `More in ${categoryTitle}`}
+              </h2>
+              <Link
+                href={`/?cat=${encodeURIComponent(product.category)}#products-section`}
+                className="text-xs sm:text-sm font-black text-[#16a34a] hover:underline"
+              >
+                {lang === 'ar' ? 'عرض الكل' : 'View All'}
+              </Link>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {sameCategoryProducts.map((item) => {
+                const itemAvailable = item.in_stock !== false;
+                const wasQuickAdded = quickAddedId === item.id;
+
+                return (
                   <div
-                    className={`h-44 border-b overflow-hidden flex items-center justify-center p-3 ${subSurface}`}
+                    key={item.id}
+                    className={`rounded-2xl border hover:border-[#16a34a] overflow-hidden transition flex flex-col justify-between shadow-xs ${cardSurface}`}
                   >
-                    {item.image_url ? (
-                      <img
-                        src={item.image_url}
-                        alt={item.name}
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <span className="text-xs text-slate-500">
-                        {lang === 'ar' ? 'لا توجد صورة' : 'No image'}
-                      </span>
-                    )}
+                    <Link
+                      href={`/products/${item.id}`}
+                      className="flex-1 flex flex-col"
+                    >
+                      <div
+                        className={`h-48 border-b overflow-hidden flex items-center justify-center p-3 ${subSurface}`}
+                      >
+                        {item.image_url ? (
+                          <img
+                            src={item.image_url}
+                            alt={item.name}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <span className="text-xs text-slate-500">
+                            {lang === 'ar' ? 'لا توجد صورة' : 'No image'}
+                          </span>
+                        )}
+                      </div>
+                      <div className="p-4 space-y-1.5">
+                        <h3 className="text-sm font-black line-clamp-2">
+                          {item.name}
+                        </h3>
+                        <p className="text-base font-black text-[#16a34a]">
+                          {Number(item.price || 0).toLocaleString()}{' '}
+                          {currencyLabel}
+                        </p>
+                      </div>
+                    </Link>
+
+                    <div
+                      className={`px-4 pb-4 pt-2 flex items-center gap-2 border-t ${
+                        isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        disabled={!itemAvailable}
+                        onClick={(e) => handleQuickAddRelated(e, item)}
+                        className="flex-1 py-2 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-50 text-white font-black text-xs transition cursor-pointer"
+                      >
+                        {wasQuickAdded
+                          ? lang === 'ar'
+                            ? '✓ تمت الإضافة'
+                            : '✓ Added'
+                          : lang === 'ar'
+                          ? 'أضف إلى السلة'
+                          : 'Add to Cart'}
+                      </button>
+                      <Link
+                        href={`/products/${item.id}`}
+                        className={`py-2 px-3 rounded-xl border text-xs font-bold transition ${subSurface}`}
+                      >
+                        {lang === 'ar' ? 'التفاصيل' : 'Details'}
+                      </Link>
+                    </div>
                   </div>
-                  <div className="p-4 space-y-1.5">
-                    <h3 className="text-sm font-black truncate">{item.name}</h3>
-                    <p className="text-sm font-black text-[#16a34a]">
-                      {Number(item.price || 0).toLocaleString()} {currencyLabel}
-                    </p>
-                  </div>
-                </Link>
-              ))}
+                );
+              })}
             </div>
           </section>
         )}
