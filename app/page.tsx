@@ -611,7 +611,11 @@ export default function StoreHomePage() {
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
-  const [activeGroupId, setActiveGroupId] = useState<string>('all');
+  // القسم المثبّت بالضغط (يظل ثابتاً حتى اختيار قسم رئيسي آخر أو الضغط على "الكل")
+  const [pinnedGroupId, setPinnedGroupId] = useState<string>('all');
+  // القسم الذي يمر عليه الماوس مؤقتاً (Hover preview)
+  const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
+
   const [searchQuery, setSearchQuery] = useState('');
   const [sortBy, setSortBy] = useState<'default' | 'price_asc' | 'price_desc'>(
     'default'
@@ -964,11 +968,22 @@ export default function StoreHomePage() {
     }
   };
 
-  const activeMainGroup = useMemo(
+  // القسم الظاهر في شريط الأقسام الفرعية:
+  // أثناء المرور بالماوس (hoveredGroupId) يعرض قسم المعاينة؛
+  // وبعد خروج الماوس يعود إلى القسم المثبّت بالضغط (pinnedGroupId).
+  const displayedSubGroup = useMemo(() => {
+    const targetId = hoveredGroupId ?? pinnedGroupId;
+    return (
+      MAIN_CATEGORY_GROUPS.find((g) => g.id === targetId) ||
+      MAIN_CATEGORY_GROUPS[0]
+    );
+  }, [hoveredGroupId, pinnedGroupId]);
+
+  const pinnedMainGroup = useMemo(
     () =>
-      MAIN_CATEGORY_GROUPS.find((g) => g.id === activeGroupId) ||
+      MAIN_CATEGORY_GROUPS.find((g) => g.id === pinnedGroupId) ||
       MAIN_CATEGORY_GROUPS[0],
-    [activeGroupId]
+    [pinnedGroupId]
   );
 
   const filteredProducts = useMemo(() => {
@@ -1440,7 +1455,7 @@ export default function StoreHomePage() {
           : 'bg-[#f5f7fa] text-[#111827]'
       }`}
     >
-      {/* الهيدر الرئيسي: بدون شريط علوي إعلاني وبدون صورة اللوجو */}
+      {/* الهيدر الرئيسي */}
       <header
         className={`sticky top-0 z-30 border-b shadow-xs transition-colors ${
           isDarkMode
@@ -1548,22 +1563,30 @@ export default function StoreHomePage() {
           </nav>
         </div>
 
-        {/* شريط الأقسام الرئيسي والفرعي */}
-        <div className="bg-[#2b2f36] text-white border-t border-slate-700/60">
+        {/* شريط الأقسام الرئيسي والفرعي مع المعاينة بالماوس والتثبيت بالضغط */}
+        <div
+          onMouseLeave={() => setHoveredGroupId(null)}
+          className="bg-[#2b2f36] text-white border-t border-slate-700/60"
+        >
           <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs sm:text-sm">
             {MAIN_CATEGORY_GROUPS.map((group) => {
-              const active = activeGroupId === group.id;
+              const isPinned = pinnedGroupId === group.id;
+              const isHovered = hoveredGroupId === group.id;
               return (
                 <button
                   key={group.id}
                   type="button"
+                  onMouseEnter={() => setHoveredGroupId(group.id)}
                   onClick={() => {
-                    setActiveGroupId(group.id);
+                    setPinnedGroupId(group.id);
+                    setHoveredGroupId(null);
                     setSelectedCategory(group.primaryFilterValue);
                   }}
                   className={`shrink-0 px-3.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
-                    active
+                    isPinned
                       ? 'bg-[#16a34a] text-white font-black'
+                      : isHovered
+                      ? 'bg-white/20 text-white'
                       : 'text-slate-200 hover:bg-white/10'
                   }`}
                 >
@@ -1573,19 +1596,23 @@ export default function StoreHomePage() {
             })}
           </div>
 
-          {activeMainGroup.subCategories.length > 0 && (
+          {displayedSubGroup.subCategories.length > 0 && (
             <div className="bg-[#1f2329] border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs">
                 <span className="shrink-0 font-black text-[#4ade80] ml-1">
-                  {activeMainGroup.icon} أقسام {activeMainGroup.label}:
+                  {displayedSubGroup.icon} أقسام {displayedSubGroup.label}:
                 </span>
-                {activeMainGroup.subCategories.map((sub) => {
+                {displayedSubGroup.subCategories.map((sub) => {
                   const isSubActive = selectedCategory === sub.value;
                   return (
                     <button
                       key={sub.value}
                       type="button"
-                      onClick={() => setSelectedCategory(sub.value)}
+                      onClick={() => {
+                        setPinnedGroupId(displayedSubGroup.id);
+                        setHoveredGroupId(null);
+                        setSelectedCategory(sub.value);
+                      }}
                       className={`shrink-0 px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                         isSubActive
                           ? 'bg-[#ea580c] text-white font-black'
@@ -1789,13 +1816,14 @@ export default function StoreHomePage() {
         >
           <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
             {circleCategories.map((group) => {
-              const isSelected = activeGroupId === group.id;
+              const isSelected = pinnedGroupId === group.id;
               return (
                 <button
                   key={`circle-cat-${group.id}`}
                   type="button"
                   onClick={() => {
-                    setActiveGroupId(group.id);
+                    setPinnedGroupId(group.id);
+                    setHoveredGroupId(null);
                     setSelectedCategory(group.primaryFilterValue);
                     document
                       .getElementById('products-section')
@@ -2168,7 +2196,7 @@ export default function StoreHomePage() {
             <div>
               <h2 className="text-xl sm:text-2xl font-black flex flex-wrap items-center gap-2">
                 <span>
-                  {activeMainGroup.icon} {activeMainGroup.label} —
+                  {pinnedMainGroup.icon} {pinnedMainGroup.label} —
                 </span>
                 <span className={brandHighlightClass}>البطل فون</span>
               </h2>
@@ -2250,7 +2278,8 @@ export default function StoreHomePage() {
               <button
                 type="button"
                 onClick={() => {
-                  setActiveGroupId('all');
+                  setPinnedGroupId('all');
+                  setHoveredGroupId(null);
                   setSelectedCategory('all');
                   setSearchQuery('');
                   setSortBy('default');
@@ -3100,7 +3129,7 @@ export default function StoreHomePage() {
         </section>
       </main>
 
-      {/* 3. أزرار تواصل سريعة دائرية مدمجة وأنيقة أسفل الشاشة */}
+      {/* أزرار تواصل سريعة */}
       <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2">
         <a
           href={STORE_WHATSAPP_URL}
