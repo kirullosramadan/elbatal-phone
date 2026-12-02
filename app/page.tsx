@@ -74,6 +74,8 @@ const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
 const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
 const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024; // 1.5 MB لحماية localStorage
+const STORE_PHONE_PRIMARY = '01070022015';
+const STORE_WHATSAPP_URL = 'https://wa.me/201070022015';
 
 const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
@@ -444,7 +446,7 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
 const ANNOUNCEMENTS: PromoSlide[] = [
   {
     id: 'promo-1',
-    badge: 'عرض خاص • ELBATAL PHONE',
+    badge: 'عرض خاص • البطل فون • ELBATAL PHONE',
     title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
     desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والأدوات المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
     cta: 'تصفح المنتجات',
@@ -508,6 +510,7 @@ const FEATURED_BRANDS = [
   'REALME',
   'OPPO',
   'HONOR',
+  'INFINIX',
   'ANKER',
   'JOYROOM',
   'HUAWEI',
@@ -768,7 +771,7 @@ export default function StoreHomePage() {
       .slice(0, 4)
       .map((p) => ({
         id: `prod-slide-${p.id}`,
-        badge: 'منتج مميز • عرض متاح',
+        badge: 'منتج مميز • البطل فون',
         title: `${p.name || 'منتج'} — ${Number(p.price || 0).toLocaleString()} ج.م`,
         desc:
           p.description ||
@@ -1388,6 +1391,10 @@ export default function StoreHomePage() {
   const hasCartItems = cart.length > 0;
   const showRepairSteps = Boolean(repairResult || trackedItem);
 
+  const brandHighlightClass = isDarkMode
+    ? 'text-black bg-white px-2.5 py-0.5 rounded-md font-black inline-block'
+    : 'text-black font-black underline decoration-[#16a34a] decoration-2 underline-offset-4';
+
   return (
     <div
       dir="rtl"
@@ -1466,8 +1473,9 @@ export default function StoreHomePage() {
               className="w-14 h-14 rounded-2xl object-cover shadow-xs shrink-0 border border-slate-200"
             />
             <div>
-              <h1 className="text-lg sm:text-2xl font-black leading-tight">
-                البطل فون •{' '}
+              <h1 className="text-lg sm:text-2xl font-black leading-tight flex flex-wrap items-center gap-2">
+                <span className={brandHighlightClass}>البطل فون</span>
+                <span>•</span>
                 <span className="text-[#16a34a]">ELBATAL PHONE</span>
               </h1>
               <p
@@ -1475,8 +1483,8 @@ export default function StoreHomePage() {
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                هواتف • شواحن وكابلات • أدوات منزلية • كمبيوتر ولاب توب • ألعاب •
-                01070022015
+                هواتف • شواحن وكابلات • أدوات منزلية • كمبيوتر ولاب توب • ألعاب •{' '}
+                {STORE_PHONE_PRIMARY}
               </p>
             </div>
           </div>
@@ -1527,7 +1535,7 @@ export default function StoreHomePage() {
         </div>
 
         <div className="bg-[#2b2f36] text-white border-t border-slate-700/60">
-          <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto text-xs sm:text-sm">
+          <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs sm:text-sm">
             {MAIN_CATEGORY_GROUPS.map((group) => {
               const active = activeGroupId === group.id;
               return (
@@ -1538,16 +1546,13 @@ export default function StoreHomePage() {
                     setActiveGroupId(group.id);
                     setSelectedCategory(group.primaryFilterValue);
                   }}
-                  className={`shrink-0 px-3.5 py-2 rounded-xl flex flex-col items-center gap-1 text-xs font-bold transition cursor-pointer min-w-[92px] ${
+                  className={`shrink-0 px-3.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                     active
-                      ? 'bg-[#16a34a] text-white font-black shadow-xs'
-                      : 'bg-white/5 text-slate-200 hover:bg-white/15'
+                      ? 'bg-[#16a34a] text-white font-black'
+                      : 'text-slate-200 hover:bg-white/10'
                   }`}
                 >
-                  <span className="text-base leading-none" aria-hidden="true">
-                    {group.icon}
-                  </span>
-                  <span>{group.label}</span>
+                  {group.label}
                 </button>
               );
             })}
@@ -1621,6 +1626,150 @@ export default function StoreHomePage() {
                 </button>
               );
             })}
+          </div>
+        </section>
+
+        {/* بانر ثلاثي بأسلوب العروض المميزة + الشريط المتحرك */}
+        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+          <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
+            <div className="space-y-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
+                البطل فون
+              </span>
+              <h2 className="text-lg font-black leading-snug">
+                عروض الكاش والفحص الفوري قبل الاستلام
+              </h2>
+              <p className="text-xs text-slate-200 leading-relaxed">
+                أحدث الهواتف الذكية والإكسسوارات الأصلية واللابتوب والألعاب
+                بأسعار تنافسية وضمان واضح.
+              </p>
+            </div>
+            <a
+              href="#products-section"
+              className="mt-4 inline-block text-center py-2.5 px-4 rounded-xl bg-white text-slate-950 font-black text-xs hover:bg-slate-100 transition"
+            >
+              تصفح العروض الآن
+            </a>
+          </div>
+
+          <div
+            className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 transition-colors ${
+              isDarkMode
+                ? 'bg-[#111827] border-slate-800'
+                : 'bg-white border-slate-200'
+            }`}
+          >
+            <div className="space-y-2">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
+                  {activeSlide.badge}
+                </span>
+                <span className="text-xs font-bold text-slate-500">
+                  {safeIndex + 1} / {allAnnouncements.length}
+                </span>
+              </div>
+
+              <h2 className="text-xl sm:text-2xl font-black leading-snug">
+                {activeSlide.title}
+              </h2>
+
+              <p
+                className={`text-xs sm:text-sm leading-relaxed ${
+                  isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                }`}
+              >
+                {activeSlide.desc}
+              </p>
+            </div>
+
+            {activeSlide.imageUrl && (
+              <div
+                className={`w-full h-36 rounded-xl border overflow-hidden flex items-center justify-center ${
+                  isDarkMode
+                    ? 'bg-[#1e293b] border-slate-700'
+                    : 'bg-[#f8fafc] border-slate-200'
+                }`}
+              >
+                <img
+                  src={activeSlide.imageUrl}
+                  alt={activeSlide.title}
+                  className="w-full h-full object-contain p-2"
+                />
+              </div>
+            )}
+
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+              <a
+                href={`#${activeSlide.targetId}`}
+                className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+              >
+                {activeSlide.cta}
+              </a>
+
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlideIndex(
+                      (prev) =>
+                        (prev - 1 + allAnnouncements.length) %
+                        allAnnouncements.length
+                    )
+                  }
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                    isDarkMode
+                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  السابق
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setSlideIndex(
+                      (prev) => (prev + 1) % allAnnouncements.length
+                    )
+                  }
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                    isDarkMode
+                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                  }`}
+                >
+                  التالي
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
+            <div className="space-y-2">
+              <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
+                صيانة وتوصيل سريع
+              </span>
+              <h3 className="text-lg font-black leading-snug">
+                تشخيص هاردوير وتتبع فوري بكود متابعة
+              </h3>
+              <p className="text-xs text-sky-100 leading-relaxed">
+                سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة
+                الإسماعيلية خطوة بخطوة.
+              </p>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <a
+                href="#repair-section"
+                className="text-center py-2.5 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
+              >
+                اطلب صيانة
+              </a>
+              <a
+                href="#tracking-section"
+                className="text-center py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs transition"
+              >
+                تتبع طلبك
+              </a>
+            </div>
           </div>
         </section>
 
@@ -1826,7 +1975,8 @@ export default function StoreHomePage() {
                     isDarkMode ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
-                  القنطرة غرب • الإسماعيلية • 01070022015 / 01226223349
+                  القنطرة غرب • الإسماعيلية • {STORE_PHONE_PRIMARY} /{' '}
+                  01226223349
                 </span>
               </div>
             </div>
@@ -1957,9 +2107,11 @@ export default function StoreHomePage() {
             }`}
           >
             <div>
-              <h2 className="text-xl sm:text-2xl font-black">
-                {activeMainGroup.icon} {activeMainGroup.label} — منتجات
-                وإكسسوارات
+              <h2 className="text-xl sm:text-2xl font-black flex flex-wrap items-center gap-2">
+                <span>
+                  {activeMainGroup.icon} {activeMainGroup.label} —
+                </span>
+                <span className={brandHighlightClass}>البطل فون</span>
               </h2>
               <p
                 className={`text-xs sm:text-sm mt-0.5 ${
@@ -2369,7 +2521,7 @@ export default function StoreHomePage() {
               </div>
 
               <aside className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 space-y-4 shadow-xs">
-                <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
+                <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
                   حماية وضمان البطل فون
                 </span>
                 <h3 className="text-lg font-black leading-snug">
@@ -2833,8 +2985,11 @@ export default function StoreHomePage() {
             <h2 className="text-lg sm:text-xl font-black">
               توصيل سريع لحد باب البيت
             </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-0.5">
-              خيارات دفع آمنة ودعم عملاء مخصص لمتجر البطل فون
+            <p className="text-xs sm:text-sm text-sky-100 mt-0.5 flex flex-wrap items-center gap-1.5">
+              <span>خيارات دفع آمنة ودعم عملاء مخصص لمتجر</span>
+              <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                البطل فون
+              </span>
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-[13px]">
@@ -2886,16 +3041,38 @@ export default function StoreHomePage() {
         </section>
       </main>
 
+      {/* أزرار تواصل سريعة عائمة */}
+      <div className="fixed bottom-5 left-5 z-40 flex flex-col gap-2.5">
+        <a
+          href={STORE_WHATSAPP_URL}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="px-4 py-2.5 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs shadow-lg transition flex items-center justify-center"
+        >
+          واتساب البطل فون
+        </a>
+        <a
+          href={`tel:${STORE_PHONE_PRIMARY}`}
+          className="px-4 py-2.5 rounded-full bg-[#2b2f36] hover:bg-slate-800 text-white font-black text-xs shadow-lg transition flex items-center justify-center border border-white/15"
+        >
+          اتصال: {STORE_PHONE_PRIMARY}
+        </a>
+      </div>
+
       <footer className="mt-10 bg-[#2b2f36] text-slate-200 rounded-t-3xl">
         <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs sm:text-[13px]">
           <div className="space-y-2">
-            <p className="text-base font-black text-white">
-              البطل فون • <span className="text-[#4ade80]">ELBATAL PHONE</span>
+            <p className="text-base font-black text-white flex flex-wrap items-center gap-1.5">
+              <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                البطل فون
+              </span>
+              <span>•</span>
+              <span className="text-[#4ade80]">ELBATAL PHONE</span>
             </p>
             <p className="text-slate-300 leading-relaxed">
               القنطرة غرب — الإسماعيلية، مصر
               <br />
-              الهاتف: 01070022015 / 01226223349
+              الهاتف: {STORE_PHONE_PRIMARY} / 01226223349
             </p>
           </div>
 
@@ -2953,7 +3130,11 @@ export default function StoreHomePage() {
 
         <div className="border-t border-white/10">
           <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
-            <span>© {currentYear} البطل فون — جميع الحقوق محفوظة</span>
+            <span>
+              © {currentYear}{' '}
+              <strong className="text-white font-black">البطل فون</strong> — جميع
+              الحقوق محفوظة
+            </span>
             <span>ELBATAL PHONE</span>
           </div>
         </div>
