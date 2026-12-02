@@ -77,6 +77,8 @@ type UiLang = 'ar' | 'en';
 
 const CART_STORAGE_KEY = 'elbatal_store_cart_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_store_custom_promos_v1';
+const ADS_SYNC_STORAGE_KEY = 'elbatal_store_ads_v1';
+const LEGACY_ADMIN_PROMOS_KEY = 'elbatal_phone_custom_promos_v1';
 const THEME_STORAGE_KEY = 'elbatal_store_theme_mode_v1';
 const LANG_STORAGE_KEY = 'elbatal_store_lang_v1';
 const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024;
@@ -634,6 +636,44 @@ const FEATURED_BRANDS = [
   'LENOVO',
 ];
 
+function normalizeAdminAds(rawList: unknown[]): PromoSlide[] {
+  return rawList
+    .filter((entry): entry is Record<string, unknown> =>
+      Boolean(entry && typeof entry === 'object' && (entry as { active?: unknown }).active !== false)
+    )
+    .map((entry, idx) => {
+      const img =
+        (typeof entry.imageUrl === 'string' && entry.imageUrl.trim()) ||
+        (typeof entry.image_url === 'string' && entry.image_url.trim()) ||
+        null;
+      const titleText =
+        (typeof entry.title === 'string' && entry.title.trim()) ||
+        'البطل ستور';
+      const descText =
+        (typeof entry.desc === 'string' && entry.desc.trim()) ||
+        (typeof entry.description === 'string' && entry.description.trim()) ||
+        'عرض وإعلان حصري من البطل ستور';
+      const badgeText =
+        (typeof entry.badge === 'string' && entry.badge.trim()) ||
+        'عرض حصري • البطل ستور';
+      return {
+        id: String(entry.id ?? `admin-sync-${idx}`),
+        badge: badgeText,
+        title: titleText,
+        desc: descText,
+        cta:
+          (typeof entry.cta === 'string' && entry.cta.trim()) || 'تصفح العروض',
+        targetId:
+          (typeof entry.targetId === 'string' && entry.targetId.trim()) ||
+          'products-section',
+        imageUrl: img,
+        tag: (typeof entry.tag === 'string' && entry.tag.trim()) || 'إعلان',
+        isCustom: true,
+      };
+    })
+    .filter((s) => Boolean(s.title || s.imageUrl));
+}
+
 function getStageIndex(status?: string | null): number {
   const normalized = (status || '').trim();
   const exactIndex = TRACKING_STAGES.findIndex(
@@ -915,17 +955,90 @@ export default function StoreHomePage() {
   }, [cart, cartHydrated]);
 
   useEffect(() => {
-    try {
-      const savedPromos = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
-      if (savedPromos) {
-        const parsed = JSON.parse(savedPromos);
-        if (Array.isArray(parsed)) {
-          setCustomPromos(parsed);
+    let active = true;
+
+    const readLocalPromos = (): PromoSlide[] => {
+      try {
+        const syncedRaw = localStorage.getItem(ADS_SYNC_STORAGE_KEY);
+        if (syncedRaw) {
+          const parsedSynced = JSON.parse(syncedRaw);
+          if (Array.isArray(parsedSynced) && parsedSynced.length > 0) {
+            return normalizeAdminAds(parsedSynced);
+          }
         }
+        const legacyAdminRaw = localStorage.getItem(LEGACY_ADMIN_PROMOS_KEY);
+        if (legacyAdminRaw) {
+          const parsedLegacyAdmin = JSON.parse(legacyAdminRaw);
+          if (Array.isArray(parsedLegacyAdmin) && parsedLegacyAdmin.length > 0) {
+            return normalizeAdminAds(parsedLegacyAdmin);
+          }
+        }
+        const customRaw = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
+        if (customRaw) {
+          const parsedCustom = JSON.parse(customRaw);
+          if (Array.isArray(parsedCustom)) {
+            return normalizeAdminAds(parsedCustom);
+          }
+        }
+      } catch {
+        // تجاهل أخطاء التخزين المحلي
       }
-    } catch {
-      // تجاهل أخطاء التخزين المحلي
+      return [];
+    };
+
+    const localSlides = readLocalPromos();
+    if (localSlides.length > 0) {
+      setCustomPromos(localSlides);
+      setSlideIndex(0);
     }
+
+    fetch('/api/ads', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((json) => {
+        if (!active || !json) return;
+        const rawAds = Array.isArray(json)
+          ? json
+          : Array.isArray(json?.ads)
+          ? json.ads
+          : Array.isArray(json?.data)
+          ? json.data
+          : [];
+        if (rawAds.length > 0) {
+          const normalized = normalizeAdminAds(rawAds);
+          setCustomPromos(normalized);
+          setSlideIndex(0);
+          try {
+            localStorage.setItem(
+              ADS_SYNC_STORAGE_KEY,
+              JSON.stringify(normalized)
+            );
+          } catch {
+            // تجاهل
+          }
+        }
+      })
+      .catch(() => null);
+
+    const onStorageChange = (ev: StorageEvent) => {
+      if (
+        !active ||
+        (ev.key &&
+          ev.key !== ADS_SYNC_STORAGE_KEY &&
+          ev.key !== LEGACY_ADMIN_PROMOS_KEY &&
+          ev.key !== CUSTOM_PROMOS_STORAGE_KEY)
+      ) {
+        return;
+      }
+      const nextSlides = readLocalPromos();
+      setCustomPromos(nextSlides);
+      setSlideIndex(0);
+    };
+
+    window.addEventListener('storage', onStorageChange);
+    return () => {
+      active = false;
+      window.removeEventListener('storage', onStorageChange);
+    };
   }, []);
 
   const allAnnouncements = useMemo<PromoSlide[]>(() => {
@@ -1080,6 +1193,7 @@ export default function StoreHomePage() {
           CUSTOM_PROMOS_STORAGE_KEY,
           JSON.stringify(updated)
         );
+        localStorage.setItem(ADS_SYNC_STORAGE_KEY, JSON.stringify(updated));
       } catch {
         setPromoFeedbackIsError(true);
         setPromoFeedback(
@@ -1122,6 +1236,7 @@ export default function StoreHomePage() {
     setSlideIndex(0);
     try {
       localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
+      localStorage.setItem(ADS_SYNC_STORAGE_KEY, JSON.stringify(updated));
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
@@ -1915,7 +2030,9 @@ export default function StoreHomePage() {
 
               <h2 className="text-xl sm:text-2xl font-black leading-snug">
                 <span className={brandHighlightClass}>{brandShortName}</span> —{' '}
-                {centerShowcaseProduct
+                {activeSlide.isCustom
+                  ? activeSlide.title
+                  : centerShowcaseProduct
                   ? `${centerShowcaseProduct.name} — ${Number(
                       centerShowcaseProduct.price || 0
                     ).toLocaleString()} ${currencyLabel}`
@@ -1927,7 +2044,9 @@ export default function StoreHomePage() {
                   isDarkMode ? 'text-slate-300' : 'text-slate-600'
                 }`}
               >
-                {centerShowcaseProduct?.description || activeSlide.desc}
+                {activeSlide.isCustom
+                  ? activeSlide.desc
+                  : centerShowcaseProduct?.description || activeSlide.desc}
               </p>
             </div>
 
@@ -1938,14 +2057,22 @@ export default function StoreHomePage() {
                   : 'bg-[#f8fafc] border-slate-200'
               }`}
             >
-              {centerShowcaseProduct?.image_url || activeSlide.imageUrl ? (
+              {(activeSlide.isCustom
+                ? activeSlide.imageUrl
+                : activeSlide.imageUrl || centerShowcaseProduct?.image_url) ? (
                 <img
                   src={
-                    centerShowcaseProduct?.image_url ||
-                    activeSlide.imageUrl ||
-                    ''
+                    activeSlide.isCustom
+                      ? activeSlide.imageUrl || ''
+                      : activeSlide.imageUrl ||
+                        centerShowcaseProduct?.image_url ||
+                        ''
                   }
-                  alt={centerShowcaseProduct?.name || activeSlide.title}
+                  alt={
+                    activeSlide.isCustom
+                      ? activeSlide.title
+                      : centerShowcaseProduct?.name || activeSlide.title
+                  }
                   className="w-full h-full object-contain p-2 transition-transform duration-300 hover:scale-105"
                 />
               ) : (
@@ -1962,7 +2089,7 @@ export default function StoreHomePage() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              {centerShowcaseProduct ? (
+              {!activeSlide.isCustom && centerShowcaseProduct ? (
                 <Link
                   href={`/products/${centerShowcaseProduct.id}`}
                   className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
