@@ -5,6 +5,8 @@ import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
 const BUCKET_NAME = 'product-images';
+const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
+const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
 
 const ORDER_STAGES = [
   'قيد المراجعة',
@@ -60,6 +62,11 @@ const PRODUCT_CATEGORIES: CategoryOption[] = [
     label: 'شواحن ووصلات — مايكرو (Micro USB)',
     group: 'الشواحن والوصلات',
   },
+  {
+    value: 'cables',
+    label: 'كابلات (Cables)',
+    group: 'الشواحن والوصلات',
+  },
 
   // شواحن السيارات
   {
@@ -97,6 +104,92 @@ const PRODUCT_CATEGORIES: CategoryOption[] = [
     value: 'smart_watches',
     label: 'الساعات الذكية (Smart Watches)',
     group: 'الساعات الذكية',
+  },
+
+  // الأدوات المنزلية
+  {
+    value: 'home_large',
+    label: 'أدوات منزلية — أجهزة منزلية كبيرة',
+    group: 'الأدوات المنزلية',
+  },
+  {
+    value: 'home_small',
+    label: 'أدوات منزلية — أجهزة منزلية صغيرة',
+    group: 'الأدوات المنزلية',
+  },
+  {
+    value: 'home_kitchen',
+    label: 'أدوات منزلية — أجهزة مطبخ',
+    group: 'الأدوات المنزلية',
+  },
+  {
+    value: 'home_cooling',
+    label: 'أدوات منزلية — مراوح ومبردات',
+    group: 'الأدوات المنزلية',
+  },
+
+  // الكمبيوتر واللاب توب
+  {
+    value: 'laptops',
+    label: 'كمبيوتر ولاب توب — لاب توب',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'mouse_keyboard',
+    label: 'كمبيوتر ولاب توب — ماوس وكيبورد',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'laptop_bags',
+    label: 'كمبيوتر ولاب توب — شنط',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'external_hdd',
+    label: 'كمبيوتر ولاب توب — هارد خارجي',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'monitors',
+    label: 'كمبيوتر ولاب توب — شاشات',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'routers',
+    label: 'كمبيوتر ولاب توب — راوتر',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'printers',
+    label: 'كمبيوتر ولاب توب — طابعات',
+    group: 'الكمبيوتر واللاب توب',
+  },
+  {
+    value: 'cctv_cameras',
+    label: 'كمبيوتر ولاب توب — كاميرات مراقبة',
+    group: 'الكمبيوتر واللاب توب',
+  },
+
+  // الألعاب والإكسسوارات
+  {
+    value: 'playstation',
+    label: 'ألعاب وإكسسوارات — بلايستيشن',
+    group: 'الألعاب والإكسسوارات',
+  },
+  {
+    value: 'game_controllers',
+    label: 'ألعاب وإكسسوارات — أذرع التحكم',
+    group: 'الألعاب والإكسسوارات',
+  },
+  {
+    value: 'game_discs',
+    label: 'ألعاب وإكسسوارات — أسطوانات اللعب',
+    group: 'الألعاب والإكسسوارات',
+  },
+  {
+    value: 'gaming_accessories',
+    label: 'ألعاب وإكسسوارات — إكسسوار الألعاب',
+    group: 'الألعاب والإكسسوارات',
   },
 ];
 
@@ -183,6 +276,18 @@ interface ReviewRecord {
   } | null;
 }
 
+interface AdminPromoSlide {
+  id: string;
+  badge: string;
+  title: string;
+  desc: string;
+  cta: string;
+  targetId: string;
+  imageUrl?: string | null;
+  tag?: string;
+  isCustom?: boolean;
+}
+
 function parseOrderItems(items: OrderRecord['items']): OrderItemDetail[] {
   if (Array.isArray(items)) return items;
   if (typeof items === 'string' && items.trim()) {
@@ -219,6 +324,7 @@ function sanitizePhoneDigits(phone?: string | null) {
 export default function AdminPage() {
   const supabase = createClient();
 
+  const [isDarkMode, setIsDarkMode] = useState(true);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [userEmail, setUserEmail] = useState<string | null>(null);
@@ -240,6 +346,15 @@ export default function AdminPage() {
   const [fileInputKey, setFileInputKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [showAddProductForm, setShowAddProductForm] = useState(true);
+
+  // إدارة صور وعروض الإعلانات المتحركة من الأدمن
+  const [adminPromos, setAdminPromos] = useState<AdminPromoSlide[]>([]);
+  const [promoTitle, setPromoTitle] = useState('');
+  const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل فون');
+  const [promoDesc, setPromoDesc] = useState('');
+  const [promoImageUrl, setPromoImageUrl] = useState('');
+  const [promoFile, setPromoFile] = useState<File | null>(null);
+  const [promoSaving, setPromoSaving] = useState(false);
 
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
@@ -274,6 +389,39 @@ export default function AdminPage() {
   const [repairSearch, setRepairSearch] = useState('');
   const [productSearch, setProductSearch] = useState('');
   const [productCategoryFilter, setProductCategoryFilter] = useState('all');
+
+  useEffect(() => {
+    try {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme === 'light') {
+        setIsDarkMode(false);
+      } else if (savedTheme === 'dark') {
+        setIsDarkMode(true);
+      }
+
+      const savedPromos = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
+      if (savedPromos) {
+        const parsed = JSON.parse(savedPromos);
+        if (Array.isArray(parsed)) {
+          setAdminPromos(parsed);
+        }
+      }
+    } catch {
+      // تجاهل
+    }
+  }, []);
+
+  const toggleThemeMode = () => {
+    setIsDarkMode((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+      } catch {
+        // تجاهل
+      }
+      return next;
+    });
+  };
 
   const syncProductDrafts = (list: ProductRecord[]) => {
     const nextStocks: Record<string, string> = {};
@@ -410,6 +558,24 @@ export default function AdminPage() {
     setImageFile(selectedFile);
   };
 
+  const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0] ?? null;
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      setIsError(true);
+      setMessage('يرجى اختيار صورة إعلان صالحة.');
+      return;
+    }
+    setPromoFile(file);
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (typeof reader.result === 'string') {
+        setPromoImageUrl(reader.result);
+      }
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage('');
@@ -466,6 +632,84 @@ export default function AdminPage() {
 
     const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
     return data.publicUrl;
+  };
+
+  const handleAddAdminPromo = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setMessage('');
+    setIsError(false);
+
+    if (!promoTitle.trim()) {
+      setIsError(true);
+      setMessage('يرجى كتابة عنوان الإعلان أو العرض.');
+      return;
+    }
+
+    setPromoSaving(true);
+    try {
+      let resolvedImage: string | null = promoImageUrl.trim() || null;
+      if (promoFile) {
+        try {
+          resolvedImage = await uploadImageToBucket(promoFile);
+        } catch {
+          // الإبقاء على data URL إذا تعذر الرفع للحاوية
+        }
+      }
+
+      const newSlide: AdminPromoSlide = {
+        id: `admin-promo-${Date.now()}`,
+        badge: promoBadge.trim() || 'عرض حصري • البطل فون',
+        title: promoTitle.trim(),
+        desc:
+          promoDesc.trim() ||
+          'إعلان وعرض جديد من متجر البطل فون — متاح الآن.',
+        cta: 'تصفح العروض',
+        targetId: 'products-section',
+        imageUrl: resolvedImage,
+        tag: 'إعلان الأدمن',
+        isCustom: true,
+      };
+
+      const updated = [newSlide, ...adminPromos];
+      setAdminPromos(updated);
+      try {
+        localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
+      } catch {
+        // تجاهل
+      }
+
+      try {
+        await supabase.from('promo_banners').insert([
+          {
+            title: newSlide.title,
+            description: newSlide.desc,
+            badge: newSlide.badge,
+            image_url: newSlide.imageUrl,
+          },
+        ]);
+      } catch {
+        // تجاهل
+      }
+
+      setPromoTitle('');
+      setPromoDesc('');
+      setPromoImageUrl('');
+      setPromoFile(null);
+      setIsError(false);
+      setMessage('تمت إضافة صورة العرض إلى الشريط المتحرك في الصفحة الرئيسية.');
+    } finally {
+      setPromoSaving(false);
+    }
+  };
+
+  const handleDeleteAdminPromo = (id: string) => {
+    const updated = adminPromos.filter((item) => item.id !== id);
+    setAdminPromos(updated);
+    try {
+      localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // تجاهل
+    }
   };
 
   const handleCreateProduct = async (e: React.FormEvent) => {
@@ -873,8 +1117,17 @@ export default function AdminPage() {
 
   if (loadingSession) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-6">
-        <div className="px-6 py-4 rounded-2xl bg-slate-900 border border-slate-800 text-sm font-bold text-amber-400">
+      <div
+        dir="rtl"
+        className={`min-h-screen flex items-center justify-center p-6 ${
+          isDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#f5f7fa] text-slate-900'
+        }`}
+      >
+        <div
+          className={`px-6 py-4 rounded-2xl border text-sm font-bold text-amber-500 ${
+            isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+          }`}
+        >
           جاري التحقق من الجلسة...
         </div>
       </div>
@@ -883,28 +1136,56 @@ export default function AdminPage() {
 
   if (!userEmail) {
     return (
-      <div className="min-h-screen bg-slate-950 text-slate-100 flex items-center justify-center p-4">
-        <div className="max-w-md w-full p-6 sm:p-8 bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl">
-          <div className="flex justify-between items-center mb-6">
+      <div
+        dir="rtl"
+        className={`min-h-screen flex items-center justify-center p-4 ${
+          isDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#f5f7fa] text-slate-900'
+        }`}
+      >
+        <div
+          className={`max-w-md w-full p-6 sm:p-8 border rounded-3xl shadow-2xl ${
+            isDarkMode
+              ? 'bg-slate-900 border-slate-800'
+              : 'bg-white border-slate-200'
+          }`}
+        >
+          <div className="flex justify-between items-center mb-6 gap-2">
             <div>
-              <h1 className="text-xl sm:text-2xl font-black text-amber-400">
+              <h1 className="text-xl sm:text-2xl font-black text-amber-500">
                 تسجيل دخول الإدارة
               </h1>
-              <p className="text-xs text-slate-400 mt-1">
+              <p
+                className={`text-xs mt-1 ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
                 Elbatal Phone • لوحة التحكم
               </p>
             </div>
-            <Link
-              href="/"
-              className="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 transition"
-            >
-              العودة للمتجر
-            </Link>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={toggleThemeMode}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-amber-300 text-xs font-bold cursor-pointer"
+              >
+                {isDarkMode ? '☀️' : '🌙'}
+              </button>
+              <Link
+                href="/"
+                className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
+                  isDarkMode
+                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-200'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
+                }`}
+              >
+                العودة للمتجر
+              </Link>
+            </div>
           </div>
 
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold mb-1.5">
                 البريد الإلكتروني
               </label>
               <input
@@ -913,12 +1194,16 @@ export default function AdminPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="admin@example.com"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${
+                  isDarkMode
+                    ? 'bg-slate-950 border-slate-700 text-white placeholder:text-slate-500'
+                    : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
+                }`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold mb-1.5">
                 كلمة المرور
               </label>
               <input
@@ -927,7 +1212,11 @@ export default function AdminPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${
+                  isDarkMode
+                    ? 'bg-slate-950 border-slate-700 text-white placeholder:text-slate-500'
+                    : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400'
+                }`}
               />
             </div>
 
@@ -941,7 +1230,7 @@ export default function AdminPage() {
             {message && (
               <p
                 className={`text-xs font-bold pt-1 ${
-                  isError ? 'text-rose-400' : 'text-emerald-400'
+                  isError ? 'text-rose-500' : 'text-emerald-500'
                 }`}
               >
                 {message}
@@ -953,24 +1242,62 @@ export default function AdminPage() {
     );
   }
 
+  const cardSurface = isDarkMode
+    ? 'bg-slate-900 border-slate-800 text-slate-100'
+    : 'bg-white border-slate-200 text-slate-900';
+  const innerSurface = isDarkMode
+    ? 'bg-slate-950 border-slate-800 text-slate-100'
+    : 'bg-slate-50 border-slate-200 text-slate-900';
+  const inputSurface = isDarkMode
+    ? 'bg-slate-950 border-slate-700 text-white placeholder:text-slate-500'
+    : 'bg-slate-50 border-slate-300 text-slate-900 placeholder:text-slate-400';
+
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
+    <div
+      dir="rtl"
+      className={`min-h-screen transition-colors ${
+        isDarkMode
+          ? 'bg-slate-950 text-slate-100'
+          : 'bg-[#f5f7fa] text-slate-900'
+      }`}
+    >
       <div className="max-w-7xl w-full mx-auto px-4 py-8 sm:py-10 space-y-8">
         {/* الشريط العلوي */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-5 sm:p-6 flex flex-wrap justify-between items-center gap-4">
+        <div
+          className={`border rounded-3xl p-5 sm:p-6 flex flex-wrap justify-between items-center gap-4 ${cardSurface}`}
+        >
           <div>
-            <h1 className="text-xl sm:text-2xl font-black text-amber-400">
+            <h1 className="text-xl sm:text-2xl font-black text-amber-500">
               لوحة إدارة Elbatal Phone
             </h1>
-            <p className="text-xs text-slate-400 mt-1">
-              إدارة المنتجات والأرصدة والتقارير والضمان والاسترجاع والتقييمات وطلبات الصيانة والطلبات
+            <p
+              className={`text-xs mt-1 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
+              إدارة المنتجات والأرصدة والتقارير والضمان والاسترجاع والإعلانات والتقييمات وطلبات الصيانة والطلبات
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleThemeMode}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black border transition cursor-pointer ${
+                isDarkMode
+                  ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
+                  : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'
+              }`}
+            >
+              {isDarkMode ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي'}
+            </button>
             <Link
               href="/"
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-white transition"
+              className={`px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold transition ${
+                isDarkMode
+                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-white'
+                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-900'
+              }`}
             >
               عرض المتجر
             </Link>
@@ -989,21 +1316,25 @@ export default function AdminPage() {
             <button
               type="button"
               onClick={handleExportOrdersCsv}
-              className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-300 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-500 transition cursor-pointer"
             >
               تصدير تقرير الطلبات (CSV)
             </button>
             <button
               type="button"
               onClick={loadAdminData}
-              className="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs sm:text-sm font-bold text-amber-400 transition cursor-pointer"
+              className={`px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold text-amber-500 transition cursor-pointer ${
+                isDarkMode
+                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700'
+                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200'
+              }`}
             >
               تحديث البيانات
             </button>
             <button
               type="button"
               onClick={handleSignOut}
-              className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs sm:text-sm font-bold text-rose-300 transition cursor-pointer"
+              className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs sm:text-sm font-bold text-rose-500 transition cursor-pointer"
             >
               تسجيل خروج ({userEmail})
             </button>
@@ -1012,22 +1343,38 @@ export default function AdminPage() {
 
         {/* بطاقات التقارير والمؤشرات العامة */}
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 sm:gap-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-xs text-slate-400 font-bold">إجمالي الطلبات</p>
-            <p className="text-lg sm:text-xl font-black text-emerald-400 mt-1">
+          <div className={`border rounded-2xl p-4 ${cardSurface}`}>
+            <p
+              className={`text-xs font-bold ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
+              إجمالي الطلبات
+            </p>
+            <p className="text-lg sm:text-xl font-black text-emerald-500 mt-1">
               {totalSalesAmount.toLocaleString()} ج.م
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p
+              className={`text-[11px] mt-1 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               المُسلّم: {deliveredSalesAmount.toLocaleString()} ج.م
             </p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-xs text-slate-400 font-bold">طلبات الشراء</p>
-            <p className="text-lg sm:text-xl font-black text-white mt-1">
+          <div className={`border rounded-2xl p-4 ${cardSurface}`}>
+            <p
+              className={`text-xs font-bold ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
+              طلبات الشراء
+            </p>
+            <p className="text-lg sm:text-xl font-black mt-1">
               {orders.length}
             </p>
-            <p className="text-[11px] text-amber-400 mt-1">
+            <p className="text-[11px] text-amber-500 mt-1">
               قيد المراجعة:{' '}
               {
                 orders.filter((o) => !o.status || o.status === 'قيد المراجعة')
@@ -1036,36 +1383,60 @@ export default function AdminPage() {
             </p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-xs text-slate-400 font-bold">طلبات الصيانة</p>
-            <p className="text-lg sm:text-xl font-black text-sky-400 mt-1">
+          <div className={`border rounded-2xl p-4 ${cardSurface}`}>
+            <p
+              className={`text-xs font-bold ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
+              طلبات الصيانة
+            </p>
+            <p className="text-lg sm:text-xl font-black text-sky-500 mt-1">
               {repairs.length}
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p
+              className={`text-[11px] mt-1 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               المصدر: {repairsTableName}
             </p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4">
-            <p className="text-xs text-slate-400 font-bold">
+          <div className={`border rounded-2xl p-4 ${cardSurface}`}>
+            <p
+              className={`text-xs font-bold ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               المنتجات والأرصدة
             </p>
-            <p className="text-lg sm:text-xl font-black text-amber-400 mt-1">
+            <p className="text-lg sm:text-xl font-black text-amber-500 mt-1">
               {products.length} منتج
             </p>
-            <p className="text-[11px] text-rose-300 mt-1">
+            <p className="text-[11px] text-rose-500 mt-1">
               رصيد منخفض (≤3): {lowStockProducts.length}
             </p>
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 col-span-2 lg:col-span-1">
-            <p className="text-xs text-slate-400 font-bold">
+          <div
+            className={`border rounded-2xl p-4 col-span-2 lg:col-span-1 ${cardSurface}`}
+          >
+            <p
+              className={`text-xs font-bold ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               القيمة التقديرية للمخزون
             </p>
-            <p className="text-lg sm:text-xl font-black text-white mt-1">
+            <p className="text-lg sm:text-xl font-black mt-1">
               {inventoryValuation.toLocaleString()} ج.م
             </p>
-            <p className="text-[11px] text-slate-400 mt-1">
+            <p
+              className={`text-[11px] mt-1 ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               متوسط التقييم: {averageRating} / 5
             </p>
           </div>
@@ -1076,36 +1447,143 @@ export default function AdminPage() {
           <p
             className={`text-xs sm:text-sm font-bold px-4 py-2.5 rounded-2xl border ${
               isError
-                ? 'text-rose-400 bg-rose-500/10 border-rose-500/30'
-                : 'text-emerald-400 bg-emerald-500/10 border-emerald-500/30'
+                ? 'text-rose-500 bg-rose-500/10 border-rose-500/30'
+                : 'text-emerald-500 bg-emerald-500/10 border-emerald-500/30'
             }`}
           >
             {message}
           </p>
         )}
 
+        {/* قسم إدارة صور وعروض الإعلانات المتحركة في المتجر */}
+        <div className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-lg font-black">
+                إدارة صور وعروض الإعلانات المتحركة ({adminPromos.length})
+              </h2>
+              <p
+                className={`text-xs ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                أضف أو ارفع صورة إعلان لتظهر مباشرة ضمن الشريط المتحرك في الصفحة الرئيسية
+              </p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleAddAdminPromo}
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"
+          >
+            <input
+              type="text"
+              required
+              value={promoTitle}
+              onChange={(e) => setPromoTitle(e.target.value)}
+              placeholder="عنوان العرض أو الإعلان *"
+              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
+            />
+            <input
+              type="text"
+              value={promoBadge}
+              onChange={(e) => setPromoBadge(e.target.value)}
+              placeholder="شارة الإعلان"
+              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
+            />
+            <input
+              type="text"
+              value={promoImageUrl}
+              onChange={(e) => setPromoImageUrl(e.target.value)}
+              placeholder="رابط صورة الإعلان (URL)"
+              className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
+            />
+            <label className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-dashed border-amber-500 text-amber-500 text-xs font-black flex items-center justify-center cursor-pointer hover:bg-amber-500/25 transition">
+              <span>📁 رفع صورة إعلان من الجهاز</span>
+              <input
+                type="file"
+                accept="image/*"
+                onChange={handlePromoFileChange}
+                className="hidden"
+              />
+            </label>
+            <input
+              type="text"
+              value={promoDesc}
+              onChange={(e) => setPromoDesc(e.target.value)}
+              placeholder="وصف مختصر للإعلان..."
+              className={`sm:col-span-2 lg:col-span-3 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
+            />
+            <button
+              type="submit"
+              disabled={promoSaving}
+              className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
+            >
+              {promoSaving ? 'جاري الحفظ...' : '+ إضافة إعلان بالصورة'}
+            </button>
+          </form>
+
+          {adminPromos.length > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
+              {adminPromos.map((promo) => (
+                <div
+                  key={promo.id}
+                  className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${innerSurface}`}
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    {promo.imageUrl && (
+                      <img
+                        src={promo.imageUrl}
+                        alt={promo.title}
+                        className="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="text-xs font-black truncate">
+                        {promo.title}
+                      </p>
+                      <p className="text-[11px] text-amber-500 font-bold truncate">
+                        {promo.badge}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteAdminPromo(promo.id)}
+                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 cursor-pointer shrink-0"
+                  >
+                    حذف
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+
         {/* نموذج إضافة منتج جديد */}
         {showAddProductForm && (
           <form
             id="add-product-section"
             onSubmit={handleCreateProduct}
-            className="bg-slate-900 border border-slate-800 rounded-3xl p-6 sm:p-8 space-y-4 max-w-3xl"
+            className={`border rounded-3xl p-6 sm:p-8 space-y-4 max-w-3xl ${cardSurface}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg sm:text-xl font-black text-white">
-                إضافة منتج جديد
-              </h2>
+              <h2 className="text-lg sm:text-xl font-black">إضافة منتج جديد</h2>
               <button
                 type="button"
                 onClick={() => setShowAddProductForm(false)}
-                className="px-3 py-1 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-300 cursor-pointer"
+                className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer ${
+                  isDarkMode
+                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                }`}
               >
                 إخفاء النموذج
               </button>
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold mb-1.5">
                 اسم المنتج *
               </label>
               <input
@@ -1114,13 +1592,13 @@ export default function AdminPage() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="مثال: iPhone 16 Pro Max 256GB"
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
               />
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold mb-1.5">
                   السعر (ج.م) *
                 </label>
                 <input
@@ -1131,12 +1609,12 @@ export default function AdminPage() {
                   value={price}
                   onChange={(e) => setPrice(e.target.value)}
                   placeholder="السعر (ج.م)"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold mb-1.5">
                   الرصيد / الكمية
                 </label>
                 <input
@@ -1146,32 +1624,28 @@ export default function AdminPage() {
                   value={stockInput}
                   onChange={(e) => setStockInput(e.target.value)}
                   placeholder="10"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold mb-1.5">
                   الفئة *
                 </label>
                 <select
                   value={category}
                   onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white text-sm focus:outline-none focus:border-amber-400"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 >
                   {Object.entries(GROUPED_CATEGORIES).map(
                     ([groupName, options]) => (
                       <optgroup
                         key={groupName}
                         label={groupName}
-                        className="bg-slate-900 text-amber-400 font-bold"
+                        className="font-bold"
                       >
                         {options.map((opt) => (
-                          <option
-                            key={opt.value}
-                            value={opt.value}
-                            className="bg-slate-950 text-white font-normal"
-                          >
+                          <option key={opt.value} value={opt.value}>
                             {opt.label}
                           </option>
                         ))}
@@ -1185,7 +1659,7 @@ export default function AdminPage() {
             {/* فترة الضمان وسياسة الاسترجاع */}
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold mb-1.5">
                   فترة الضمان *
                 </label>
                 <input
@@ -1195,7 +1669,7 @@ export default function AdminPage() {
                   value={warrantyPeriod}
                   onChange={(e) => setWarrantyPeriod(e.target.value)}
                   placeholder="مثال: ضمان 14 يوماً ضد عيوب الصناعة"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
                 <datalist id="warranty-presets">
                   {WARRANTY_PRESETS.map((preset) => (
@@ -1205,7 +1679,7 @@ export default function AdminPage() {
               </div>
 
               <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5">
+                <label className="block text-xs font-bold mb-1.5">
                   سياسة الاسترجاع والاستبدال *
                 </label>
                 <input
@@ -1215,7 +1689,7 @@ export default function AdminPage() {
                   value={returnPolicy}
                   onChange={(e) => setReturnPolicy(e.target.value)}
                   placeholder="مثال: الاستبدال أو الاسترجاع خلال 7 أيام"
-                  className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                  className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
                 <datalist id="return-presets">
                   {RETURN_POLICY_PRESETS.map((preset) => (
@@ -1226,7 +1700,7 @@ export default function AdminPage() {
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold mb-1.5">
                 المواصفات *
               </label>
               <textarea
@@ -1235,12 +1709,12 @@ export default function AdminPage() {
                 value={description}
                 onChange={(e) => setDescription(e.target.value)}
                 placeholder="اكتب مواصفات المنتج والحالة والملحقات..."
-                className="w-full px-4 py-3 rounded-xl bg-slate-950 border border-slate-700 text-white placeholder:text-slate-500 text-sm focus:outline-none focus:border-amber-400"
+                className={`w-full px-4 py-3 rounded-xl border text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
               />
             </div>
 
             <div>
-              <label className="block text-xs font-bold text-slate-300 mb-1.5">
+              <label className="block text-xs font-bold mb-1.5">
                 صورة المنتج (اختياري)
               </label>
               <input
@@ -1248,18 +1722,20 @@ export default function AdminPage() {
                 type="file"
                 accept="image/*"
                 onChange={handleFileChange}
-                className="w-full px-4 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-slate-200 file:ml-4 file:px-3.5 file:py-1.5 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold file:text-xs file:cursor-pointer text-sm focus:outline-none focus:border-amber-400"
+                className={`w-full px-4 py-2.5 rounded-xl border file:ml-4 file:px-3.5 file:py-1.5 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold file:text-xs file:cursor-pointer text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
               />
 
               {previewUrl && (
-                <div className="mt-3 flex items-center gap-4 p-3 rounded-2xl bg-slate-950 border border-slate-800">
+                <div
+                  className={`mt-3 flex items-center gap-4 p-3 rounded-2xl border ${innerSurface}`}
+                >
                   <img
                     src={previewUrl}
                     alt="معاينة صورة المنتج"
                     className="w-20 h-20 object-cover rounded-xl border border-slate-700"
                   />
-                  <div className="text-xs text-slate-300 space-y-1">
-                    <p className="font-bold text-amber-400 truncate max-w-xs">
+                  <div className="text-xs space-y-1">
+                    <p className="font-bold text-amber-500 truncate max-w-xs">
                       {imageFile?.name}
                     </p>
                     <button
@@ -1268,7 +1744,7 @@ export default function AdminPage() {
                         setImageFile(null);
                         setFileInputKey((k) => k + 1);
                       }}
-                      className="text-rose-400 hover:underline font-bold cursor-pointer"
+                      className="text-rose-500 hover:underline font-bold cursor-pointer"
                     >
                       إزالة الصورة
                     </button>
@@ -1288,7 +1764,7 @@ export default function AdminPage() {
             {message && (
               <p
                 className={`text-xs sm:text-sm font-bold pt-1 ${
-                  isError ? 'text-rose-400' : 'text-emerald-400'
+                  isError ? 'text-rose-500' : 'text-emerald-500'
                 }`}
               >
                 {message}
@@ -1298,14 +1774,18 @@ export default function AdminPage() {
         )}
 
         {/* مراجعة كافة المنتجات وأرصدتها والتقارير */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-6">
+        <div className={`border rounded-3xl p-6 space-y-6 ${cardSurface}`}>
           <div className="flex flex-wrap justify-between items-center gap-3">
             <div>
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black">
                 مراجعة المنتجات والأرصدة والتقارير ({filteredProducts.length} من{' '}
                 {products.length})
               </h2>
-              <p className="text-xs text-slate-400">
+              <p
+                className={`text-xs ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
                 تعديل الصنف والرصيد مباشرة ومتابعة الأصناف والكميات وتقارير الفئات
               </p>
             </div>
@@ -1315,12 +1795,12 @@ export default function AdminPage() {
                 value={productSearch}
                 onChange={(e) => setProductSearch(e.target.value)}
                 placeholder="بحث في المنتجات..."
-                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                className={`px-3.5 py-2 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
               />
               <select
                 value={productCategoryFilter}
                 onChange={(e) => setProductCategoryFilter(e.target.value)}
-                className="px-3.5 py-2 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                className={`px-3.5 py-2 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
               >
                 <option value="all">كل الفئات</option>
                 {PRODUCT_CATEGORIES.map((c) => (
@@ -1338,16 +1818,16 @@ export default function AdminPage() {
               {categoryReport.map(([catKey, info]) => (
                 <div
                   key={catKey}
-                  className="p-3.5 rounded-2xl bg-slate-950 border border-slate-800 text-xs space-y-1"
+                  className={`p-3.5 rounded-2xl border text-xs space-y-1 ${innerSurface}`}
                 >
-                  <p className="font-black text-amber-400 truncate">
+                  <p className="font-black text-amber-500 truncate">
                     {info.label}
                   </p>
-                  <p className="text-slate-300">
+                  <p>
                     المنتجات: <strong>{info.count}</strong> • الرصيد:{' '}
                     <strong>{info.totalStock}</strong>
                   </p>
-                  <p className="text-emerald-400 font-bold">
+                  <p className="text-emerald-500 font-bold">
                     القيمة: {info.totalValue.toLocaleString()} ج.م
                   </p>
                 </div>
@@ -1356,14 +1836,24 @@ export default function AdminPage() {
           )}
 
           {filteredProducts.length === 0 ? (
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p
+              className={`text-xs sm:text-sm ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               لا توجد منتجات مسجلة حالياً.
             </p>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-right text-xs sm:text-sm">
                 <thead>
-                  <tr className="border-b border-slate-800 text-slate-400">
+                  <tr
+                    className={`border-b ${
+                      isDarkMode
+                        ? 'border-slate-800 text-slate-400'
+                        : 'border-slate-200 text-slate-600'
+                    }`}
+                  >
                     <th className="py-3 px-2">المنتج</th>
                     <th className="py-3 px-2">الفئة</th>
                     <th className="py-3 px-2">السعر</th>
@@ -1372,7 +1862,11 @@ export default function AdminPage() {
                     <th className="py-3 px-2">إجراء</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-800/70">
+                <tbody
+                  className={`divide-y ${
+                    isDarkMode ? 'divide-slate-800/70' : 'divide-slate-200/70'
+                  }`}
+                >
                   {filteredProducts.map((prod) => {
                     const key = String(prod.id);
                     const hasStock =
@@ -1383,24 +1877,32 @@ export default function AdminPage() {
                     const isLow = stockNum !== null && stockNum <= 3;
 
                     return (
-                      <tr key={prod.id} className="hover:bg-slate-950/60">
+                      <tr key={prod.id}>
                         <td className="py-3 px-2">
                           <div className="flex items-center gap-3">
                             {prod.image_url ? (
                               <img
                                 src={prod.image_url}
                                 alt={prod.name}
-                                className="w-11 h-11 rounded-xl object-cover border border-slate-800 shrink-0"
+                                className="w-11 h-11 rounded-xl object-cover border border-slate-700 shrink-0"
                               />
                             ) : (
-                              <div className="w-11 h-11 rounded-xl bg-slate-950 border border-slate-800 flex items-center justify-center text-[10px] text-slate-500 shrink-0">
+                              <div
+                                className={`w-11 h-11 rounded-xl border flex items-center justify-center text-[10px] shrink-0 ${innerSurface}`}
+                              >
                                 بدون صورة
                               </div>
                             )}
                             <div>
-                              <p className="font-bold text-white">{prod.name}</p>
+                              <p className="font-bold">{prod.name}</p>
                               {prod.description && (
-                                <p className="text-[11px] text-slate-400 line-clamp-1 max-w-xs">
+                                <p
+                                  className={`text-[11px] line-clamp-1 max-w-xs ${
+                                    isDarkMode
+                                      ? 'text-slate-400'
+                                      : 'text-slate-600'
+                                  }`}
+                                >
                                   {prod.description}
                                 </p>
                               )}
@@ -1420,21 +1922,17 @@ export default function AdminPage() {
                                 [key]: e.target.value,
                               }))
                             }
-                            className="px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400 max-w-[210px]"
+                            className={`px-2.5 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-amber-400 max-w-[220px] ${inputSurface}`}
                           >
                             {Object.entries(GROUPED_CATEGORIES).map(
                               ([groupName, options]) => (
                                 <optgroup
                                   key={groupName}
                                   label={groupName}
-                                  className="bg-slate-900 text-amber-400 font-bold"
+                                  className="font-bold"
                                 >
                                   {options.map((opt) => (
-                                    <option
-                                      key={opt.value}
-                                      value={opt.value}
-                                      className="bg-slate-950 text-white font-normal"
-                                    >
+                                    <option key={opt.value} value={opt.value}>
                                       {opt.label}
                                     </option>
                                   ))}
@@ -1451,7 +1949,7 @@ export default function AdminPage() {
                               )}
                           </select>
                         </td>
-                        <td className="py-3 px-2 font-black text-amber-400 whitespace-nowrap">
+                        <td className="py-3 px-2 font-black text-amber-500 whitespace-nowrap">
                           {Number(prod.price || 0).toLocaleString()} ج.م
                         </td>
                         <td className="py-3 px-2">
@@ -1470,14 +1968,14 @@ export default function AdminPage() {
                                   [key]: e.target.value,
                                 }))
                               }
-                              className="w-20 px-2.5 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs font-bold text-white focus:outline-none focus:border-amber-400"
+                              className={`w-20 px-2.5 py-1.5 rounded-xl border text-xs font-bold focus:outline-none focus:border-amber-400 ${inputSurface}`}
                             />
                             {stockNum !== null && (
                               <span
                                 className={`px-2 py-0.5 rounded-lg text-[11px] font-bold whitespace-nowrap ${
                                   isLow
-                                    ? 'bg-rose-500/15 text-rose-300'
-                                    : 'bg-emerald-500/15 text-emerald-300'
+                                    ? 'bg-rose-500/15 text-rose-500'
+                                    : 'bg-emerald-500/15 text-emerald-500'
                                 }`}
                               >
                                 {isLow ? 'منخفض' : 'متاح'}
@@ -1485,9 +1983,13 @@ export default function AdminPage() {
                             )}
                           </div>
                         </td>
-                        <td className="py-3 px-2 text-[11px] text-slate-300 max-w-xs">
+                        <td className="py-3 px-2 text-[11px] max-w-xs">
                           <p>{prod.warranty_period || 'ضمان قياسي'}</p>
-                          <p className="text-slate-400 line-clamp-1">
+                          <p
+                            className={`line-clamp-1 ${
+                              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                            }`}
+                          >
                             {prod.return_policy || ''}
                           </p>
                         </td>
@@ -1499,7 +2001,7 @@ export default function AdminPage() {
                               onClick={() =>
                                 handleSaveProductStockAndCategory(prod)
                               }
-                              className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-300 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
+                              className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-500 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
                             >
                               {savingProductId === key
                                 ? 'جاري الحفظ...'
@@ -1508,7 +2010,7 @@ export default function AdminPage() {
                             <button
                               type="button"
                               onClick={() => handleDeleteProduct(prod.id)}
-                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-300 transition cursor-pointer"
+                              className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 transition cursor-pointer"
                             >
                               حذف
                             </button>
@@ -1524,18 +2026,24 @@ export default function AdminPage() {
         </div>
 
         {/* تقييمات ومراجعات المنتجات */}
-        <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6">
+        <div className={`border rounded-3xl p-6 ${cardSurface}`}>
           <div className="flex flex-wrap justify-between items-center gap-3 mb-4">
-            <h2 className="text-lg font-black text-white">
+            <h2 className="text-lg font-black">
               تقييمات ومراجعات المنتجات ({reviews.length})
             </h2>
-            <span className="px-3 py-1 rounded-xl bg-slate-950 border border-slate-800 text-xs font-extrabold text-amber-400">
+            <span
+              className={`px-3 py-1 rounded-xl border text-xs font-extrabold text-amber-500 ${innerSurface}`}
+            >
               متوسط التقييم: {averageRating} / 5
             </span>
           </div>
 
           {reviews.length === 0 ? (
-            <p className="text-xs sm:text-sm text-slate-400">
+            <p
+              className={`text-xs sm:text-sm ${
+                isDarkMode ? 'text-slate-400' : 'text-slate-600'
+              }`}
+            >
               لا توجد تقييمات أو مراجعات مسجلة حتى الآن.
             </p>
           ) : (
@@ -1543,12 +2051,12 @@ export default function AdminPage() {
               {reviews.map((rev) => (
                 <div
                   key={rev.id}
-                  className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
+                  className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${innerSurface}`}
                 >
                   <div className="flex justify-between items-start gap-2">
                     <div>
-                      <p className="font-bold text-white">{rev.reviewer_name}</p>
-                      <p className="text-xs text-amber-400">
+                      <p className="font-bold">{rev.reviewer_name}</p>
+                      <p className="text-xs text-amber-500">
                         {rev.products?.name || `منتج #${rev.product_id}`} •{' '}
                         {'★'.repeat(
                           Math.max(1, Math.min(5, Number(rev.rating) || 5))
@@ -1559,12 +2067,12 @@ export default function AdminPage() {
                     <button
                       type="button"
                       onClick={() => handleDeleteReview(rev.id)}
-                      className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-300 transition cursor-pointer"
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 transition cursor-pointer"
                     >
                       حذف
                     </button>
                   </div>
-                  <p className="text-slate-300">{rev.comment}</p>
+                  <p>{rev.comment}</p>
                 </div>
               ))}
             </div>
@@ -1573,9 +2081,11 @@ export default function AdminPage() {
 
         {/* طلبات الصيانة والطلبات */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+          <div
+            className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}
+          >
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black">
                 طلبات الصيانة ({filteredRepairs.length})
               </h2>
               <input
@@ -1583,12 +2093,16 @@ export default function AdminPage() {
                 value={repairSearch}
                 onChange={(e) => setRepairSearch(e.target.value)}
                 placeholder="بحث في الصيانة..."
-                className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
               />
             </div>
 
             {filteredRepairs.length === 0 ? (
-              <p className="text-xs sm:text-sm text-slate-400">
+              <p
+                className={`text-xs sm:text-sm ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
                 لا توجد طلبات صيانة مسجلة حالياً.
               </p>
             ) : (
@@ -1596,9 +2110,9 @@ export default function AdminPage() {
                 {filteredRepairs.map((r) => (
                   <div
                     key={r.id}
-                    className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
+                    className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${innerSurface}`}
                   >
-                    <div className="flex justify-between items-center gap-2 font-bold text-amber-400">
+                    <div className="flex justify-between items-center gap-2 font-bold text-amber-500">
                       <span>{r.device_model}</span>
                       <button
                         type="button"
@@ -1608,8 +2122,12 @@ export default function AdminPage() {
                         {r.tracking_code}
                       </button>
                     </div>
-                    <p className="text-slate-300">{r.issue_description}</p>
-                    <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
+                    <p>{r.issue_description}</p>
+                    <div
+                      className={`flex flex-wrap justify-between items-center gap-2 text-xs pt-1 ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
                       <div className="flex items-center gap-3">
                         <span dir="ltr">{r.customer_phone || '—'}</span>
                         <span>{formatDateArabic(r.created_at)}</span>
@@ -1618,7 +2136,7 @@ export default function AdminPage() {
                         <button
                           type="button"
                           onClick={() => setSelectedRepairId(r.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-300 transition cursor-pointer"
+                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-500 transition cursor-pointer"
                         >
                           تفاصيل / إتمام
                         </button>
@@ -1628,7 +2146,7 @@ export default function AdminPage() {
                           onChange={(e) =>
                             handleUpdateRepairStatus(r.id, e.target.value)
                           }
-                          className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-emerald-400 font-bold text-xs focus:outline-none focus:border-amber-400"
+                          className={`px-2.5 py-1.5 rounded-lg border text-emerald-500 font-bold text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                         >
                           {ORDER_STAGES.map((stage) => (
                             <option key={stage} value={stage}>
@@ -1644,9 +2162,11 @@ export default function AdminPage() {
             )}
           </div>
 
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 space-y-4">
+          <div
+            className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}
+          >
             <div className="flex flex-wrap justify-between items-center gap-2">
-              <h2 className="text-lg font-black text-white">
+              <h2 className="text-lg font-black">
                 الطلبات ({filteredOrders.length})
               </h2>
               <div className="flex flex-wrap gap-2">
@@ -1655,12 +2175,12 @@ export default function AdminPage() {
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
                   placeholder="بحث بكود أو هاتف..."
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                  className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
                 <select
                   value={orderStatusFilter}
                   onChange={(e) => setOrderStatusFilter(e.target.value)}
-                  className="px-3 py-1.5 rounded-xl bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-amber-400"
+                  className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 >
                   <option value="all">كل الحالات</option>
                   {ORDER_STAGES.map((stage) => (
@@ -1673,7 +2193,11 @@ export default function AdminPage() {
             </div>
 
             {filteredOrders.length === 0 ? (
-              <p className="text-xs sm:text-sm text-slate-400">
+              <p
+                className={`text-xs sm:text-sm ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
                 لا توجد طلبات شراء مسجلة حالياً.
               </p>
             ) : (
@@ -1683,23 +2207,25 @@ export default function AdminPage() {
                   return (
                     <div
                       key={o.id}
-                      className="p-4 rounded-2xl bg-slate-950 border border-slate-800 text-xs sm:text-sm space-y-2"
+                      className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${innerSurface}`}
                     >
                       <div className="flex justify-between items-center gap-2 font-bold">
                         <button
                           type="button"
                           onClick={() => handleCopyCode(o.tracking_code)}
-                          className="text-emerald-400 hover:underline cursor-pointer"
+                          className="text-emerald-500 hover:underline cursor-pointer"
                         >
                           {o.tracking_code}
                         </button>
-                        <span className="text-amber-400">
+                        <span className="text-amber-500">
                           {Number(o.total_amount || 0).toLocaleString()} ج.م
                         </span>
                       </div>
 
                       {orderItems.length > 0 && (
-                        <div className="p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 space-y-1 text-xs text-slate-200">
+                        <div
+                          className={`p-2.5 rounded-xl border space-y-1 text-xs ${cardSurface}`}
+                        >
                           {orderItems.map((item, idx) => (
                             <div
                               key={`${o.id}-item-${idx}`}
@@ -1708,7 +2234,11 @@ export default function AdminPage() {
                               <span className="font-bold">
                                 {item.name || 'منتج'}
                               </span>
-                              <span className="text-slate-400">
+                              <span
+                                className={
+                                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                                }
+                              >
                                 {Number(item.quantity || 1)} ×{' '}
                                 {Number(item.price || 0).toLocaleString()} ج.م
                               </span>
@@ -1717,7 +2247,11 @@ export default function AdminPage() {
                         </div>
                       )}
 
-                      <div className="flex flex-wrap justify-between items-center gap-2 text-xs text-slate-400 pt-1">
+                      <div
+                        className={`flex flex-wrap justify-between items-center gap-2 text-xs pt-1 ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      >
                         <div className="flex items-center gap-3">
                           <span>{o.customer_phone || 'بدون رقم هاتف'}</span>
                           <span>{formatDateArabic(o.created_at)}</span>
@@ -1726,7 +2260,7 @@ export default function AdminPage() {
                           <button
                             type="button"
                             onClick={() => setSelectedOrderId(o.id)}
-                            className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-300 transition cursor-pointer"
+                            className="px-2.5 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-500 transition cursor-pointer"
                           >
                             تفاصيل / إتمام
                           </button>
@@ -1736,7 +2270,7 @@ export default function AdminPage() {
                             onChange={(e) =>
                               handleUpdateOrderStatus(o.id, e.target.value)
                             }
-                            className="px-2.5 py-1.5 rounded-lg bg-slate-900 border border-slate-700 text-slate-200 font-bold text-xs focus:outline-none focus:border-amber-400"
+                            className={`px-2.5 py-1.5 rounded-lg border font-bold text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                           >
                             {ORDER_STAGES.map((stage) => (
                               <option key={stage} value={stage}>
@@ -1757,14 +2291,19 @@ export default function AdminPage() {
 
       {/* نافذة تفاصيل طلب الشراء وإتمامه */}
       {activeOrder && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-lg w-full bg-slate-900 border border-slate-700 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            className={`max-w-lg w-full border rounded-3xl p-6 space-y-4 shadow-2xl ${cardSurface}`}
+          >
+            <div className="flex items-center justify-between border-b border-slate-700/40 pb-3">
               <div>
-                <h3 className="text-lg font-black text-amber-400">
+                <h3 className="text-lg font-black text-amber-500">
                   تفاصيل الطلب: {activeOrder.tracking_code}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs opacity-70">
                   {formatDateArabic(activeOrder.created_at)}
                 </p>
               </div>
@@ -1777,58 +2316,54 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="space-y-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-2xl p-4">
-              <p className="text-slate-300">
+            <div
+              className={`space-y-2 text-xs sm:text-sm border rounded-2xl p-4 ${innerSurface}`}
+            >
+              <p>
                 اسم العميل:{' '}
-                <strong className="text-white">
-                  {activeOrder.customer_name || 'غير مسجل'}
-                </strong>
+                <strong>{activeOrder.customer_name || 'غير مسجل'}</strong>
               </p>
-              <p className="text-slate-300">
+              <p>
                 رقم الهاتف:{' '}
-                <strong dir="ltr" className="text-white">
+                <strong dir="ltr">
                   {activeOrder.customer_phone || 'غير مسجل'}
                 </strong>
               </p>
               {activeOrder.customer_address && (
-                <p className="text-slate-300">
-                  العنوان:{' '}
-                  <strong className="text-white">
-                    {activeOrder.customer_address}
-                  </strong>
+                <p>
+                  العنوان: <strong>{activeOrder.customer_address}</strong>
                 </p>
               )}
               {activeOrder.notes && (
-                <p className="text-slate-300">
-                  ملاحظات:{' '}
-                  <strong className="text-white">{activeOrder.notes}</strong>
+                <p>
+                  ملاحظات: <strong>{activeOrder.notes}</strong>
                 </p>
               )}
-              <p className="text-slate-300">
+              <p>
                 الحالة الحالية:{' '}
-                <strong className="text-emerald-400">
+                <strong className="text-emerald-500">
                   {activeOrder.status || 'قيد المراجعة'}
                 </strong>
               </p>
-              <p className="text-slate-300">
+              <p>
                 الإجمالي:{' '}
-                <strong className="text-amber-400">
+                <strong className="text-amber-500">
                   {Number(activeOrder.total_amount || 0).toLocaleString()} ج.م
                 </strong>
               </p>
             </div>
 
-            <div className="space-y-1.5 bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs">
-              <p className="font-bold text-amber-400 mb-1">عناصر الطلب:</p>
+            <div
+              className={`space-y-1.5 border rounded-2xl p-4 text-xs ${innerSurface}`}
+            >
+              <p className="font-bold text-amber-500 mb-1">عناصر الطلب:</p>
               {parseOrderItems(activeOrder.items).map((item, idx) => (
                 <div
                   key={`modal-order-item-${idx}`}
-                  className="flex justify-between items-center py-1 border-b border-slate-800/70 last:border-0"
+                  className="flex justify-between items-center py-1 border-b border-slate-700/30 last:border-0"
                 >
-                  <span className="text-white font-bold">
-                    {item.name || 'منتج'}
-                  </span>
-                  <span className="text-slate-300">
+                  <span className="font-bold">{item.name || 'منتج'}</span>
+                  <span>
                     {Number(item.quantity || 1)} ×{' '}
                     {Number(item.price || 0).toLocaleString()} ج.م
                   </span>
@@ -1879,14 +2414,19 @@ export default function AdminPage() {
 
       {/* نافذة تفاصيل طلب الصيانة وإتمامه */}
       {activeRepair && (
-        <div className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="max-w-lg w-full bg-slate-900 border border-slate-700 rounded-3xl p-6 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div
+          dir="rtl"
+          className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            className={`max-w-lg w-full border rounded-3xl p-6 space-y-4 shadow-2xl ${cardSurface}`}
+          >
+            <div className="flex items-center justify-between border-b border-slate-700/40 pb-3">
               <div>
-                <h3 className="text-lg font-black text-sky-400">
+                <h3 className="text-lg font-black text-sky-500">
                   تفاصيل الصيانة: {activeRepair.tracking_code}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs opacity-70">
                   {formatDateArabic(activeRepair.created_at)}
                 </p>
               </div>
@@ -1899,36 +2439,32 @@ export default function AdminPage() {
               </button>
             </div>
 
-            <div className="space-y-2 text-xs sm:text-sm bg-slate-950 border border-slate-800 rounded-2xl p-4">
-              <p className="text-slate-300">
+            <div
+              className={`space-y-2 text-xs sm:text-sm border rounded-2xl p-4 ${innerSurface}`}
+            >
+              <p>
                 موديل الجهاز:{' '}
-                <strong className="text-amber-400">
+                <strong className="text-amber-500">
                   {activeRepair.device_model}
                 </strong>
               </p>
               {activeRepair.customer_name && (
-                <p className="text-slate-300">
-                  اسم العميل:{' '}
-                  <strong className="text-white">
-                    {activeRepair.customer_name}
-                  </strong>
+                <p>
+                  اسم العميل: <strong>{activeRepair.customer_name}</strong>
                 </p>
               )}
-              <p className="text-slate-300">
+              <p>
                 رقم الهاتف:{' '}
-                <strong dir="ltr" className="text-white">
+                <strong dir="ltr">
                   {activeRepair.customer_phone || 'غير مسجل'}
                 </strong>
               </p>
-              <p className="text-slate-300">
-                وصف العطل:{' '}
-                <strong className="text-white">
-                  {activeRepair.issue_description}
-                </strong>
+              <p>
+                وصف العطل: <strong>{activeRepair.issue_description}</strong>
               </p>
-              <p className="text-slate-300">
+              <p>
                 الحالة الحالية:{' '}
-                <strong className="text-emerald-400">
+                <strong className="text-emerald-500">
                   {activeRepair.status || 'قيد المراجعة'}
                 </strong>
               </p>
