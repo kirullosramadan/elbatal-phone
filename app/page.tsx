@@ -75,10 +75,10 @@ interface MainCategoryGroup {
 
 type UiLang = 'ar' | 'en';
 
-const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
-const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
-const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
-const LANG_STORAGE_KEY = 'elbatal_phone_lang_v1';
+const CART_STORAGE_KEY = 'elbatal_store_cart_v1';
+const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_store_custom_promos_v1';
+const THEME_STORAGE_KEY = 'elbatal_store_theme_mode_v1';
+const LANG_STORAGE_KEY = 'elbatal_store_lang_v1';
 const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024;
 const STORE_PHONE_PRIMARY = '01070022015';
 const STORE_PHONE_SECONDARY = '01226223349';
@@ -90,7 +90,8 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     label: 'الكل',
     labelEn: 'All',
     icon: '🏪',
-    circleImage: '/images/ab-logo.png',
+    circleImage:
+      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'all',
     matchCategories: [],
     subCategories: [],
@@ -548,7 +549,7 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
 const ANNOUNCEMENTS: PromoSlide[] = [
   {
     id: 'promo-1',
-    badge: 'عرض خاص • البطل ستور • البطل فون',
+    badge: 'عرض خاص • البطل ستور',
     title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
     desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والإكسسوارات والصوتيات والأجهزة المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
     cta: 'تصفح المنتجات',
@@ -698,31 +699,19 @@ function matchesSelectedCategory(
   return productCategory === selectedValue;
 }
 
-function StoreLogoBadge({ lang }: { lang: UiLang }) {
-  const [imgFailed, setImgFailed] = useState(false);
-  const titleText =
-    lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE • ELBATAL PHONE';
+function StoreTitleBadge({ lang }: { lang: UiLang }) {
+  const storeName = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
 
   return (
-    <div className="inline-flex items-center gap-2.5 shrink-0">
-      <div className="w-10 h-10 rounded-xl bg-[#16a34a] text-white font-black text-sm flex items-center justify-center overflow-hidden border border-emerald-500/40 shadow-xs shrink-0">
-        {!imgFailed ? (
-          <img
-            src="/images/ab-logo.png"
-            alt={titleText}
-            onError={() => setImgFailed(true)}
-            className="w-full h-full object-contain bg-white p-0.5"
-          />
-        ) : (
-          <span>AB</span>
-        )}
-      </div>
+    <div className="inline-flex items-center gap-2 shrink-0">
       <div className="leading-tight">
-        <span className="block text-base sm:text-xl font-black text-black dark:text-white">
-          {lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE'}
+        <span className="block text-lg sm:text-2xl font-black text-black dark:text-white">
+          {storeName}
         </span>
         <span className="block text-[11px] font-bold text-[#16a34a]">
-          {lang === 'ar' ? 'البطل فون • ELBATAL PHONE' : 'ELBATAL PHONE • البطل فون'}
+          {lang === 'ar'
+            ? 'القنطرة غرب • الإسماعيلية'
+            : 'El Qantara Gharb • Ismailia'}
         </span>
       </div>
     </div>
@@ -754,7 +743,7 @@ export default function StoreHomePage() {
   const [showPromoUploader, setShowPromoUploader] = useState(false);
   const [promoTitle, setPromoTitle] = useState('');
   const [promoDesc, setPromoDesc] = useState('');
-  const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل فون');
+  const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل ستور');
   const [promoImageUrl, setPromoImageUrl] = useState('');
   const [promoTargetId] = useState('products-section');
   const [promoSaving, setPromoSaving] = useState(false);
@@ -940,6 +929,7 @@ export default function StoreHomePage() {
   }, []);
 
   const allAnnouncements = useMemo<PromoSlide[]>(() => {
+    const storeTitle = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
     const productSlides: PromoSlide[] = products
       .filter((p) => Boolean(p.image_url))
       .slice(0, 4)
@@ -947,16 +937,16 @@ export default function StoreHomePage() {
         id: `prod-slide-${p.id}`,
         badge:
           lang === 'ar'
-            ? 'منتج مميز • البطل ستور • البطل فون'
-            : 'Featured • Elbatal Store • Elbatal Phone',
+            ? `منتج مميز • ${storeTitle}`
+            : `Featured • ${storeTitle}`,
         title: `${p.name || (lang === 'ar' ? 'منتج' : 'Product')} — ${Number(
           p.price || 0
         ).toLocaleString()} ${lang === 'ar' ? 'ج.م' : 'EGP'}`,
         desc:
           p.description ||
           (lang === 'ar'
-            ? 'متوفر في البطل ستور • البطل فون بضمان وفحص شامل وإمكانية التوصيل.'
-            : 'Available at Elbatal Store • Elbatal Phone with inspection, warranty, and delivery.'),
+            ? `متوفر في ${storeTitle} بضمان وفحص شامل وإمكانية التوصيل.`
+            : `Available at ${storeTitle} with inspection, warranty, and delivery.`),
         cta: lang === 'ar' ? 'عرض المنتج' : 'View Product',
         targetId: 'products-section',
         imageUrl: p.image_url,
@@ -1067,14 +1057,14 @@ export default function StoreHomePage() {
         badge:
           promoBadge.trim() ||
           (lang === 'ar'
-            ? 'عرض جديد • البطل ستور • البطل فون'
-            : 'New Offer • Elbatal Store • Elbatal Phone'),
+            ? 'عرض جديد • البطل ستور'
+            : 'New Offer • ELBATAL STORE'),
         title: promoTitle.trim(),
         desc:
           promoDesc.trim() ||
           (lang === 'ar'
-            ? 'عرض ترويجي جديد من البطل ستور • البطل فون — تواصل معنا أو اطلب الآن.'
-            : 'New promotional offer from Elbatal Store • Elbatal Phone.'),
+            ? 'عرض ترويجي جديد من البطل ستور — تواصل معنا أو اطلب الآن.'
+            : 'New promotional offer from ELBATAL STORE.'),
         cta: lang === 'ar' ? 'اكتشف العرض' : 'Explore Offer',
         targetId: promoTargetId || 'products-section',
         imageUrl: promoImageUrl.trim() || null,
@@ -1682,8 +1672,7 @@ export default function StoreHomePage() {
   const circleCategories = MAIN_CATEGORY_GROUPS.filter((g) => g.id !== 'all');
 
   const currencyLabel = lang === 'ar' ? 'ج.م' : 'EGP';
-  const brandShortName =
-    lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE • ELBATAL PHONE';
+  const brandShortName = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
 
   return (
     <div
@@ -1702,7 +1691,7 @@ export default function StoreHomePage() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <StoreLogoBadge lang={lang} />
+          <StoreTitleBadge lang={lang} />
 
           <div
             className={`flex-1 min-w-[230px] max-w-xl flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
@@ -3586,8 +3575,8 @@ export default function StoreHomePage() {
           href={STORE_WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          title={lang === 'ar' ? 'واتساب البطل ستور • البطل فون' : 'WhatsApp'}
-          aria-label={lang === 'ar' ? 'واتساب البطل ستور • البطل فون' : 'WhatsApp'}
+          title={lang === 'ar' ? 'واتساب البطل ستور' : 'WhatsApp'}
+          aria-label={lang === 'ar' ? 'واتساب البطل ستور' : 'WhatsApp'}
           className="w-11 h-11 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs shadow-md transition flex items-center justify-center"
         >
           WA
@@ -3615,10 +3604,8 @@ export default function StoreHomePage() {
           <div className="space-y-2">
             <p className="text-base font-black text-white flex flex-wrap items-center gap-1.5">
               <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                {lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE'}
+                {brandShortName}
               </span>
-              <span>•</span>
-              <span className="text-[#4ade80]">ELBATAL PHONE</span>
             </p>
             <p className="text-slate-300 leading-relaxed">
               {lang === 'ar'
@@ -3700,18 +3687,254 @@ export default function StoreHomePage() {
           <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <span>
               © {currentYear}{' '}
-              <strong className="text-white font-black">
-                {lang === 'ar'
-                  ? 'البطل ستور • البطل فون'
-                  : 'ELBATAL STORE • ELBATAL PHONE'}
-              </strong>{' '}
+              <strong className="text-white font-black">{brandShortName}</strong>{' '}
               —{' '}
               {lang === 'ar' ? 'جميع الحقوق محفوظة' : 'All Rights Reserved'}
             </span>
-            <span>ELBATAL PHONE</span>
+            <span>{brandShortName}</span>
           </div>
         </div>
       </footer>
+    </div>
+  );
+}
+كود صفحة المنتج الداخلية app/products/[id]/page.tsx (من جوه):
+لو صفحة المنتج الداخلية عندك اسمها app/products/[id]/page.tsx ومكتوب فيها «البطل فون» أو فيها صورة لوجو مكسورة، ده كود جاهز يخلي الاسم فيها البطل ستور بدون صورة مكسورة:
+
+TypeScript
+'use client';
+
+import React, { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { useParams } from 'next/navigation';
+import { createClient } from '@/lib/supabase/client';
+
+interface ProductDetailRecord {
+  id: number | string;
+  name: string;
+  price: number;
+  compare_at_price?: number | null;
+  category?: string;
+  category_label?: string | null;
+  warranty_period?: string | null;
+  return_policy?: string | null;
+  description?: string | null;
+  image_url?: string | null;
+  in_stock?: boolean;
+  stock?: number | string | null;
+}
+
+const CART_STORAGE_KEY = 'elbatal_store_cart_v1';
+
+export default function ProductDetailsPage() {
+  const params = useParams<{ id: string }>();
+  const productId = params?.id;
+  const supabase = useMemo(() => createClient(), []);
+
+  const [product, setProduct] = useState<ProductDetailRecord | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [quantity, setQuantity] = useState(1);
+  const [addedMessage, setAddedMessage] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    const loadProduct = async () => {
+      if (!productId) {
+        setLoading(false);
+        return;
+      }
+      setLoading(true);
+      try {
+        const res = await fetch(`/api/products/${productId}`, {
+          cache: 'no-store',
+        });
+        if (res.ok) {
+          const json = await res.json().catch(() => null);
+          const item = json?.product ?? json?.data ?? json;
+          if (active && item && (item.id || item.name)) {
+            setProduct(item);
+            return;
+          }
+        }
+
+        const { data } = await supabase
+          .from('products')
+          .select('*')
+          .eq('id', productId)
+          .maybeSingle();
+
+        if (active && data) {
+          setProduct(data);
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    void loadProduct();
+    return () => {
+      active = false;
+    };
+  }, [productId, supabase]);
+
+  const handleAddToCart = () => {
+    if (!product) return;
+    try {
+      const raw = localStorage.getItem(CART_STORAGE_KEY);
+      const current = raw ? JSON.parse(raw) : [];
+      const list = Array.isArray(current) ? current : [];
+      const idx = list.findIndex(
+        (entry: { product?: { id?: number | string } }) =>
+          String(entry?.product?.id) === String(product.id)
+      );
+      if (idx > -1) {
+        list[idx].quantity = (Number(list[idx].quantity) || 1) + quantity;
+      } else {
+        list.push({ product, quantity });
+      }
+      localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(list));
+      setAddedMessage('تمت إضافة المنتج إلى سلة البطل ستور');
+    } catch {
+      setAddedMessage('تعذر حفظ المنتج في السلة');
+    }
+  };
+
+  return (
+    <div dir="rtl" className="min-h-screen bg-[#f5f7fa] text-[#111827]">
+      <header className="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div className="max-w-6xl mx-auto px-4 py-3.5 flex items-center justify-between gap-4">
+          <Link href="/" className="leading-tight">
+            <span className="block text-xl font-black text-black">
+              البطل ستور
+            </span>
+            <span className="block text-xs font-bold text-[#16a34a]">
+              القنطرة غرب • الإسماعيلية
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-2 text-xs sm:text-sm font-bold">
+            <Link
+              href="/#products-section"
+              className="px-3.5 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-900 transition"
+            >
+              جميع المنتجات
+            </Link>
+            <Link
+              href="/#cart-section"
+              className="px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black transition"
+            >
+              السلة
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        {loading ? (
+          <div className="h-80 rounded-2xl bg-white border border-slate-200 animate-pulse" />
+        ) : !product ? (
+          <div className="rounded-2xl bg-white border border-slate-200 p-10 text-center space-y-3">
+            <p className="text-base font-black">المنتج غير متوفر حالياً</p>
+            <Link
+              href="/"
+              className="inline-block px-5 py-2.5 rounded-xl bg-[#16a34a] text-white font-black text-sm"
+            >
+              العودة إلى البطل ستور
+            </Link>
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 bg-white rounded-2xl border border-slate-200 p-6 shadow-xs">
+            <div className="lg:col-span-5 rounded-xl bg-[#f8fafc] border border-slate-200 h-80 flex items-center justify-center p-4">
+              {product.image_url ? (
+                <img
+                  src={product.image_url}
+                  alt={product.name}
+                  className="max-h-full max-w-full object-contain"
+                />
+              ) : (
+                <span className="text-sm font-bold text-slate-500">
+                  البطل ستور
+                </span>
+              )}
+            </div>
+
+            <div className="lg:col-span-7 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-[#16a34a] text-xs font-black">
+                  البطل ستور
+                </span>
+                {product.category_label && (
+                  <span className="text-xs font-bold text-slate-600">
+                    {product.category_label}
+                  </span>
+                )}
+              </div>
+
+              <h1 className="text-2xl font-black text-slate-900">
+                {product.name}
+              </h1>
+
+              <p className="text-2xl font-black text-[#16a34a]">
+                {Number(product.price || 0).toLocaleString()} ج.م
+              </p>
+
+              <p className="text-sm text-slate-700 leading-relaxed">
+                {product.description || 'متوفر لدى البطل ستور بفحص وضمان.'}
+              </p>
+
+              <div className="rounded-xl bg-[#f8fafc] border border-slate-200 p-3.5 space-y-1.5 text-xs sm:text-sm">
+                <p>
+                  <strong className="text-[#16a34a]">الضمان:</strong>{' '}
+                  {product.warranty_period ||
+                    'ضمان 14 يوماً ضد عيوب الصناعة'}
+                </p>
+                <p>
+                  <strong>الاسترجاع:</strong>{' '}
+                  {product.return_policy ||
+                    'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'}
+                </p>
+                <p>
+                  <strong>المتجر:</strong> البطل ستور
+                </p>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <div className="flex items-center border border-slate-300 rounded-xl overflow-hidden">
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => Math.max(1, q - 1))}
+                    className="px-3 py-2 font-black bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  >
+                    -
+                  </button>
+                  <span className="px-4 py-2 text-sm font-black">{quantity}</span>
+                  <button
+                    type="button"
+                    onClick={() => setQuantity((q) => q + 1)}
+                    className="px-3 py-2 font-black bg-slate-100 hover:bg-slate-200 cursor-pointer"
+                  >
+                    +
+                  </button>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className="px-6 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-sm transition cursor-pointer"
+                >
+                  أضف إلى السلة
+                </button>
+              </div>
+
+              {addedMessage && (
+                <p className="text-xs sm:text-sm font-bold text-[#16a34a]">
+                  {addedMessage}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+      </main>
     </div>
   );
 }
