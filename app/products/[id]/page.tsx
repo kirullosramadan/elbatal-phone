@@ -38,6 +38,7 @@ interface StoredCartEntry {
 }
 
 const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
+const BRAND_NAME_AR = 'البطل ستور';
 
 const CATEGORY_LABELS_MAP: Record<string, string> = {
   phones: 'هواتف ذكية',
@@ -310,7 +311,7 @@ function ProductDetailsContent() {
 
   const specRows: { label: string; value: string }[] = [
     { label: 'القسم', value: categoryTitle },
-    { label: 'المتجر', value: product.brand || 'البطل فون • ELBATAL PHONE' },
+    { label: 'المتجر', value: BRAND_NAME_AR },
     { label: 'حالة التوفر', value: isAvailable ? 'متوفر' : 'غير متوفر حالياً' },
     ...(product.model_name
       ? [{ label: 'الموديل', value: product.model_name }]
@@ -331,21 +332,10 @@ function ProductDetailsContent() {
     <div dir="rtl" className="min-h-screen bg-[#f5f7fa] text-[#111827] antialiased">
       <header className="sticky top-0 z-30 bg-white border-b border-slate-200 shadow-xs">
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <Link href="/" className="flex items-center gap-3">
-            <img
-              src="/images/ab-logo.png"
-              alt="البطل فون - ELBATAL PHONE"
-              className="w-11 h-11 rounded-xl object-cover shadow-xs shrink-0 border border-slate-200"
-            />
-            <div>
-              <span className="text-base sm:text-xl font-black text-slate-900 block leading-tight">
-                البطل فون •{' '}
-                <span className="text-[#16a34a]">ELBATAL PHONE</span>
-              </span>
-              <span className="text-xs text-slate-600 font-medium">
-                القنطرة غرب • الإسماعيلية
-              </span>
-            </div>
+          <Link href="/" className="inline-flex items-center">
+            <span className="text-lg sm:text-2xl font-black text-slate-900 leading-tight">
+              {BRAND_NAME_AR}
+            </span>
           </Link>
 
           <nav className="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-bold">
@@ -471,8 +461,7 @@ function ProductDetailsContent() {
             <div className="space-y-1 border-b border-slate-200 pb-4">
               <p className="text-xs text-slate-500 font-bold">الموزع المعتمد</p>
               <p className="text-sm font-black text-slate-900">
-                البطل فون •{' '}
-                <span className="text-[#16a34a]">ELBATAL PHONE</span>
+                {BRAND_NAME_AR}
               </p>
               <p className="text-xs text-[#15803d] font-bold">
                 فحص وضمان قبل التسليم
