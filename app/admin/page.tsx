@@ -354,6 +354,7 @@ export default function AdminPage() {
   const [promoDesc, setPromoDesc] = useState('');
   const [promoImageUrl, setPromoImageUrl] = useState('');
   const [promoFile, setPromoFile] = useState<File | null>(null);
+  const [promoFileKey, setPromoFileKey] = useState(0);
   const [promoSaving, setPromoSaving] = useState(false);
 
   const [message, setMessage] = useState('');
@@ -564,16 +565,13 @@ export default function AdminPage() {
     if (!file.type.startsWith('image/')) {
       setIsError(true);
       setMessage('يرجى اختيار صورة إعلان صالحة.');
+      setPromoFile(null);
+      setPromoFileKey((k) => k + 1);
       return;
     }
+    setIsError(false);
+    setMessage('');
     setPromoFile(file);
-    const reader = new FileReader();
-    reader.onload = () => {
-      if (typeof reader.result === 'string') {
-        setPromoImageUrl(reader.result);
-      }
-    };
-    reader.readAsDataURL(file);
   };
 
   const handleLogin = async (e: React.FormEvent) => {
@@ -648,11 +646,18 @@ export default function AdminPage() {
     setPromoSaving(true);
     try {
       let resolvedImage: string | null = promoImageUrl.trim() || null;
+
       if (promoFile) {
         try {
           resolvedImage = await uploadImageToBucket(promoFile);
         } catch {
-          // الإبقاء على data URL إذا تعذر الرفع للحاوية
+          resolvedImage = await new Promise<string | null>((resolve) => {
+            const reader = new FileReader();
+            reader.onload = () =>
+              resolve(typeof reader.result === 'string' ? reader.result : null);
+            reader.onerror = () => resolve(null);
+            reader.readAsDataURL(promoFile);
+          });
         }
       }
 
@@ -675,7 +680,11 @@ export default function AdminPage() {
       try {
         localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
       } catch {
-        // تجاهل
+        setIsError(true);
+        setMessage(
+          'تمت الإضافة مؤقتاً ولكن مساحة التخزين المحلية ممتلئة؛ يُنصح باستخدام رابط صورة مباشر.'
+        );
+        return;
       }
 
       try {
@@ -688,13 +697,14 @@ export default function AdminPage() {
           },
         ]);
       } catch {
-        // تجاهل
+        // تجاهل إذا لم يكن الجدول منشأً بعد
       }
 
       setPromoTitle('');
       setPromoDesc('');
       setPromoImageUrl('');
       setPromoFile(null);
+      setPromoFileKey((k) => k + 1);
       setIsError(false);
       setMessage('تمت إضافة صورة العرض إلى الشريط المتحرك في الصفحة الرئيسية.');
     } finally {
@@ -1498,9 +1508,14 @@ export default function AdminPage() {
               placeholder="رابط صورة الإعلان (URL)"
               className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
             />
-            <label className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-dashed border-amber-500 text-amber-500 text-xs font-black flex items-center justify-center cursor-pointer hover:bg-amber-500/25 transition">
-              <span>📁 رفع صورة إعلان من الجهاز</span>
+            <label className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-dashed border-amber-500 text-amber-500 text-xs font-black flex items-center justify-center cursor-pointer hover:bg-amber-500/25 transition truncate">
+              <span>
+                {promoFile
+                  ? `✓ ${promoFile.name}`
+                  : '📁 رفع صورة إعلان من الجهاز'}
+              </span>
               <input
+                key={promoFileKey}
                 type="file"
                 accept="image/*"
                 onChange={handlePromoFileChange}
@@ -1760,16 +1775,6 @@ export default function AdminPage() {
             >
               {submitting ? 'جاري الرفع والحفظ...' : 'حفظ المنتج'}
             </button>
-
-            {message && (
-              <p
-                className={`text-xs sm:text-sm font-bold pt-1 ${
-                  isError ? 'text-rose-500' : 'text-emerald-500'
-                }`}
-              >
-                {message}
-              </p>
-            )}
           </form>
         )}
 

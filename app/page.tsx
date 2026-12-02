@@ -2,7 +2,6 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 
 interface ProductRecord {
@@ -73,8 +72,8 @@ interface MainCategoryGroup {
 
 const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
-const ADMIN_FLAG_STORAGE_KEY = 'elbatal_phone_is_admin_v1';
 const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
+const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024; // 1.5 MB لحماية localStorage
 
 const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
@@ -517,10 +516,10 @@ const FEATURED_BRANDS = [
 
 function getStageIndex(status?: string | null): number {
   const normalized = (status || '').trim();
-  if (
-    normalized.includes('استلام') &&
-    (normalized.includes('تم') || normalized.includes('مكتمل'))
-  ) {
+  const exactIndex = TRACKING_STAGES.indexOf(normalized);
+  if (exactIndex !== -1) return exactIndex;
+
+  if (normalized.includes('تم الاستلام') || normalized.includes('مكتمل')) {
     return 3;
   }
   if (normalized.includes('توصيل') || normalized.includes('شحن')) {
@@ -566,33 +565,9 @@ function matchesSelectedCategory(
   return productCategory === selectedValue;
 }
 
-interface AdminOrderSummary {
-  id: number | string;
-  tracking_code: string;
-  status?: string;
-  total_amount?: number;
-  customer_phone?: string | null;
-  customer_address?: string | null;
-  created_at?: string;
-}
-
-interface AdminRepairSummary {
-  id: number | string;
-  tracking_code: string;
-  device_model?: string;
-  issue_description?: string;
-  status?: string;
-  customer_phone?: string | null;
-  customer_address?: string | null;
-  created_at?: string;
-}
-
 export default function StoreHomePage() {
-  const router = useRouter();
   const supabase = useMemo(() => createClient(), []);
   const [isAdminUser, setIsAdminUser] = useState(false);
-  const [adminOrders, setAdminOrders] = useState<AdminOrderSummary[]>([]);
-  const [adminRepairs, setAdminRepairs] = useState<AdminRepairSummary[]>([]);
   const [currentYear, setCurrentYear] = useState('2026');
   const [isDarkMode, setIsDarkMode] = useState(false);
 
@@ -615,14 +590,15 @@ export default function StoreHomePage() {
   const [promoDesc, setPromoDesc] = useState('');
   const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل فون');
   const [promoImageUrl, setPromoImageUrl] = useState('');
-  const [promoTargetId, setPromoTargetId] = useState('products-section');
+  const [promoTargetId] = useState('products-section');
   const [promoSaving, setPromoSaving] = useState(false);
   const [promoFeedback, setPromoFeedback] = useState('');
+  const [promoFeedbackIsError, setPromoFeedbackIsError] = useState(false);
 
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
 
-  // بيانات إتمام الشراء (رقم الهاتف والعنوان *)
+  // بيانات إتمام الشراء
   const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
   const [orderAddress, setOrderAddress] = useState('');
@@ -634,7 +610,7 @@ export default function StoreHomePage() {
   } | null>(null);
   const [orderError, setOrderError] = useState('');
 
-  // بيانات طلب الصيانة (رقم الهاتف والعنوان *)
+  // بيانات طلب الصيانة
   const [deviceModel, setDeviceModel] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [repairPhone, setRepairPhone] = useState('');
@@ -646,11 +622,13 @@ export default function StoreHomePage() {
   } | null>(null);
   const [repairError, setRepairError] = useState('');
 
+  // تتبع الطلبات
   const [trackCode, setTrackCode] = useState('');
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackedItem, setTrackedItem] = useState<TrackedResult | null>(null);
   const [trackError, setTrackError] = useState('');
 
+  // التقييمات
   const [activeReviewProductId, setActiveReviewProductId] = useState<
     number | string | null
   >(null);
@@ -669,7 +647,7 @@ export default function StoreHomePage() {
         setIsDarkMode(true);
       }
     } catch {
-      // تجاهل
+      // تجاهل أخطاء التخزين المحلي
     }
   }, []);
 
@@ -679,55 +657,51 @@ export default function StoreHomePage() {
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
       } catch {
-        // تجاهل
+        // تجاهل أخطاء التخزين المحلي
       }
       return next;
     });
   };
 
-  // التحقق من صلاحية الأدمن عبر Supabase Auth أو علامة الجلسة/الرابط
+  // التحقق من صلاحية الأدمن عبر جلسة Supabase أو جدول profiles فقط
   useEffect(() => {
     let active = true;
 
+    const resolveAdminRole = async (userId?: string, metadataRole?: unknown) => {
+      if (!active) return;
+      if (metadataRole === 'admin') {
+        setIsAdminUser(true);
+        return;
+      }
+      if (!userId) {
+        setIsAdminUser(false);
+        return;
+      }
+      try {
+        const { data: profile } = await supabase
+          .from('profiles')
+          .select('role')
+          .eq('id', userId)
+          .maybeSingle();
+
+        if (active) {
+          setIsAdminUser(profile?.role === 'admin');
+        }
+      } catch {
+        if (active) setIsAdminUser(false);
+      }
+    };
+
     const checkAdminRole = async () => {
       try {
-        const params = new URLSearchParams(window.location.search);
-        if (params.get('admin') === '1') {
-          localStorage.setItem(ADMIN_FLAG_STORAGE_KEY, 'true');
-          if (active) setIsAdminUser(true);
-        } else if (localStorage.getItem(ADMIN_FLAG_STORAGE_KEY) === 'true') {
-          if (active) setIsAdminUser(true);
-        }
-
         const {
           data: { user },
         } = await supabase.auth.getUser();
-
-        if (!active) return;
-
-        if (user) {
-          const role =
-            user.user_metadata?.role ||
-            user.app_metadata?.role ||
-            (user.email?.toLowerCase().includes('admin') ? 'admin' : null);
-
-          if (role === 'admin') {
-            setIsAdminUser(true);
-            return;
-          }
-
-          const { data: profile } = await supabase
-            .from('profiles')
-            .select('role')
-            .eq('id', user.id)
-            .maybeSingle();
-
-          if (active && profile?.role === 'admin') {
-            setIsAdminUser(true);
-          }
-        }
+        const role =
+          user?.user_metadata?.role || user?.app_metadata?.role || null;
+        await resolveAdminRole(user?.id, role);
       } catch {
-        // تجاهل أخطاء التحقق عند عدم وجود جلسة
+        if (active) setIsAdminUser(false);
       }
     };
 
@@ -736,14 +710,11 @@ export default function StoreHomePage() {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!active) return;
       const role =
         session?.user?.user_metadata?.role ||
         session?.user?.app_metadata?.role ||
-        (session?.user?.email?.toLowerCase().includes('admin') ? 'admin' : null);
-      if (role === 'admin') {
-        setIsAdminUser(true);
-      }
+        null;
+      void resolveAdminRole(session?.user?.id, role);
     });
 
     return () => {
@@ -751,29 +722,6 @@ export default function StoreHomePage() {
       subscription.unsubscribe();
     };
   }, [supabase]);
-
-  // اختصار سريع للانتقال إلى لوحة الإدارة (Ctrl + Shift + A)
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (
-        (e.ctrlKey || e.metaKey) &&
-        e.shiftKey &&
-        e.key.toLowerCase() === 'a'
-      ) {
-        e.preventDefault();
-        try {
-          localStorage.setItem(ADMIN_FLAG_STORAGE_KEY, 'true');
-        } catch {
-          // تجاهل
-        }
-        setIsAdminUser(true);
-        router.push('/admin');
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [router]);
 
   useEffect(() => {
     try {
@@ -838,40 +786,46 @@ export default function StoreHomePage() {
     return [...customPromos, ...ANNOUNCEMENTS, ...productSlides];
   }, [customPromos, products]);
 
-  const loadStoreData = async () => {
-    setLoadingProducts(true);
-    try {
-      const [prodRes, revResult] = await Promise.all([
-        fetch('/api/products', { cache: 'no-store' }),
-        supabase
-          .from('reviews')
-          .select('*')
-          .order('created_at', { ascending: false }),
-      ]);
-
-      if (prodRes.ok) {
-        const prodJson = await prodRes.json().catch(() => ({}));
-        const list = Array.isArray(prodJson)
-          ? prodJson
-          : Array.isArray(prodJson?.products)
-          ? prodJson.products
-          : Array.isArray(prodJson?.data)
-          ? prodJson.data
-          : [];
-        setProducts(list);
-      }
-
-      if (!revResult.error && Array.isArray(revResult.data)) {
-        setReviews(revResult.data);
-      }
-    } finally {
-      setLoadingProducts(false);
-    }
-  };
-
   useEffect(() => {
-    loadStoreData();
-  }, []);
+    let mounted = true;
+    const loadStoreData = async () => {
+      setLoadingProducts(true);
+      try {
+        const [prodRes, revResult] = await Promise.all([
+          fetch('/api/products', { cache: 'no-store' }),
+          supabase
+            .from('reviews')
+            .select('*')
+            .order('created_at', { ascending: false }),
+        ]);
+
+        if (!mounted) return;
+
+        if (prodRes.ok) {
+          const prodJson = await prodRes.json().catch(() => ({}));
+          const list = Array.isArray(prodJson)
+            ? prodJson
+            : Array.isArray(prodJson?.products)
+            ? prodJson.products
+            : Array.isArray(prodJson?.data)
+            ? prodJson.data
+            : [];
+          setProducts(list);
+        }
+
+        if (!revResult.error && Array.isArray(revResult.data)) {
+          setReviews(revResult.data);
+        }
+      } finally {
+        if (mounted) setLoadingProducts(false);
+      }
+    };
+
+    void loadStoreData();
+    return () => {
+      mounted = false;
+    };
+  }, [supabase]);
 
   useEffect(() => {
     const len = allAnnouncements.length || 1;
@@ -883,7 +837,19 @@ export default function StoreHomePage() {
 
   const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    setPromoFeedback('');
+    setPromoFeedbackIsError(false);
     if (!file) return;
+
+    if (file.size > MAX_PROMO_IMAGE_BYTES) {
+      setPromoFeedbackIsError(true);
+      setPromoFeedback(
+        'حجم الصورة كبير جداً (الحد الأقصى 1.5 ميجابايت). استخدم صورة أصغر أو رابطاً مباشراً.'
+      );
+      e.target.value = '';
+      return;
+    }
+
     const reader = new FileReader();
     reader.onload = () => {
       if (typeof reader.result === 'string') {
@@ -896,7 +862,10 @@ export default function StoreHomePage() {
   const handleAddPromoSlide = async (e: React.FormEvent) => {
     e.preventDefault();
     setPromoFeedback('');
+    setPromoFeedbackIsError(false);
+
     if (!promoTitle.trim()) {
+      setPromoFeedbackIsError(true);
       setPromoFeedback('يرجى كتابة عنوان العرض أو الإعلان.');
       return;
     }
@@ -919,13 +888,17 @@ export default function StoreHomePage() {
 
       const updated = [newSlide, ...customPromos];
       setCustomPromos(updated);
+
       try {
         localStorage.setItem(
           CUSTOM_PROMOS_STORAGE_KEY,
           JSON.stringify(updated)
         );
       } catch {
-        // تجاهل امتلاء التخزين المحلي
+        setPromoFeedbackIsError(true);
+        setPromoFeedback(
+          'تمت إضافة العرض مؤقتاً لكن تعذر حفظه في التخزين المحلي لصغر المساحة.'
+        );
       }
 
       try {
@@ -958,7 +931,7 @@ export default function StoreHomePage() {
     try {
       localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
     } catch {
-      // تجاهل
+      // تجاهل أخطاء التخزين المحلي
     }
   };
 
@@ -1106,19 +1079,6 @@ export default function StoreHomePage() {
 
       const code = data.tracking_code || data.order?.tracking_code || 'ORD-NEW';
 
-      if (data.order?.id || data.id) {
-        const orderId = data.order?.id || data.id;
-        await supabase
-          .from('orders')
-          .update({
-            customer_phone: trimmedPhone,
-            customer_address: trimmedAddress,
-            ...(trimmedName ? { customer_name: trimmedName } : {}),
-            ...(trimmedNotes ? { notes: trimmedNotes } : {}),
-          })
-          .eq('id', orderId);
-      }
-
       setOrderResult({
         tracking_code: code,
         total_amount: cartTotal,
@@ -1157,11 +1117,11 @@ export default function StoreHomePage() {
       const trimmedModel = deviceModel.trim();
       const trimmedPhone = repairPhone.trim();
       const trimmedAddress = repairAddress.trim();
-      const composedIssue = `${issueDescription.trim()} — العنوان: ${trimmedAddress}`;
+      const composedIssue = issueDescription.trim();
 
       let code = '';
       let status = 'قيد المراجعة';
-      let apiSucceeded = false;
+      let savedViaApi = false;
 
       try {
         const res = await fetch('/api/repairs', {
@@ -1177,7 +1137,7 @@ export default function StoreHomePage() {
 
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
-          apiSucceeded = true;
+          savedViaApi = true;
           code =
             data.tracking_code ||
             data.repair?.tracking_code ||
@@ -1185,42 +1145,42 @@ export default function StoreHomePage() {
           status = data.status || data.repair?.status || 'قيد المراجعة';
         }
       } catch {
-        apiSucceeded = false;
+        savedViaApi = false;
       }
 
-      if (!code) {
-        code = generateRepairTrackingCode();
-      }
-
-      const { error: directRepairError } = await supabase
-        .from('repairs')
-        .insert([
-          {
-            tracking_code: code,
-            device_model: trimmedModel,
-            issue_description: composedIssue,
-            customer_phone: trimmedPhone,
-            status,
-          },
-        ]);
-
-      if (directRepairError && !apiSucceeded) {
-        const { error: fallbackError } = await supabase
+      if (!savedViaApi) {
+        code = code || generateRepairTrackingCode();
+        const { error: directRepairError } = await supabase
           .from('repairs')
           .insert([
             {
               tracking_code: code,
               device_model: trimmedModel,
-              issue_description: `${composedIssue} | هاتف: ${trimmedPhone}`,
+              issue_description: composedIssue,
+              customer_phone: trimmedPhone,
+              customer_address: trimmedAddress,
               status,
             },
           ]);
 
-        if (fallbackError) {
-          setRepairError(
-            fallbackError.message || 'تعذر تسجيل طلب الصيانة في قاعدة البيانات.'
-          );
-          return;
+        if (directRepairError) {
+          const { error: fallbackError } = await supabase
+            .from('repairs')
+            .insert([
+              {
+                tracking_code: code,
+                device_model: trimmedModel,
+                issue_description: `${composedIssue} — العنوان: ${trimmedAddress} | هاتف: ${trimmedPhone}`,
+                status,
+              },
+            ]);
+
+          if (fallbackError) {
+            setRepairError(
+              fallbackError.message || 'تعذر تسجيل طلب الصيانة في قاعدة البيانات.'
+            );
+            return;
+          }
         }
       }
 
@@ -1234,7 +1194,7 @@ export default function StoreHomePage() {
         tracking_code: code,
         status,
         title: `طلب صيانة: ${trimmedModel}`,
-        subtitle: composedIssue,
+        subtitle: `${composedIssue} • العنوان: ${trimmedAddress}`,
       });
       setDeviceModel('');
       setIssueDescription('');
@@ -1260,14 +1220,14 @@ export default function StoreHomePage() {
 
     setTrackingLoading(true);
     try {
-      const repairApiRes = await fetch(
-        `/api/repairs?code=${encodeURIComponent(code)}`,
-        { cache: 'no-store' }
-      );
-      const orderApiRes = await fetch(
-        `/api/orders?code=${encodeURIComponent(code)}`,
-        { cache: 'no-store' }
-      );
+      const [repairApiRes, orderApiRes] = await Promise.all([
+        fetch(`/api/repairs?code=${encodeURIComponent(code)}`, {
+          cache: 'no-store',
+        }),
+        fetch(`/api/orders?code=${encodeURIComponent(code)}`, {
+          cache: 'no-store',
+        }),
+      ]);
 
       if (orderApiRes.ok) {
         const orderJson = await orderApiRes.json().catch(() => ({}));
@@ -1437,7 +1397,6 @@ export default function StoreHomePage() {
           : 'bg-[#f5f7fa] text-[#111827]'
       }`}
     >
-      {/* شريط علوي مكبر وواضح مع دعم الوضع الليلي والنهاري */}
       <header
         className={`sticky top-0 z-30 border-b shadow-xs transition-colors ${
           isDarkMode
@@ -1522,7 +1481,6 @@ export default function StoreHomePage() {
             </div>
           </div>
 
-          {/* شريط البحث المكبر */}
           <div
             className={`flex-1 max-w-2xl min-w-[240px] flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
               isDarkMode
@@ -1568,7 +1526,6 @@ export default function StoreHomePage() {
           </nav>
         </div>
 
-        {/* شريط التنقل المجمّع للأقسام الرئيسية مع أيقونات أعلى اسم القسم */}
         <div className="bg-[#2b2f36] text-white border-t border-slate-700/60">
           <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2.5 overflow-x-auto text-xs sm:text-sm">
             {MAIN_CATEGORY_GROUPS.map((group) => {
@@ -1596,7 +1553,6 @@ export default function StoreHomePage() {
             })}
           </div>
 
-          {/* شريط الأقسام الفرعية المجمّعة للقسم الرئيسي المختار */}
           {activeMainGroup.subCategories.length > 0 && (
             <div className="bg-[#1f2329] border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs">
@@ -1627,7 +1583,6 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        {/* شريط أيقونات الأقسام المرئي أعلى عرض المنتجات */}
         <section
           className={`rounded-2xl border p-4 shadow-xs transition-colors ${
             isDarkMode
@@ -1669,7 +1624,6 @@ export default function StoreHomePage() {
           </div>
         </section>
 
-        {/* مزيج متحرك لإعلانات المنتجات والعروض والصور + إضافة صور للعروض للأدمن */}
         <section
           className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
             isDarkMode
@@ -1809,7 +1763,11 @@ export default function StoreHomePage() {
               )}
 
               {promoFeedback && (
-                <p className="text-xs sm:text-sm font-bold text-[#16a34a]">
+                <p
+                  className={`text-xs sm:text-sm font-bold ${
+                    promoFeedbackIsError ? 'text-rose-500' : 'text-[#16a34a]'
+                  }`}
+                >
                   {promoFeedback}
                 </p>
               )}
@@ -1841,7 +1799,6 @@ export default function StoreHomePage() {
             </form>
           )}
 
-          {/* الشريحة الرئيسية المتحركة */}
           <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
             <div className="space-y-2.5 max-w-2xl">
               <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
@@ -1943,7 +1900,6 @@ export default function StoreHomePage() {
             </div>
           </div>
 
-          {/* شريط بطاقات العروض والصور المتحرك أسفل البانر */}
           <div
             className={`flex gap-3 overflow-x-auto pb-2 pt-3 border-t ${
               isDarkMode ? 'border-slate-800' : 'border-slate-100'
@@ -1987,7 +1943,6 @@ export default function StoreHomePage() {
           </div>
         </section>
 
-        {/* قسم المنتجات والأقسام مع التبويبات السريعة والبانر الجانبي */}
         <section
           id="products-section"
           className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs transition-colors ${
@@ -2194,6 +2149,9 @@ export default function StoreHomePage() {
                               onClick={() => {
                                 setReviewFeedback('');
                                 setReviewIsError(false);
+                                setReviewerName('');
+                                setRating(5);
+                                setComment('');
                                 setActiveReviewProductId(
                                   isReviewOpen ? null : product.id
                                 );
@@ -2410,7 +2368,6 @@ export default function StoreHomePage() {
                 })}
               </div>
 
-              {/* بانر جانبي ترويجي */}
               <aside className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 space-y-4 shadow-xs">
                 <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
                   حماية وضمان البطل فون
@@ -2441,7 +2398,6 @@ export default function StoreHomePage() {
           )}
         </section>
 
-        {/* سلة المشتريات وإتمام الطلب — تظهر فقط بعد اختيار منتج وإضافته للسلة */}
         {hasCartItems && (
           <section
             id="cart-section"
@@ -2596,7 +2552,6 @@ export default function StoreHomePage() {
           </section>
         )}
 
-        {/* الصيانة وتتبع الطلبات */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <section
             id="repair-section"
@@ -2721,7 +2676,6 @@ export default function StoreHomePage() {
               )}
             </form>
 
-            {/* خطوات تتبع العطل تظهر بعد الإرسال أو الاستعلام عن الحالة */}
             {showRepairSteps && (
               <div className="space-y-2.5 pt-2 border-t border-slate-200/40">
                 <p className="text-xs sm:text-sm font-black">
@@ -2874,7 +2828,6 @@ export default function StoreHomePage() {
           </section>
         </div>
 
-        {/* بانر مزايا التوصيل والدعم */}
         <section className="rounded-2xl bg-gradient-to-l from-[#0284c7] to-[#0369a1] text-white p-6 space-y-4 shadow-xs">
           <div>
             <h2 className="text-lg sm:text-xl font-black">
@@ -2906,7 +2859,6 @@ export default function StoreHomePage() {
           </div>
         </section>
 
-        {/* شريط الماركات */}
         <section
           className={`rounded-2xl border p-5 space-y-4 shadow-xs transition-colors ${
             isDarkMode
@@ -2934,7 +2886,6 @@ export default function StoreHomePage() {
         </section>
       </main>
 
-      {/* فوتر داكن سفلي */}
       <footer className="mt-10 bg-[#2b2f36] text-slate-200 rounded-t-3xl">
         <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs sm:text-[13px]">
           <div className="space-y-2">
