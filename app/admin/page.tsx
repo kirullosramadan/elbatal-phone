@@ -1,12 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
 
+type UiLang = 'ar' | 'en';
+
 const BUCKET_NAME = 'product-images';
 const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
+const ALT_THEME_STORAGE_KEY = 'elbatal_store_theme_mode_v1';
+const LANG_STORAGE_KEY = 'elbatal_store_lang_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
+const ADS_SYNC_STORAGE_KEY = 'elbatal_store_ads_v1';
+const BRAND_NAME_AR = 'البطل ستور';
+const BRAND_NAME_EN = 'ELBATAL STORE';
 
 const ORDER_STAGES = [
   'قيد المراجعة',
@@ -33,6 +40,11 @@ const PRODUCT_CATEGORIES: CategoryOption[] = [
     label: 'هواتف ذكية — مستعملة',
     group: 'الهواتف الذكية',
   },
+  {
+    value: 'phones',
+    label: 'هواتف ذكية — عامة',
+    group: 'الهواتف الذكية',
+  },
 
   // الإكسسوارات
   {
@@ -43,6 +55,11 @@ const PRODUCT_CATEGORIES: CategoryOption[] = [
   {
     value: 'accessories_screens',
     label: 'إكسسوارات — إسكرينات',
+    group: 'الإكسسوارات',
+  },
+  {
+    value: 'accessories',
+    label: 'إكسسوارات — عامة',
     group: 'الإكسسوارات',
   },
 
@@ -195,7 +212,7 @@ const PRODUCT_CATEGORIES: CategoryOption[] = [
 
 const WARRANTY_PRESETS = [
   'ضمان 14 يوماً ضد عيوب الصناعة',
-  'ضمان شهر كامل من البطل فون',
+  'ضمان شهر كامل من البطل ستور',
   'ضمان 6 أشهر على الجهاز',
   'ضمان وكيل / سنة كاملة',
   'فحص وتجربة فورية بالمحل',
@@ -222,6 +239,7 @@ interface OrderItemDetail {
   id?: number | string;
   product_id?: number | string;
   name?: string;
+  product_name?: string;
   price?: number | string;
   quantity?: number | string;
 }
@@ -230,9 +248,13 @@ interface RepairRequest {
   id: number | string;
   tracking_code: string;
   device_model: string;
-  issue_description: string;
+  issue_description?: string | null;
+  problem_description?: string | null;
   customer_phone?: string | null;
+  phone?: string | null;
   customer_name?: string | null;
+  client_name?: string | null;
+  name?: string | null;
   status?: string;
   created_at?: string;
 }
@@ -240,9 +262,13 @@ interface RepairRequest {
 interface OrderRecord {
   id: number | string;
   tracking_code: string;
-  total_amount: number | string;
+  total_amount?: number | string | null;
+  total?: number | string | null;
   customer_phone?: string | null;
+  phone?: string | null;
   customer_name?: string | null;
+  client_name?: string | null;
+  name?: string | null;
   customer_address?: string | null;
   notes?: string | null;
   status?: string;
@@ -260,6 +286,8 @@ interface ProductRecord {
   return_policy?: string;
   description?: string;
   image_url?: string | null;
+  images?: string[] | null;
+  specs?: Record<string, string> | string[] | null;
   stock?: number | string | null;
   created_at?: string;
 }
@@ -284,8 +312,10 @@ interface AdminPromoSlide {
   cta: string;
   targetId: string;
   imageUrl?: string | null;
+  image_url?: string | null;
   tag?: string;
   isCustom?: boolean;
+  active?: boolean;
 }
 
 function parseOrderItems(items: OrderRecord['items']): OrderItemDetail[] {
@@ -299,6 +329,42 @@ function parseOrderItems(items: OrderRecord['items']): OrderItemDetail[] {
     }
   }
   return [];
+}
+
+function getOrderTotalAmount(order: OrderRecord): number {
+  const raw = order.total_amount ?? order.total ?? 0;
+  return Number(raw) || 0;
+}
+
+function getCustomerName(
+  record: {
+    customer_name?: string | null;
+    client_name?: string | null;
+    name?: string | null;
+  },
+  fallback = 'غير محدد'
+): string {
+  const val =
+    record.customer_name?.trim() ||
+    record.client_name?.trim() ||
+    record.name?.trim();
+  return val && val.length > 0 ? val : fallback;
+}
+
+function getCustomerPhone(record: {
+  customer_phone?: string | null;
+  phone?: string | null;
+}): string {
+  const val = record.customer_phone?.trim() || record.phone?.trim();
+  return val && val.length > 0 ? val : 'غير مسجل';
+}
+
+function getRepairIssue(record: RepairRequest): string {
+  return (
+    record.issue_description?.trim() ||
+    record.problem_description?.trim() ||
+    'غير محدد'
+  );
 }
 
 function formatDateArabic(dateStr?: string) {
@@ -322,14 +388,20 @@ function sanitizePhoneDigits(phone?: string | null) {
 }
 
 export default function AdminPage() {
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
+  const pdfSectionRef = useRef<HTMLDivElement | null>(null);
 
   const [isDarkMode, setIsDarkMode] = useState(true);
+  const [lang, setLang] = useState<UiLang>('ar');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [loadingSession, setLoadingSession] = useState(true);
 
+  // إضافة / تعديل منتج + دعم حتى 4 صور
+  const [editingProductId, setEditingProductId] = useState<
+    number | string | null
+  >(null);
   const [name, setName] = useState('');
   const [price, setPrice] = useState('');
   const [stockInput, setStockInput] = useState('10');
@@ -341,8 +413,19 @@ export default function AdminPage() {
     RETURN_POLICY_PRESETS[0]
   );
   const [description, setDescription] = useState('');
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [imageUrls, setImageUrls] = useState<string[]>(['', '', '', '']);
+  const [imageFiles, setImageFiles] = useState<(File | null)[]>([
+    null,
+    null,
+    null,
+    null,
+  ]);
+  const [previewUrls, setPreviewUrls] = useState<(string | null)[]>([
+    null,
+    null,
+    null,
+    null,
+  ]);
   const [fileInputKey, setFileInputKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [showAddProductForm, setShowAddProductForm] = useState(true);
@@ -350,12 +433,16 @@ export default function AdminPage() {
   // إدارة صور وعروض الإعلانات المتحركة من الأدمن
   const [adminPromos, setAdminPromos] = useState<AdminPromoSlide[]>([]);
   const [promoTitle, setPromoTitle] = useState('');
-  const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل فون');
+  const [promoBadge, setPromoBadge] = useState(`عرض حصري • ${BRAND_NAME_AR}`);
   const [promoDesc, setPromoDesc] = useState('');
   const [promoImageUrl, setPromoImageUrl] = useState('');
   const [promoFile, setPromoFile] = useState<File | null>(null);
   const [promoFileKey, setPromoFileKey] = useState(0);
   const [promoSaving, setPromoSaving] = useState(false);
+
+  // فترة تقرير PDF
+  const [reportFromDate, setReportFromDate] = useState('');
+  const [reportToDate, setReportToDate] = useState('');
 
   const [message, setMessage] = useState('');
   const [isError, setIsError] = useState(false);
@@ -393,22 +480,39 @@ export default function AdminPage() {
 
   useEffect(() => {
     try {
-      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      const savedTheme =
+        localStorage.getItem(ALT_THEME_STORAGE_KEY) ||
+        localStorage.getItem(THEME_STORAGE_KEY);
       if (savedTheme === 'light') {
         setIsDarkMode(false);
       } else if (savedTheme === 'dark') {
         setIsDarkMode(true);
       }
 
-      const savedPromos = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
-      if (savedPromos) {
-        const parsed = JSON.parse(savedPromos);
-        if (Array.isArray(parsed)) {
-          setAdminPromos(parsed);
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === 'en' || savedLang === 'ar') {
+        setLang(savedLang);
+      }
+
+      const syncedAdsRaw = localStorage.getItem(ADS_SYNC_STORAGE_KEY);
+      const customPromosRaw = localStorage.getItem(CUSTOM_PROMOS_STORAGE_KEY);
+
+      let initialPromos: AdminPromoSlide[] = [];
+      if (syncedAdsRaw) {
+        const parsedSynced = JSON.parse(syncedAdsRaw);
+        if (Array.isArray(parsedSynced)) {
+          initialPromos = parsedSynced;
         }
       }
+      if (initialPromos.length === 0 && customPromosRaw) {
+        const parsedCustom = JSON.parse(customPromosRaw);
+        if (Array.isArray(parsedCustom)) {
+          initialPromos = parsedCustom;
+        }
+      }
+      setAdminPromos(initialPromos);
     } catch {
-      // تجاهل
+      // تجاهل أخطاء التخزين المحلي
     }
   }, []);
 
@@ -416,12 +520,36 @@ export default function AdminPage() {
     setIsDarkMode((prev) => {
       const next = !prev;
       try {
-        localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+        const modeVal = next ? 'dark' : 'light';
+        localStorage.setItem(THEME_STORAGE_KEY, modeVal);
+        localStorage.setItem(ALT_THEME_STORAGE_KEY, modeVal);
       } catch {
         // تجاهل
       }
       return next;
     });
+  };
+
+  const toggleLanguage = () => {
+    setLang((prev) => {
+      const next: UiLang = prev === 'ar' ? 'en' : 'ar';
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, next);
+      } catch {
+        // تجاهل
+      }
+      return next;
+    });
+  };
+
+  const persistPromosEverywhere = (list: AdminPromoSlide[]) => {
+    setAdminPromos(list);
+    try {
+      localStorage.setItem(ADS_SYNC_STORAGE_KEY, JSON.stringify(list));
+      localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(list));
+    } catch {
+      // تجاهل
+    }
   };
 
   const syncProductDrafts = (list: ProductRecord[]) => {
@@ -439,7 +567,7 @@ export default function AdminPage() {
     setDraftCategories(nextCats);
   };
 
-  const loadAdminData = async () => {
+  const loadAdminData = useCallback(async () => {
     let activeRepairsTable: 'repairs' | 'repair_requests' = 'repairs';
 
     let repairsRes = await supabase
@@ -461,7 +589,11 @@ export default function AdminPage() {
         .select('*')
         .order('created_at', { ascending: false });
 
-      if (!altRes.error && Array.isArray(altRes.data) && altRes.data.length > 0) {
+      if (
+        !altRes.error &&
+        Array.isArray(altRes.data) &&
+        altRes.data.length > 0
+      ) {
         repairsRes = altRes;
         activeRepairsTable = 'repair_requests';
       } else if (repairsRes.error && !altRes.error) {
@@ -477,6 +609,7 @@ export default function AdminPage() {
       { data: ordersData, error: ordersError },
       { data: productsData, error: productsError },
       { data: reviewsData, error: reviewsError },
+      apiAdsRes,
     ] = await Promise.all([
       Promise.resolve(repairsRes),
       supabase
@@ -491,6 +624,7 @@ export default function AdminPage() {
         .from('reviews')
         .select('*, products(name)')
         .order('created_at', { ascending: false }),
+      fetch('/api/ads', { cache: 'no-store' }).catch(() => null),
     ]);
 
     if (!repairsError && Array.isArray(repairsData)) {
@@ -506,7 +640,42 @@ export default function AdminPage() {
     if (!reviewsError && Array.isArray(reviewsData)) {
       setReviews(reviewsData);
     }
-  };
+
+    if (apiAdsRes && apiAdsRes.ok) {
+      const adsJson = await apiAdsRes.json().catch(() => ({}));
+      const serverAds = Array.isArray(adsJson)
+        ? adsJson
+        : Array.isArray(adsJson?.ads)
+        ? adsJson.ads
+        : Array.isArray(adsJson?.data)
+        ? adsJson.data
+        : [];
+      if (serverAds.length > 0) {
+        const normalized: AdminPromoSlide[] = serverAds.map(
+          (a: Record<string, unknown>, idx: number) => ({
+            id: String(a.id ?? `server-ad-${idx}`),
+            badge: String(a.badge ?? `عرض حصري • ${BRAND_NAME_AR}`),
+            title: String(a.title ?? ''),
+            desc: String(a.desc ?? a.description ?? ''),
+            cta: String(a.cta ?? 'تصفح العروض'),
+            targetId: String(a.targetId ?? 'products-section'),
+            imageUrl:
+              (a.imageUrl as string | undefined) ||
+              (a.image_url as string | undefined) ||
+              null,
+            image_url:
+              (a.image_url as string | undefined) ||
+              (a.imageUrl as string | undefined) ||
+              null,
+            tag: String(a.tag ?? 'إعلان الأدمن'),
+            isCustom: true,
+            active: a.active !== false,
+          })
+        );
+        persistPromosEverywhere(normalized);
+      }
+    }
+  }, [supabase]);
 
   useEffect(() => {
     let active = true;
@@ -517,7 +686,7 @@ export default function AdminPage() {
         if (!active) return;
         if (data.user?.email) {
           setUserEmail(data.user.email);
-          loadAdminData();
+          void loadAdminData();
         }
       })
       .finally(() => {
@@ -527,36 +696,51 @@ export default function AdminPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [supabase, loadAdminData]);
 
   useEffect(() => {
-    if (!imageFile) {
-      setPreviewUrl(null);
-      return;
-    }
-    const objectUrl = URL.createObjectURL(imageFile);
-    setPreviewUrl(objectUrl);
-    return () => URL.revokeObjectURL(objectUrl);
-  }, [imageFile]);
+    const urls: (string | null)[] = [null, null, null, null];
+    imageFiles.forEach((file, idx) => {
+      if (file) {
+        urls[idx] = URL.createObjectURL(file);
+      }
+    });
+    setPreviewUrls(urls);
+    return () => {
+      urls.forEach((u) => {
+        if (u) URL.revokeObjectURL(u);
+      });
+    };
+  }, [imageFiles]);
 
-  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleMultiFileChange = (
+    slotIndex: number,
+    e: React.ChangeEvent<HTMLInputElement>
+  ) => {
     const selectedFile = e.target.files?.[0] ?? null;
     if (!selectedFile) {
-      setImageFile(null);
+      setImageFiles((prev) => {
+        const next = [...prev];
+        next[slotIndex] = null;
+        return next;
+      });
       return;
     }
 
     if (!selectedFile.type.startsWith('image/')) {
       setIsError(true);
       setMessage('يرجى اختيار ملف صورة صالح (JPG, PNG, WEBP...)');
-      setImageFile(null);
       setFileInputKey((k) => k + 1);
       return;
     }
 
     setIsError(false);
     setMessage('');
-    setImageFile(selectedFile);
+    setImageFiles((prev) => {
+      const next = [...prev];
+      next[slotIndex] = selectedFile;
+      return next;
+    });
   };
 
   const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -663,29 +847,28 @@ export default function AdminPage() {
 
       const newSlide: AdminPromoSlide = {
         id: `admin-promo-${Date.now()}`,
-        badge: promoBadge.trim() || 'عرض حصري • البطل فون',
+        badge: promoBadge.trim() || `عرض حصري • ${BRAND_NAME_AR}`,
         title: promoTitle.trim(),
         desc:
           promoDesc.trim() ||
-          'إعلان وعرض جديد من متجر البطل فون — متاح الآن.',
+          `إعلان وعرض جديد من ${BRAND_NAME_AR} — متاح الآن.`,
         cta: 'تصفح العروض',
         targetId: 'products-section',
         imageUrl: resolvedImage,
+        image_url: resolvedImage,
         tag: 'إعلان الأدمن',
         isCustom: true,
+        active: true,
       };
 
       const updated = [newSlide, ...adminPromos];
-      setAdminPromos(updated);
-      try {
-        localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
-      } catch {
-        setIsError(true);
-        setMessage(
-          'تمت الإضافة مؤقتاً ولكن مساحة التخزين المحلية ممتلئة؛ يُنصح باستخدام رابط صورة مباشر.'
-        );
-        return;
-      }
+      persistPromosEverywhere(updated);
+
+      await fetch('/api/ads', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(newSlide),
+      }).catch(() => null);
 
       try {
         await supabase.from('promo_banners').insert([
@@ -706,33 +889,89 @@ export default function AdminPage() {
       setPromoFile(null);
       setPromoFileKey((k) => k + 1);
       setIsError(false);
-      setMessage('تمت إضافة صورة العرض إلى الشريط المتحرك في الصفحة الرئيسية.');
+      setMessage(
+        'تمت إضافة الإعلان وحفظه ليظهر فوراً في الصفحة الرئيسية للمتجر.'
+      );
     } finally {
       setPromoSaving(false);
     }
   };
 
-  const handleDeleteAdminPromo = (id: string) => {
+  const handleDeleteAdminPromo = async (id: string) => {
     const updated = adminPromos.filter((item) => item.id !== id);
-    setAdminPromos(updated);
-    try {
-      localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
-    } catch {
-      // تجاهل
-    }
+    persistPromosEverywhere(updated);
+    await fetch(`/api/ads?id=${encodeURIComponent(id)}`, {
+      method: 'DELETE',
+    }).catch(() => null);
   };
 
-  const handleCreateProduct = async (e: React.FormEvent) => {
+  const resetProductForm = () => {
+    setEditingProductId(null);
+    setName('');
+    setPrice('');
+    setStockInput('10');
+    setCategory(PRODUCT_CATEGORIES[0].value);
+    setWarrantyPeriod(WARRANTY_PRESETS[0]);
+    setReturnPolicy(RETURN_POLICY_PRESETS[0]);
+    setDescription('');
+    setImageUrls(['', '', '', '']);
+    setImageFiles([null, null, null, null]);
+    setPreviewUrls([null, null, null, null]);
+    setFileInputKey((k) => k + 1);
+  };
+
+  const handleStartEditProduct = (prod: ProductRecord) => {
+    setShowAddProductForm(true);
+    setEditingProductId(prod.id);
+    setName(prod.name || '');
+    setPrice(String(prod.price ?? ''));
+    setStockInput(
+      prod.stock !== null && prod.stock !== undefined && prod.stock !== ''
+        ? String(prod.stock)
+        : '0'
+    );
+    setCategory(prod.category || PRODUCT_CATEGORIES[0].value);
+    setWarrantyPeriod(prod.warranty_period || WARRANTY_PRESETS[0]);
+    setReturnPolicy(prod.return_policy || RETURN_POLICY_PRESETS[0]);
+    setDescription(prod.description || '');
+
+    const existingList =
+      Array.isArray(prod.images) && prod.images.length > 0
+        ? prod.images
+        : prod.image_url
+        ? [prod.image_url]
+        : [];
+    setImageUrls([
+      existingList[0] || '',
+      existingList[1] || '',
+      existingList[2] || '',
+      existingList[3] || '',
+    ]);
+    setImageFiles([null, null, null, null]);
+    setFileInputKey((k) => k + 1);
+    document
+      .getElementById('add-product-section')
+      ?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const handleSaveProduct = async (e: React.FormEvent) => {
     e.preventDefault();
     setMessage('');
     setIsError(false);
     setSubmitting(true);
 
     try {
-      let publicImageUrl: string | null = null;
+      const finalImages: string[] = [];
 
-      if (imageFile) {
-        publicImageUrl = await uploadImageToBucket(imageFile);
+      for (let idx = 0; idx < 4; idx += 1) {
+        const fileForSlot = imageFiles[idx];
+        const urlForSlot = (imageUrls[idx] || '').trim();
+        if (fileForSlot) {
+          const uploadedUrl = await uploadImageToBucket(fileForSlot);
+          finalImages.push(uploadedUrl);
+        } else if (urlForSlot) {
+          finalImages.push(urlForSlot);
+        }
       }
 
       const selectedCategoryMeta = PRODUCT_CATEGORIES.find(
@@ -748,45 +987,62 @@ export default function AdminPage() {
         warranty_period: warrantyPeriod.trim(),
         return_policy: returnPolicy.trim(),
         description: description.trim(),
-        image_url: publicImageUrl,
+        image_url: finalImages[0] || null,
+        images: finalImages,
       };
       if (Number.isFinite(numericStock) && numericStock >= 0) {
         payload.stock = numericStock;
       }
 
-      const response = await fetch('/api/products', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+      if (editingProductId !== null) {
+        let updateRes = await fetch(`/api/products/${editingProductId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!updateRes.ok) {
+          updateRes = await fetch('/api/products', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id: editingProductId, ...payload }),
+          });
+        }
+        if (!updateRes.ok) {
+          const { error: sbErr } = await supabase
+            .from('products')
+            .update(payload)
+            .eq('id', editingProductId);
+          if (sbErr) {
+            throw new Error(sbErr.message || 'تعذر تحديث بيانات المنتج');
+          }
+        }
+        setMessage('تم تحديث بيانات المنتج والصور بنجاح');
+      } else {
+        const response = await fetch('/api/products', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
 
-      const result = await response.json().catch(() => ({}));
+        const result = await response.json().catch(() => ({}));
 
-      if (!response.ok) {
-        setIsError(true);
-        setMessage(result.error || 'تعذر حفظ المنتج في قاعدة البيانات');
-        return;
+        if (!response.ok) {
+          setIsError(true);
+          setMessage(result.error || 'تعذر حفظ المنتج في قاعدة البيانات');
+          return;
+        }
+        setMessage('تم رفع الصور وحفظ المنتج والضمان وسياسة الاسترجاع بنجاح');
       }
 
-      setName('');
-      setPrice('');
-      setStockInput('10');
-      setCategory(PRODUCT_CATEGORIES[0].value);
-      setWarrantyPeriod(WARRANTY_PRESETS[0]);
-      setReturnPolicy(RETURN_POLICY_PRESETS[0]);
-      setDescription('');
-      setImageFile(null);
-      setPreviewUrl(null);
-      setFileInputKey((k) => k + 1);
+      resetProductForm();
       setIsError(false);
-      setMessage('تم رفع الصورة وحفظ المنتج والضمان وسياسة الاسترجاع بنجاح');
       await loadAdminData();
     } catch (err: unknown) {
       setIsError(true);
       setMessage(
         err instanceof Error
           ? err.message
-          : 'حدث خطأ أثناء رفع الصورة أو إضافة المنتج'
+          : 'حدث خطأ أثناء رفع الصورة أو حفظ المنتج'
       );
     } finally {
       setSubmitting(false);
@@ -937,6 +1193,9 @@ export default function AdminPage() {
     }
 
     setProducts((prev) => prev.filter((item) => item.id !== productId));
+    if (editingProductId === productId) {
+      resetProductForm();
+    }
     setIsError(false);
     setMessage('تم حذف المنتج بنجاح');
   };
@@ -968,13 +1227,13 @@ export default function AdminPage() {
   };
 
   const totalSalesAmount = orders.reduce(
-    (sum, o) => sum + (Number(o.total_amount) || 0),
+    (sum, o) => sum + getOrderTotalAmount(o),
     0
   );
 
   const deliveredSalesAmount = orders
     .filter((o) => o.status === 'تم الاستلام')
-    .reduce((sum, o) => sum + (Number(o.total_amount) || 0), 0);
+    .reduce((sum, o) => sum + getOrderTotalAmount(o), 0);
 
   const lowStockProducts = products.filter(
     (p) =>
@@ -1021,6 +1280,76 @@ export default function AdminPage() {
     }, {})
   ).sort((a, b) => b[1].count - a[1].count);
 
+  const periodFilteredOrders = useMemo(() => {
+    return orders.filter((o) => {
+      if (!o.created_at) return true;
+      const dayStr = String(o.created_at).slice(0, 10);
+      if (reportFromDate && dayStr < reportFromDate) return false;
+      if (reportToDate && dayStr > reportToDate) return false;
+      return true;
+    });
+  }, [orders, reportFromDate, reportToDate]);
+
+  const pdfReportRows = useMemo(() => {
+    const stockLookup = new Map<string, number>();
+    products.forEach((p) => {
+      const nKey = String(p.name || '').trim().toLowerCase();
+      stockLookup.set(nKey, Number(p.stock ?? 0));
+      stockLookup.set(String(p.id), Number(p.stock ?? 0));
+    });
+
+    return periodFilteredOrders.map((o, idx) => {
+      const parsed = parseOrderItems(o.items);
+      const customerName = getCustomerName(o, 'عميل');
+      const customerPhone = getCustomerPhone(o);
+      const productsList =
+        parsed.length > 0
+          ? parsed
+              .map((it) => it.name || it.product_name || 'منتج')
+              .join('، ')
+          : 'طلب مباشر';
+      const orderedQty =
+        parsed.length > 0
+          ? parsed.reduce((acc, it) => acc + (Number(it.quantity) || 1), 0)
+          : 1;
+      const remainingStock =
+        parsed.length > 0
+          ? parsed.reduce((acc, it) => {
+              const idMatch =
+                it.product_id !== undefined
+                  ? stockLookup.get(String(it.product_id))
+                  : undefined;
+              const nameMatch = stockLookup.get(
+                String(it.name || it.product_name || '')
+                  .trim()
+                  .toLowerCase()
+              );
+              return acc + (idMatch ?? nameMatch ?? 0);
+            }, 0)
+          : 0;
+      const rowTotal = getOrderTotalAmount(o);
+
+      return {
+        key: `${o.id}-${idx}`,
+        customerName,
+        customerPhone,
+        productsList,
+        orderedQty,
+        remainingStock,
+        rowTotal,
+      };
+    });
+  }, [periodFilteredOrders, products]);
+
+  const periodTotalSales = useMemo(
+    () => pdfReportRows.reduce((acc, r) => acc + r.rowTotal, 0),
+    [pdfReportRows]
+  );
+
+  const handlePrintPdfReport = () => {
+    window.print();
+  };
+
   const filteredOrders = orders.filter((o) => {
     const q = orderSearch.trim().toLowerCase();
     const matchesStatus =
@@ -1029,7 +1358,7 @@ export default function AdminPage() {
     if (!matchesStatus) return false;
     if (!q) return true;
     const itemsText = parseOrderItems(o.items)
-      .map((it) => String(it.name || ''))
+      .map((it) => String(it.name || it.product_name || ''))
       .join(' ')
       .toLowerCase();
     return (
@@ -1046,9 +1375,9 @@ export default function AdminPage() {
     return (
       String(r.tracking_code || '').toLowerCase().includes(q) ||
       String(r.device_model || '').toLowerCase().includes(q) ||
-      String(r.issue_description || '').toLowerCase().includes(q) ||
-      String(r.customer_phone || '').toLowerCase().includes(q) ||
-      String(r.customer_name || '').toLowerCase().includes(q)
+      getRepairIssue(r).toLowerCase().includes(q) ||
+      getCustomerPhone(r).toLowerCase().includes(q) ||
+      getCustomerName(r).toLowerCase().includes(q)
     );
   });
 
@@ -1068,6 +1397,7 @@ export default function AdminPage() {
   const handleExportOrdersCsv = () => {
     const headers = [
       'Tracking Code',
+      'Customer Name',
       'Status',
       'Total Amount (EGP)',
       'Customer Phone',
@@ -1078,16 +1408,17 @@ export default function AdminPage() {
       const itemsSummary = parseOrderItems(o.items)
         .map(
           (i) =>
-            `${i.name || 'منتج'} x${Number(i.quantity || 1)} (${Number(
-              i.price || 0
-            )})`
+            `${i.name || i.product_name || 'منتج'} x${Number(
+              i.quantity || 1
+            )} (${Number(i.price || 0)})`
         )
         .join(' | ');
       return [
         o.tracking_code || '',
+        getCustomerName(o, 'عميل'),
         o.status || 'قيد المراجعة',
-        Number(o.total_amount || 0),
-        o.customer_phone || '',
+        getOrderTotalAmount(o),
+        getCustomerPhone(o),
         itemsSummary,
         o.created_at || '',
       ]
@@ -1125,20 +1456,29 @@ export default function AdminPage() {
       ? repairs.find((r) => String(r.id) === String(selectedRepairId)) || null
       : null;
 
+  const pageDir = lang === 'ar' ? 'rtl' : 'ltr';
+  const brandDisplayName = lang === 'ar' ? BRAND_NAME_AR : BRAND_NAME_EN;
+
   if (loadingSession) {
     return (
       <div
-        dir="rtl"
+        dir={pageDir}
         className={`min-h-screen flex items-center justify-center p-6 ${
-          isDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#f5f7fa] text-slate-900'
+          isDarkMode
+            ? 'bg-slate-950 text-slate-100'
+            : 'bg-[#f5f7fa] text-slate-900'
         }`}
       >
         <div
           className={`px-6 py-4 rounded-2xl border text-sm font-bold text-amber-500 ${
-            isDarkMode ? 'bg-slate-900 border-slate-800' : 'bg-white border-slate-200'
+            isDarkMode
+              ? 'bg-slate-900 border-slate-800'
+              : 'bg-white border-slate-200'
           }`}
         >
-          جاري التحقق من الجلسة...
+          {lang === 'ar'
+            ? 'جاري التحقق من الجلسة...'
+            : 'Checking admin session...'}
         </div>
       </div>
     );
@@ -1147,9 +1487,11 @@ export default function AdminPage() {
   if (!userEmail) {
     return (
       <div
-        dir="rtl"
+        dir={pageDir}
         className={`min-h-screen flex items-center justify-center p-4 ${
-          isDarkMode ? 'bg-slate-950 text-slate-100' : 'bg-[#f5f7fa] text-slate-900'
+          isDarkMode
+            ? 'bg-slate-950 text-slate-100'
+            : 'bg-[#f5f7fa] text-slate-900'
         }`}
       >
         <div
@@ -1162,14 +1504,14 @@ export default function AdminPage() {
           <div className="flex justify-between items-center mb-6 gap-2">
             <div>
               <h1 className="text-xl sm:text-2xl font-black text-amber-500">
-                تسجيل دخول الإدارة
+                {lang === 'ar' ? 'تسجيل دخول الإدارة' : 'Admin Login'}
               </h1>
               <p
                 className={`text-xs mt-1 ${
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                Elbatal Phone • لوحة التحكم
+                {brandDisplayName} • {lang === 'ar' ? 'لوحة التحكم' : 'Control Panel'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -1180,6 +1522,13 @@ export default function AdminPage() {
               >
                 {isDarkMode ? '☀️' : '🌙'}
               </button>
+              <button
+                type="button"
+                onClick={toggleLanguage}
+                className="px-2.5 py-1.5 rounded-xl bg-slate-800 text-emerald-300 text-xs font-bold cursor-pointer"
+              >
+                {lang === 'ar' ? 'EN' : 'عربي'}
+              </button>
               <Link
                 href="/"
                 className={`px-3 py-1.5 rounded-xl text-xs font-bold transition ${
@@ -1188,7 +1537,7 @@ export default function AdminPage() {
                     : 'bg-slate-100 hover:bg-slate-200 text-slate-800'
                 }`}
               >
-                العودة للمتجر
+                {lang === 'ar' ? 'العودة للمتجر' : 'Back to Store'}
               </Link>
             </div>
           </div>
@@ -1196,7 +1545,7 @@ export default function AdminPage() {
           <form onSubmit={handleLogin} className="space-y-4">
             <div>
               <label className="block text-xs font-bold mb-1.5">
-                البريد الإلكتروني
+                {lang === 'ar' ? 'البريد الإلكتروني' : 'Email'}
               </label>
               <input
                 type="email"
@@ -1214,7 +1563,7 @@ export default function AdminPage() {
 
             <div>
               <label className="block text-xs font-bold mb-1.5">
-                كلمة المرور
+                {lang === 'ar' ? 'كلمة المرور' : 'Password'}
               </label>
               <input
                 type="password"
@@ -1234,7 +1583,7 @@ export default function AdminPage() {
               type="submit"
               className="w-full py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-sm transition cursor-pointer"
             >
-              دخول
+              {lang === 'ar' ? 'دخول' : 'Sign In'}
             </button>
 
             {message && (
@@ -1264,7 +1613,7 @@ export default function AdminPage() {
 
   return (
     <div
-      dir="rtl"
+      dir={pageDir}
       className={`min-h-screen transition-colors ${
         isDarkMode
           ? 'bg-slate-950 text-slate-100'
@@ -1278,14 +1627,18 @@ export default function AdminPage() {
         >
           <div>
             <h1 className="text-xl sm:text-2xl font-black text-amber-500">
-              لوحة إدارة Elbatal Phone
+              {lang === 'ar'
+                ? `لوحة إدارة ${BRAND_NAME_AR}`
+                : `${BRAND_NAME_EN} Admin`}
             </h1>
             <p
               className={`text-xs mt-1 ${
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              إدارة المنتجات والأرصدة والتقارير والضمان والاسترجاع والإعلانات والتقييمات وطلبات الصيانة والطلبات
+              {lang === 'ar'
+                ? 'إدارة المنتجات والأرصدة والتقارير والضمان والاسترجاع والإعلانات والتقييمات وطلبات الصيانة والطلبات'
+                : 'Manage products, stock, reports, warranties, returns, ads, reviews, repairs, and orders'}
             </p>
           </div>
 
@@ -1299,7 +1652,24 @@ export default function AdminPage() {
                   : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'
               }`}
             >
-              {isDarkMode ? '☀️ الوضع النهاري' : '🌙 الوضع الليلي'}
+              {isDarkMode
+                ? lang === 'ar'
+                  ? '☀️ الوضع النهاري'
+                  : '☀️ Light Mode'
+                : lang === 'ar'
+                ? '🌙 الوضع الليلي'
+                : '🌙 Dark Mode'}
+            </button>
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              className={`px-4 py-2.5 rounded-xl text-xs sm:text-sm font-black border transition cursor-pointer ${
+                isDarkMode
+                  ? 'bg-slate-800 hover:bg-slate-700 border-slate-700 text-emerald-300'
+                  : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-900'
+              }`}
+            >
+              {lang === 'ar' ? '🌐 English' : '🌐 عربي'}
             </button>
             <Link
               href="/"
@@ -1309,11 +1679,12 @@ export default function AdminPage() {
                   : 'bg-slate-100 hover:bg-slate-200 border-slate-200 text-slate-900'
               }`}
             >
-              عرض المتجر
+              {lang === 'ar' ? 'عرض المتجر' : 'View Store'}
             </Link>
             <button
               type="button"
               onClick={() => {
+                resetProductForm();
                 setShowAddProductForm(true);
                 document
                   .getElementById('add-product-section')
@@ -1321,32 +1692,43 @@ export default function AdminPage() {
               }}
               className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-xs sm:text-sm font-black text-slate-950 transition cursor-pointer"
             >
-              + إضافة منتج
+              {lang === 'ar' ? '+ إضافة منتج' : '+ Add Product'}
             </button>
             <button
               type="button"
               onClick={handleExportOrdersCsv}
               className="px-4 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs sm:text-sm font-bold text-emerald-500 transition cursor-pointer"
             >
-              تصدير تقرير الطلبات (CSV)
+              {lang === 'ar' ? 'تصدير تقرير الطلبات (CSV)' : 'Export CSV'}
             </button>
             <button
               type="button"
-              onClick={loadAdminData}
+              onClick={() => {
+                pdfSectionRef.current?.scrollIntoView({ behavior: 'smooth' });
+              }}
+              className="px-4 py-2.5 rounded-xl bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs sm:text-sm font-bold text-sky-500 transition cursor-pointer"
+            >
+              {lang === 'ar' ? 'تقرير PDF' : 'PDF Report'}
+            </button>
+            <button
+              type="button"
+              onClick={() => void loadAdminData()}
               className={`px-4 py-2.5 rounded-xl border text-xs sm:text-sm font-bold text-amber-500 transition cursor-pointer ${
                 isDarkMode
                   ? 'bg-slate-800 hover:bg-slate-700 border-slate-700'
                   : 'bg-slate-100 hover:bg-slate-200 border-slate-200'
               }`}
             >
-              تحديث البيانات
+              {lang === 'ar' ? 'تحديث البيانات' : 'Refresh'}
             </button>
             <button
               type="button"
-              onClick={handleSignOut}
+              onClick={() => void handleSignOut()}
               className="px-4 py-2.5 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs sm:text-sm font-bold text-rose-500 transition cursor-pointer"
             >
-              تسجيل خروج ({userEmail})
+              {lang === 'ar'
+                ? `تسجيل خروج (${userEmail})`
+                : `Sign Out (${userEmail})`}
             </button>
           </div>
         </div>
@@ -1359,7 +1741,7 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              إجمالي الطلبات
+              {lang === 'ar' ? 'إجمالي الطلبات' : 'Total Orders Value'}
             </p>
             <p className="text-lg sm:text-xl font-black text-emerald-500 mt-1">
               {totalSalesAmount.toLocaleString()} ج.م
@@ -1369,7 +1751,8 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              المُسلّم: {deliveredSalesAmount.toLocaleString()} ج.م
+              {lang === 'ar' ? 'المُسلّم:' : 'Delivered:'}{' '}
+              {deliveredSalesAmount.toLocaleString()} ج.م
             </p>
           </div>
 
@@ -1379,13 +1762,13 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              طلبات الشراء
+              {lang === 'ar' ? 'طلبات الشراء' : 'Orders Count'}
             </p>
             <p className="text-lg sm:text-xl font-black mt-1">
               {orders.length}
             </p>
             <p className="text-[11px] text-amber-500 mt-1">
-              قيد المراجعة:{' '}
+              {lang === 'ar' ? 'قيد المراجعة:' : 'Pending:'}{' '}
               {
                 orders.filter((o) => !o.status || o.status === 'قيد المراجعة')
                   .length
@@ -1399,7 +1782,7 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              طلبات الصيانة
+              {lang === 'ar' ? 'طلبات الصيانة' : 'Repair Requests'}
             </p>
             <p className="text-lg sm:text-xl font-black text-sky-500 mt-1">
               {repairs.length}
@@ -1409,7 +1792,7 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              المصدر: {repairsTableName}
+              {lang === 'ar' ? 'المصدر:' : 'Source:'} {repairsTableName}
             </p>
           </div>
 
@@ -1419,13 +1802,14 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              المنتجات والأرصدة
+              {lang === 'ar' ? 'المنتجات والأرصدة' : 'Products & Stock'}
             </p>
             <p className="text-lg sm:text-xl font-black text-amber-500 mt-1">
-              {products.length} منتج
+              {products.length} {lang === 'ar' ? 'منتج' : 'items'}
             </p>
             <p className="text-[11px] text-rose-500 mt-1">
-              رصيد منخفض (≤3): {lowStockProducts.length}
+              {lang === 'ar' ? 'رصيد منخفض (≤3):' : 'Low stock (≤3):'}{' '}
+              {lowStockProducts.length}
             </p>
           </div>
 
@@ -1437,7 +1821,9 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              القيمة التقديرية للمخزون
+              {lang === 'ar'
+                ? 'القيمة التقديرية للمخزون'
+                : 'Estimated Stock Value'}
             </p>
             <p className="text-lg sm:text-xl font-black mt-1">
               {inventoryValuation.toLocaleString()} ج.م
@@ -1447,7 +1833,8 @@ export default function AdminPage() {
                 isDarkMode ? 'text-slate-400' : 'text-slate-600'
               }`}
             >
-              متوسط التقييم: {averageRating} / 5
+              {lang === 'ar' ? 'متوسط التقييم:' : 'Avg Rating:'}{' '}
+              {averageRating} / 5
             </p>
           </div>
         </div>
@@ -1470,14 +1857,18 @@ export default function AdminPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 className="text-lg font-black">
-                إدارة صور وعروض الإعلانات المتحركة ({adminPromos.length})
+                {lang === 'ar'
+                  ? `إدارة صور وعروض الإعلانات المتحركة (${adminPromos.length})`
+                  : `Promotional Banners & Ads (${adminPromos.length})`}
               </h2>
               <p
                 className={`text-xs ${
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                أضف أو ارفع صورة إعلان لتظهر مباشرة ضمن الشريط المتحرك في الصفحة الرئيسية
+                {lang === 'ar'
+                  ? 'أضف أو ارفع صورة إعلان لتظهر مباشرة في الشاشة الرئيسية للمتجر'
+                  : 'Add or upload an ad banner to show immediately on the store homepage'}
               </p>
             </div>
           </div>
@@ -1491,28 +1882,34 @@ export default function AdminPage() {
               required
               value={promoTitle}
               onChange={(e) => setPromoTitle(e.target.value)}
-              placeholder="عنوان العرض أو الإعلان *"
+              placeholder={
+                lang === 'ar' ? 'عنوان العرض أو الإعلان *' : 'Ad title *'
+              }
               className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
             />
             <input
               type="text"
               value={promoBadge}
               onChange={(e) => setPromoBadge(e.target.value)}
-              placeholder="شارة الإعلان"
+              placeholder={lang === 'ar' ? 'شارة الإعلان' : 'Ad badge'}
               className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
             />
             <input
               type="text"
               value={promoImageUrl}
               onChange={(e) => setPromoImageUrl(e.target.value)}
-              placeholder="رابط صورة الإعلان (URL)"
+              placeholder={
+                lang === 'ar' ? 'رابط صورة الإعلان (URL)' : 'Ad image URL'
+              }
               className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
             />
             <label className="px-3.5 py-2.5 rounded-xl bg-amber-500/15 border border-dashed border-amber-500 text-amber-500 text-xs font-black flex items-center justify-center cursor-pointer hover:bg-amber-500/25 transition truncate">
               <span>
                 {promoFile
                   ? `✓ ${promoFile.name}`
-                  : '📁 رفع صورة إعلان من الجهاز'}
+                  : lang === 'ar'
+                  ? '📁 رفع صورة إعلان من الجهاز'
+                  : '📁 Upload Ad Image'}
               </span>
               <input
                 key={promoFileKey}
@@ -1526,7 +1923,9 @@ export default function AdminPage() {
               type="text"
               value={promoDesc}
               onChange={(e) => setPromoDesc(e.target.value)}
-              placeholder="وصف مختصر للإعلان..."
+              placeholder={
+                lang === 'ar' ? 'وصف مختصر للإعلان...' : 'Short description...'
+              }
               className={`sm:col-span-2 lg:col-span-3 px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
             />
             <button
@@ -1534,72 +1933,100 @@ export default function AdminPage() {
               disabled={promoSaving}
               className="py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs sm:text-sm transition cursor-pointer"
             >
-              {promoSaving ? 'جاري الحفظ...' : '+ إضافة إعلان بالصورة'}
+              {promoSaving
+                ? lang === 'ar'
+                  ? 'جاري الحفظ...'
+                  : 'Saving...'
+                : lang === 'ar'
+                ? '+ إضافة إعلان بالصورة'
+                : '+ Add Banner Ad'}
             </button>
           </form>
 
           {adminPromos.length > 0 && (
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 pt-2">
-              {adminPromos.map((promo) => (
-                <div
-                  key={promo.id}
-                  className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${innerSurface}`}
-                >
-                  <div className="flex items-center gap-3 min-w-0">
-                    {promo.imageUrl && (
-                      <img
-                        src={promo.imageUrl}
-                        alt={promo.title}
-                        className="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0"
-                      />
-                    )}
-                    <div className="min-w-0">
-                      <p className="text-xs font-black truncate">
-                        {promo.title}
-                      </p>
-                      <p className="text-[11px] text-amber-500 font-bold truncate">
-                        {promo.badge}
-                      </p>
-                    </div>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteAdminPromo(promo.id)}
-                    className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 cursor-pointer shrink-0"
+              {adminPromos.map((promo) => {
+                const displayImg = promo.imageUrl || promo.image_url;
+                return (
+                  <div
+                    key={promo.id}
+                    className={`p-3 rounded-2xl border flex items-center justify-between gap-3 ${innerSurface}`}
                   >
-                    حذف
-                  </button>
-                </div>
-              ))}
+                    <div className="flex items-center gap-3 min-w-0">
+                      {displayImg && (
+                        <img
+                          src={displayImg}
+                          alt={promo.title}
+                          className="w-14 h-14 rounded-xl object-contain bg-white border border-slate-200 p-1 shrink-0"
+                        />
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-xs font-black truncate">
+                          {promo.title}
+                        </p>
+                        <p className="text-[11px] text-amber-500 font-bold truncate">
+                          {promo.badge}
+                        </p>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleDeleteAdminPromo(promo.id)}
+                      className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 cursor-pointer shrink-0"
+                    >
+                      {lang === 'ar' ? 'حذف' : 'Delete'}
+                    </button>
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>
 
-        {/* نموذج إضافة منتج جديد */}
+        {/* نموذج إضافة / تعديل منتج + دعم حتى 4 صور */}
         {showAddProductForm && (
           <form
             id="add-product-section"
-            onSubmit={handleCreateProduct}
-            className={`border rounded-3xl p-6 sm:p-8 space-y-4 max-w-3xl ${cardSurface}`}
+            onSubmit={(e) => void handleSaveProduct(e)}
+            className={`border rounded-3xl p-6 sm:p-8 space-y-4 max-w-4xl ${cardSurface}`}
           >
-            <div className="flex items-center justify-between gap-2">
-              <h2 className="text-lg sm:text-xl font-black">إضافة منتج جديد</h2>
-              <button
-                type="button"
-                onClick={() => setShowAddProductForm(false)}
-                className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer ${
-                  isDarkMode
-                    ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                    : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
-                }`}
-              >
-                إخفاء النموذج
-              </button>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-lg sm:text-xl font-black">
+                {editingProductId !== null
+                  ? lang === 'ar'
+                    ? 'تعديل المنتج والصور'
+                    : 'Edit Product & Images'
+                  : lang === 'ar'
+                  ? 'إضافة منتج جديد'
+                  : 'Add New Product'}
+              </h2>
+              <div className="flex items-center gap-2">
+                {editingProductId !== null && (
+                  <button
+                    type="button"
+                    onClick={resetProductForm}
+                    className="px-3 py-1 rounded-xl bg-amber-500/15 text-amber-500 text-xs font-bold cursor-pointer"
+                  >
+                    {lang === 'ar' ? 'إلغاء التعديل' : 'Cancel Edit'}
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setShowAddProductForm(false)}
+                  className={`px-3 py-1 rounded-xl text-xs font-bold cursor-pointer ${
+                    isDarkMode
+                      ? 'bg-slate-800 hover:bg-slate-700 text-slate-300'
+                      : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                  }`}
+                >
+                  {lang === 'ar' ? 'إخفاء النموذج' : 'Hide Form'}
+                </button>
+              </div>
             </div>
 
             <div>
               <label className="block text-xs font-bold mb-1.5">
-                اسم المنتج *
+                {lang === 'ar' ? 'اسم المنتج *' : 'Product Name *'}
               </label>
               <input
                 type="text"
@@ -1614,7 +2041,7 @@ export default function AdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
               <div>
                 <label className="block text-xs font-bold mb-1.5">
-                  السعر (ج.م) *
+                  {lang === 'ar' ? 'السعر (ج.م) *' : 'Price (EGP) *'}
                 </label>
                 <input
                   type="number"
@@ -1630,7 +2057,7 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs font-bold mb-1.5">
-                  الرصيد / الكمية
+                  {lang === 'ar' ? 'الرصيد / الكمية' : 'Stock Quantity'}
                 </label>
                 <input
                   type="number"
@@ -1645,7 +2072,7 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs font-bold mb-1.5">
-                  الفئة *
+                  {lang === 'ar' ? 'الفئة *' : 'Category *'}
                 </label>
                 <select
                   value={category}
@@ -1675,7 +2102,7 @@ export default function AdminPage() {
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
                 <label className="block text-xs font-bold mb-1.5">
-                  فترة الضمان *
+                  {lang === 'ar' ? 'فترة الضمان *' : 'Warranty Period *'}
                 </label>
                 <input
                   type="text"
@@ -1695,7 +2122,9 @@ export default function AdminPage() {
 
               <div>
                 <label className="block text-xs font-bold mb-1.5">
-                  سياسة الاسترجاع والاستبدال *
+                  {lang === 'ar'
+                    ? 'سياسة الاسترجاع والاستبدال *'
+                    : 'Return & Exchange Policy *'}
                 </label>
                 <input
                   type="text"
@@ -1716,7 +2145,7 @@ export default function AdminPage() {
 
             <div>
               <label className="block text-xs font-bold mb-1.5">
-                المواصفات *
+                {lang === 'ar' ? 'المواصفات *' : 'Specifications & Details *'}
               </label>
               <textarea
                 rows={3}
@@ -1728,44 +2157,88 @@ export default function AdminPage() {
               />
             </div>
 
-            <div>
-              <label className="block text-xs font-bold mb-1.5">
-                صورة المنتج (اختياري)
+            {/* صور متعددة (حتى 4 صور للمنتج) */}
+            <div className="space-y-3">
+              <label className="block text-xs font-bold">
+                {lang === 'ar'
+                  ? 'صور المنتج (حتى 4 صور — رابط أو رفع من الجهاز)'
+                  : 'Product Images (Up to 4 images — URL or file upload)'}
               </label>
-              <input
-                key={fileInputKey}
-                type="file"
-                accept="image/*"
-                onChange={handleFileChange}
-                className={`w-full px-4 py-2.5 rounded-xl border file:ml-4 file:px-3.5 file:py-1.5 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold file:text-xs file:cursor-pointer text-sm focus:outline-none focus:border-amber-400 ${inputSurface}`}
-              />
-
-              {previewUrl && (
-                <div
-                  className={`mt-3 flex items-center gap-4 p-3 rounded-2xl border ${innerSurface}`}
-                >
-                  <img
-                    src={previewUrl}
-                    alt="معاينة صورة المنتج"
-                    className="w-20 h-20 object-cover rounded-xl border border-slate-700"
-                  />
-                  <div className="text-xs space-y-1">
-                    <p className="font-bold text-amber-500 truncate max-w-xs">
-                      {imageFile?.name}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setImageFile(null);
-                        setFileInputKey((k) => k + 1);
-                      }}
-                      className="text-rose-500 hover:underline font-bold cursor-pointer"
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {[0, 1, 2, 3].map((slotIdx) => {
+                  const activePreview = previewUrls[slotIdx] || imageUrls[slotIdx];
+                  return (
+                    <div
+                      key={`prod-img-slot-${slotIdx}`}
+                      className={`p-3 rounded-2xl border space-y-2 ${innerSurface}`}
                     >
-                      إزالة الصورة
-                    </button>
-                  </div>
-                </div>
-              )}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-black text-amber-500">
+                          {lang === 'ar'
+                            ? `صورة ${slotIdx + 1}`
+                            : `Image ${slotIdx + 1}`}
+                        </span>
+                        {activePreview && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setImageUrls((prev) => {
+                                const next = [...prev];
+                                next[slotIdx] = '';
+                                return next;
+                              });
+                              setImageFiles((prev) => {
+                                const next = [...prev];
+                                next[slotIdx] = null;
+                                return next;
+                              });
+                            }}
+                            className="text-[11px] text-rose-500 font-bold cursor-pointer"
+                          >
+                            {lang === 'ar' ? 'إزالة' : 'Clear'}
+                          </button>
+                        )}
+                      </div>
+
+                      <input
+                        type="text"
+                        value={imageUrls[slotIdx] || ''}
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setImageUrls((prev) => {
+                            const next = [...prev];
+                            next[slotIdx] = val;
+                            return next;
+                          });
+                        }}
+                        placeholder={
+                          lang === 'ar'
+                            ? `رابط الصورة ${slotIdx + 1} (URL)`
+                            : `Image ${slotIdx + 1} URL`
+                        }
+                        className={`w-full px-3 py-2 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
+                      />
+
+                      <div className="flex items-center gap-2">
+                        <input
+                          key={`${fileInputKey}-${slotIdx}`}
+                          type="file"
+                          accept="image/*"
+                          onChange={(e) => handleMultiFileChange(slotIdx, e)}
+                          className={`flex-1 px-2.5 py-1.5 rounded-xl border file:ml-2 file:px-2.5 file:py-1 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold file:text-[11px] file:cursor-pointer text-xs ${inputSurface}`}
+                        />
+                        {activePreview && (
+                          <img
+                            src={activePreview}
+                            alt={`معاينة صورة ${slotIdx + 1}`}
+                            className="w-12 h-12 object-cover rounded-xl border border-slate-700 shrink-0"
+                          />
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
             </div>
 
             <button
@@ -1773,10 +2246,160 @@ export default function AdminPage() {
               disabled={submitting}
               className="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-sm transition cursor-pointer"
             >
-              {submitting ? 'جاري الرفع والحفظ...' : 'حفظ المنتج'}
+              {submitting
+                ? lang === 'ar'
+                  ? 'جاري الرفع والحفظ...'
+                  : 'Saving...'
+                : editingProductId !== null
+                ? lang === 'ar'
+                  ? 'حفظ تعديلات المنتج'
+                  : 'Save Product Changes'
+                : lang === 'ar'
+                ? 'حفظ المنتج'
+                : 'Save Product'}
             </button>
           </form>
         )}
+
+        {/* تقرير PDF لفترة زمنية محددة */}
+        <div
+          ref={pdfSectionRef}
+          className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}
+        >
+          <div className="flex flex-wrap justify-between items-center gap-3">
+            <div>
+              <h2 className="text-lg font-black">
+                {lang === 'ar'
+                  ? 'تقرير الطلبات والمخزون المفصل (PDF)'
+                  : 'Detailed Orders & Inventory Report (PDF)'}
+              </h2>
+              <p
+                className={`text-xs ${
+                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                }`}
+              >
+                {lang === 'ar'
+                  ? 'اختر الفترة الزمنية (من تاريخ إلى تاريخ) واطبع أو احفظ التقرير كملف PDF'
+                  : 'Select a date range (From / To) and print or export as PDF'}
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <label className="flex items-center gap-1.5 font-bold">
+                <span>{lang === 'ar' ? 'من:' : 'From:'}</span>
+                <input
+                  type="date"
+                  value={reportFromDate}
+                  onChange={(e) => setReportFromDate(e.target.value)}
+                  className={`px-3 py-2 rounded-xl border ${inputSurface}`}
+                />
+              </label>
+              <label className="flex items-center gap-1.5 font-bold">
+                <span>{lang === 'ar' ? 'إلى:' : 'To:'}</span>
+                <input
+                  type="date"
+                  value={reportToDate}
+                  onChange={(e) => setReportToDate(e.target.value)}
+                  className={`px-3 py-2 rounded-xl border ${inputSurface}`}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={handlePrintPdfReport}
+                className="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black transition cursor-pointer"
+              >
+                {lang === 'ar' ? 'تصدير / طباعة PDF' : 'Export / Print PDF'}
+              </button>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-right text-xs sm:text-sm">
+              <thead>
+                <tr
+                  className={`border-b ${
+                    isDarkMode
+                      ? 'border-slate-800 text-slate-400'
+                      : 'border-slate-200 text-slate-600'
+                  }`}
+                >
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'اسم العميل' : 'Customer Name'}
+                  </th>
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'رقم الهاتف' : 'Phone'}
+                  </th>
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'أنواع المنتجات المطلوبة' : 'Products'}
+                  </th>
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'الكمية المطلوبة' : 'Qty Ordered'}
+                  </th>
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'الكمية المتبقية' : 'Remaining Stock'}
+                  </th>
+                  <th className="py-3 px-2">
+                    {lang === 'ar' ? 'إجمالي الطلب' : 'Order Total'}
+                  </th>
+                </tr>
+              </thead>
+              <tbody
+                className={`divide-y ${
+                  isDarkMode ? 'divide-slate-800/70' : 'divide-slate-200/70'
+                }`}
+              >
+                {pdfReportRows.length === 0 ? (
+                  <tr>
+                    <td
+                      colSpan={6}
+                      className="py-4 text-center text-xs text-slate-500 font-bold"
+                    >
+                      {lang === 'ar'
+                        ? 'لا توجد طلبات ضمن الفترة المحددة.'
+                        : 'No orders found in the selected date range.'}
+                    </td>
+                  </tr>
+                ) : (
+                  pdfReportRows.map((row) => (
+                    <tr key={row.key}>
+                      <td className="py-2.5 px-2 font-bold">
+                        {row.customerName}
+                      </td>
+                      <td className="py-2.5 px-2" dir="ltr">
+                        {row.customerPhone}
+                      </td>
+                      <td className="py-2.5 px-2">{row.productsList}</td>
+                      <td className="py-2.5 px-2 font-black">
+                        {row.orderedQty}
+                      </td>
+                      <td className="py-2.5 px-2 font-bold">
+                        {row.remainingStock}
+                      </td>
+                      <td className="py-2.5 px-2 font-black text-emerald-500 whitespace-nowrap">
+                        {row.rowTotal.toLocaleString()} ج.م
+                      </td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+
+          <div
+            className={`flex flex-wrap justify-between items-center gap-2 pt-3 border-t text-sm font-black ${
+              isDarkMode ? 'border-slate-800' : 'border-slate-200'
+            }`}
+          >
+            <span>
+              {lang === 'ar'
+                ? 'إجمالي قيمة الطلبات خلال الفترة المحددة:'
+                : 'Total Sales During Selected Period:'}
+            </span>
+            <span className="text-lg text-emerald-500">
+              {periodTotalSales.toLocaleString()} ج.م
+            </span>
+          </div>
+        </div>
 
         {/* مراجعة كافة المنتجات وأرصدتها والتقارير */}
         <div className={`border rounded-3xl p-6 space-y-6 ${cardSurface}`}>
@@ -1791,7 +2414,7 @@ export default function AdminPage() {
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                تعديل الصنف والرصيد مباشرة ومتابعة الأصناف والكميات وتقارير الفئات
+                تعديل الصنف والرصيد مباشرة أو فتح التعديل الكامل للمنتج والصور
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -2002,19 +2625,26 @@ export default function AdminPage() {
                           <div className="flex items-center gap-2">
                             <button
                               type="button"
+                              onClick={() => handleStartEditProduct(prod)}
+                              className="px-2.5 py-1 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-xs font-bold text-amber-500 transition cursor-pointer whitespace-nowrap"
+                            >
+                              تعديل المنتج
+                            </button>
+                            <button
+                              type="button"
                               disabled={savingProductId === key}
                               onClick={() =>
-                                handleSaveProductStockAndCategory(prod)
+                                void handleSaveProductStockAndCategory(prod)
                               }
                               className="px-2.5 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/40 text-xs font-bold text-emerald-500 transition cursor-pointer disabled:opacity-60 whitespace-nowrap"
                             >
                               {savingProductId === key
                                 ? 'جاري الحفظ...'
-                                : 'حفظ التعديل'}
+                                : 'حفظ الرصيد'}
                             </button>
                             <button
                               type="button"
-                              onClick={() => handleDeleteProduct(prod.id)}
+                              onClick={() => void handleDeleteProduct(prod.id)}
                               className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 transition cursor-pointer"
                             >
                               حذف
@@ -2071,7 +2701,7 @@ export default function AdminPage() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => handleDeleteReview(rev.id)}
+                      onClick={() => void handleDeleteReview(rev.id)}
                       className="px-2.5 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/40 text-xs font-bold text-rose-500 transition cursor-pointer"
                     >
                       حذف
@@ -2086,9 +2716,7 @@ export default function AdminPage() {
 
         {/* طلبات الصيانة والطلبات */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div
-            className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}
-          >
+          <div className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}>
             <div className="flex flex-wrap justify-between items-center gap-2">
               <h2 className="text-lg font-black">
                 طلبات الصيانة ({filteredRepairs.length})
@@ -2112,64 +2740,72 @@ export default function AdminPage() {
               </p>
             ) : (
               <div className="space-y-3">
-                {filteredRepairs.map((r) => (
-                  <div
-                    key={r.id}
-                    className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${innerSurface}`}
-                  >
-                    <div className="flex justify-between items-center gap-2 font-bold text-amber-500">
-                      <span>{r.device_model}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleCopyCode(r.tracking_code)}
-                        className="hover:underline cursor-pointer"
-                      >
-                        {r.tracking_code}
-                      </button>
-                    </div>
-                    <p>{r.issue_description}</p>
+                {filteredRepairs.map((r) => {
+                  const rName = getCustomerName(r, 'غير محدد');
+                  const rPhone = getCustomerPhone(r);
+                  const rIssue = getRepairIssue(r);
+                  return (
                     <div
-                      className={`flex flex-wrap justify-between items-center gap-2 text-xs pt-1 ${
-                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                      }`}
+                      key={r.id}
+                      className={`p-4 rounded-2xl border text-xs sm:text-sm space-y-2 ${innerSurface}`}
                     >
-                      <div className="flex items-center gap-3">
-                        <span dir="ltr">{r.customer_phone || '—'}</span>
-                        <span>{formatDateArabic(r.created_at)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex justify-between items-center gap-2 font-bold text-amber-500">
+                        <span>{r.device_model}</span>
                         <button
                           type="button"
-                          onClick={() => setSelectedRepairId(r.id)}
-                          className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-500 transition cursor-pointer"
+                          onClick={() => void handleCopyCode(r.tracking_code)}
+                          className="hover:underline cursor-pointer"
                         >
-                          تفاصيل / إتمام
+                          {r.tracking_code}
                         </button>
-                        <select
-                          disabled={updatingStatusId === `repair-${r.id}`}
-                          value={r.status || ORDER_STAGES[0]}
-                          onChange={(e) =>
-                            handleUpdateRepairStatus(r.id, e.target.value)
-                          }
-                          className={`px-2.5 py-1.5 rounded-lg border text-emerald-500 font-bold text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
-                        >
-                          {ORDER_STAGES.map((stage) => (
-                            <option key={stage} value={stage}>
-                              {stage}
-                            </option>
-                          ))}
-                        </select>
+                      </div>
+                      <p>
+                        <strong>العميل:</strong> {rName}
+                      </p>
+                      <p>
+                        <strong>وصف العطل:</strong> {rIssue}
+                      </p>
+                      <div
+                        className={`flex flex-wrap justify-between items-center gap-2 text-xs pt-1 ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <span dir="ltr">{rPhone}</span>
+                          <span>{formatDateArabic(r.created_at)}</span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setSelectedRepairId(r.id)}
+                            className="px-2.5 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-xs font-bold text-sky-500 transition cursor-pointer"
+                          >
+                            تفاصيل / إتمام
+                          </button>
+                          <select
+                            disabled={updatingStatusId === `repair-${r.id}`}
+                            value={r.status || ORDER_STAGES[0]}
+                            onChange={(e) =>
+                              void handleUpdateRepairStatus(r.id, e.target.value)
+                            }
+                            className={`px-2.5 py-1.5 rounded-lg border text-emerald-500 font-bold text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
+                          >
+                            {ORDER_STAGES.map((stage) => (
+                              <option key={stage} value={stage}>
+                                {stage}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
                       </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>
 
-          <div
-            className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}
-          >
+          <div className={`border rounded-3xl p-6 space-y-4 ${cardSurface}`}>
             <div className="flex flex-wrap justify-between items-center gap-2">
               <h2 className="text-lg font-black">
                 الطلبات ({filteredOrders.length})
@@ -2179,7 +2815,7 @@ export default function AdminPage() {
                   type="text"
                   value={orderSearch}
                   onChange={(e) => setOrderSearch(e.target.value)}
-                  placeholder="بحث بكود أو هاتف..."
+                  placeholder="بحث بكود أو اسم أو هاتف..."
                   className={`px-3 py-1.5 rounded-xl border text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                 />
                 <select
@@ -2209,6 +2845,9 @@ export default function AdminPage() {
               <div className="space-y-3">
                 {filteredOrders.map((o) => {
                   const orderItems = parseOrderItems(o.items);
+                  const oCustomer = getCustomerName(o, 'عميل');
+                  const oPhone = getCustomerPhone(o);
+                  const oTotal = getOrderTotalAmount(o);
                   return (
                     <div
                       key={o.id}
@@ -2217,15 +2856,19 @@ export default function AdminPage() {
                       <div className="flex justify-between items-center gap-2 font-bold">
                         <button
                           type="button"
-                          onClick={() => handleCopyCode(o.tracking_code)}
+                          onClick={() => void handleCopyCode(o.tracking_code)}
                           className="text-emerald-500 hover:underline cursor-pointer"
                         >
                           {o.tracking_code}
                         </button>
                         <span className="text-amber-500">
-                          {Number(o.total_amount || 0).toLocaleString()} ج.م
+                          {oTotal.toLocaleString()} ج.م
                         </span>
                       </div>
+
+                      <p className="text-xs font-bold">
+                        العميل: <span>{oCustomer}</span>
+                      </p>
 
                       {orderItems.length > 0 && (
                         <div
@@ -2237,7 +2880,7 @@ export default function AdminPage() {
                               className="flex justify-between items-center gap-2"
                             >
                               <span className="font-bold">
-                                {item.name || 'منتج'}
+                                {item.name || item.product_name || 'منتج'}
                               </span>
                               <span
                                 className={
@@ -2258,7 +2901,7 @@ export default function AdminPage() {
                         }`}
                       >
                         <div className="flex items-center gap-3">
-                          <span>{o.customer_phone || 'بدون رقم هاتف'}</span>
+                          <span dir="ltr">{oPhone}</span>
                           <span>{formatDateArabic(o.created_at)}</span>
                         </div>
                         <div className="flex items-center gap-2">
@@ -2273,7 +2916,7 @@ export default function AdminPage() {
                             disabled={updatingStatusId === `order-${o.id}`}
                             value={o.status || ORDER_STAGES[0]}
                             onChange={(e) =>
-                              handleUpdateOrderStatus(o.id, e.target.value)
+                              void handleUpdateOrderStatus(o.id, e.target.value)
                             }
                             className={`px-2.5 py-1.5 rounded-lg border font-bold text-xs focus:outline-none focus:border-amber-400 ${inputSurface}`}
                           >
@@ -2297,7 +2940,7 @@ export default function AdminPage() {
       {/* نافذة تفاصيل طلب الشراء وإتمامه */}
       {activeOrder && (
         <div
-          dir="rtl"
+          dir={pageDir}
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div
@@ -2326,13 +2969,11 @@ export default function AdminPage() {
             >
               <p>
                 اسم العميل:{' '}
-                <strong>{activeOrder.customer_name || 'غير مسجل'}</strong>
+                <strong>{getCustomerName(activeOrder, 'غير مسجل')}</strong>
               </p>
               <p>
                 رقم الهاتف:{' '}
-                <strong dir="ltr">
-                  {activeOrder.customer_phone || 'غير مسجل'}
-                </strong>
+                <strong dir="ltr">{getCustomerPhone(activeOrder)}</strong>
               </p>
               {activeOrder.customer_address && (
                 <p>
@@ -2353,7 +2994,7 @@ export default function AdminPage() {
               <p>
                 الإجمالي:{' '}
                 <strong className="text-amber-500">
-                  {Number(activeOrder.total_amount || 0).toLocaleString()} ج.م
+                  {getOrderTotalAmount(activeOrder).toLocaleString()} ج.م
                 </strong>
               </p>
             </div>
@@ -2367,7 +3008,9 @@ export default function AdminPage() {
                   key={`modal-order-item-${idx}`}
                   className="flex justify-between items-center py-1 border-b border-slate-700/30 last:border-0"
                 >
-                  <span className="font-bold">{item.name || 'منتج'}</span>
+                  <span className="font-bold">
+                    {item.name || item.product_name || 'منتج'}
+                  </span>
                   <span>
                     {Number(item.quantity || 1)} ×{' '}
                     {Number(item.price || 0).toLocaleString()} ج.م
@@ -2378,11 +3021,13 @@ export default function AdminPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex flex-wrap gap-2">
-                {sanitizePhoneDigits(activeOrder.customer_phone) && (
+                {sanitizePhoneDigits(
+                  activeOrder.customer_phone || activeOrder.phone
+                ) && (
                   <>
                     <a
                       href={`tel:${sanitizePhoneDigits(
-                        activeOrder.customer_phone
+                        activeOrder.customer_phone || activeOrder.phone
                       )}`}
                       className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
                     >
@@ -2390,7 +3035,7 @@ export default function AdminPage() {
                     </a>
                     <a
                       href={`https://wa.me/${sanitizePhoneDigits(
-                        activeOrder.customer_phone
+                        activeOrder.customer_phone || activeOrder.phone
                       )}`}
                       target="_blank"
                       rel="noreferrer"
@@ -2406,7 +3051,7 @@ export default function AdminPage() {
                 type="button"
                 disabled={updatingStatusId === `order-${activeOrder.id}`}
                 onClick={() =>
-                  handleUpdateOrderStatus(activeOrder.id, 'تم الاستلام')
+                  void handleUpdateOrderStatus(activeOrder.id, 'تم الاستلام')
                 }
                 className="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-60"
               >
@@ -2420,7 +3065,7 @@ export default function AdminPage() {
       {/* نافذة تفاصيل طلب الصيانة وإتمامه */}
       {activeRepair && (
         <div
-          dir="rtl"
+          dir={pageDir}
           className="fixed inset-0 z-50 bg-black/75 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div
@@ -2453,19 +3098,16 @@ export default function AdminPage() {
                   {activeRepair.device_model}
                 </strong>
               </p>
-              {activeRepair.customer_name && (
-                <p>
-                  اسم العميل: <strong>{activeRepair.customer_name}</strong>
-                </p>
-              )}
               <p>
-                رقم الهاتف:{' '}
-                <strong dir="ltr">
-                  {activeRepair.customer_phone || 'غير مسجل'}
-                </strong>
+                اسم العميل:{' '}
+                <strong>{getCustomerName(activeRepair, 'غير محدد')}</strong>
               </p>
               <p>
-                وصف العطل: <strong>{activeRepair.issue_description}</strong>
+                رقم الهاتف:{' '}
+                <strong dir="ltr">{getCustomerPhone(activeRepair)}</strong>
+              </p>
+              <p>
+                وصف العطل: <strong>{getRepairIssue(activeRepair)}</strong>
               </p>
               <p>
                 الحالة الحالية:{' '}
@@ -2477,11 +3119,13 @@ export default function AdminPage() {
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
               <div className="flex flex-wrap gap-2">
-                {sanitizePhoneDigits(activeRepair.customer_phone) && (
+                {sanitizePhoneDigits(
+                  activeRepair.customer_phone || activeRepair.phone
+                ) && (
                   <>
                     <a
                       href={`tel:${sanitizePhoneDigits(
-                        activeRepair.customer_phone
+                        activeRepair.customer_phone || activeRepair.phone
                       )}`}
                       className="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white"
                     >
@@ -2489,7 +3133,7 @@ export default function AdminPage() {
                     </a>
                     <a
                       href={`https://wa.me/${sanitizePhoneDigits(
-                        activeRepair.customer_phone
+                        activeRepair.customer_phone || activeRepair.phone
                       )}`}
                       target="_blank"
                       rel="noreferrer"
@@ -2505,7 +3149,7 @@ export default function AdminPage() {
                 type="button"
                 disabled={updatingStatusId === `repair-${activeRepair.id}`}
                 onClick={() =>
-                  handleUpdateRepairStatus(activeRepair.id, 'تم الاستلام')
+                  void handleUpdateRepairStatus(activeRepair.id, 'تم الاستلام')
                 }
                 className="px-4 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs cursor-pointer disabled:opacity-60"
               >
