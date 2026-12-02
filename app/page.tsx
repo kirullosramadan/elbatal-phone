@@ -92,7 +92,8 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     id: 'phones_group',
     label: 'الهواتف',
     icon: '📱',
-    circleImage: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
+    circleImage:
+      'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_phones',
     matchCategories: ['phones', 'phones_new', 'phones_used'],
     subCategories: [
@@ -117,7 +118,8 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     id: 'chargers_cables_group',
     label: 'الشواحن والكابلات',
     icon: '🔌',
-    circleImage: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=240&q=80',
+    circleImage:
+      'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_chargers_cables',
     matchCategories: [
       'chargers_cables_type_c',
@@ -167,17 +169,15 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   },
   {
     id: 'mobile_accessories_group',
-    label: 'إكسسوارات وصوتيات',
-    icon: '🎧',
-    circleImage: 'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
+    label: 'الإكسسوارات',
+    icon: '🛡️',
+    circleImage:
+      'https://images.unsplash.com/photo-1601593346740-925612772716?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_mobile_accessories',
     matchCategories: [
       'accessories',
       'accessories_cases',
       'accessories_screens',
-      'audio_handsfree',
-      'audio_airpods',
-      'audio_speakers',
       'power_banks',
       'smart_watches',
     ],
@@ -189,9 +189,6 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
           'accessories',
           'accessories_cases',
           'accessories_screens',
-          'audio_handsfree',
-          'audio_airpods',
-          'audio_speakers',
           'power_banks',
           'smart_watches',
         ],
@@ -205,6 +202,32 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
         value: 'accessories_screens',
         label: 'إسكرينات',
         matchCategories: ['accessories_screens'],
+      },
+      {
+        value: 'power_banks',
+        label: 'باور بنك',
+        matchCategories: ['power_banks'],
+      },
+      {
+        value: 'smart_watches',
+        label: 'ساعات ذكية',
+        matchCategories: ['smart_watches'],
+      },
+    ],
+  },
+  {
+    id: 'audio_group',
+    label: 'الصوتيات',
+    icon: '🎧',
+    circleImage:
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
+    primaryFilterValue: 'group_audio',
+    matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers'],
+    subCategories: [
+      {
+        value: 'group_audio',
+        label: 'كل الصوتيات',
+        matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers'],
       },
       {
         value: 'audio_handsfree',
@@ -221,23 +244,14 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
         label: 'صب / سماعات',
         matchCategories: ['audio_speakers'],
       },
-      {
-        value: 'power_banks',
-        label: 'باور بنك',
-        matchCategories: ['power_banks'],
-      },
-      {
-        value: 'smart_watches',
-        label: 'ساعات ذكية',
-        matchCategories: ['smart_watches'],
-      },
     ],
   },
   {
     id: 'home_appliances_group',
-    label: 'الأدوات المنزلية',
+    label: 'الأجهزة المنزلية',
     icon: '🏠',
-    circleImage: 'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=240&q=80',
+    circleImage:
+      'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_home_appliances',
     matchCategories: [
       'home_appliances',
@@ -249,7 +263,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     subCategories: [
       {
         value: 'group_home_appliances',
-        label: 'كل الأدوات المنزلية',
+        label: 'كل الأجهزة المنزلية',
         matchCategories: [
           'home_appliances',
           'home_large',
@@ -284,7 +298,8 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     id: 'computer_laptop_group',
     label: 'الكمبيوتر واللاب توب',
     icon: '💻',
-    circleImage: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=240&q=80',
+    circleImage:
+      'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_computer_laptop',
     matchCategories: [
       'computer_laptop',
@@ -359,7 +374,8 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     id: 'gaming_group',
     label: 'الألعاب والإكسسوارات',
     icon: '🎮',
-    circleImage: 'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=240&q=80',
+    circleImage:
+      'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_gaming',
     matchCategories: [
       'gaming',
@@ -408,7 +424,9 @@ const QUICK_SUB_TABS: { value: string; label: string; icon: string }[] = [
   { value: 'all', label: 'الكل', icon: '🏪' },
   { value: 'group_phones', label: 'الهواتف', icon: '📱' },
   { value: 'group_chargers_cables', label: 'شواحن وكابلات', icon: '🔌' },
-  { value: 'group_home_appliances', label: 'أدوات منزلية', icon: '🏠' },
+  { value: 'group_mobile_accessories', label: 'الإكسسوارات', icon: '🛡️' },
+  { value: 'group_audio', label: 'الصوتيات', icon: '🎧' },
+  { value: 'group_home_appliances', label: 'الأجهزة المنزلية', icon: '🏠' },
   { value: 'group_computer_laptop', label: 'كمبيوتر ولاب توب', icon: '💻' },
   { value: 'group_gaming', label: 'ألعاب وإكسسوارات', icon: '🎮' },
 ];
@@ -430,11 +448,11 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   audio_speakers: 'صوتيات — صب / سماعات',
   power_banks: 'باور بنك',
   smart_watches: 'الساعات الذكية',
-  home_appliances: 'أدوات منزلية',
-  home_large: 'أدوات منزلية — أجهزة كبيرة',
-  home_small: 'أدوات منزلية — أجهزة صغيرة',
-  home_kitchen: 'أدوات منزلية — مطبخ',
-  home_cooling: 'أدوات منزلية — مراوح ومبردات',
+  home_appliances: 'أجهزة منزلية',
+  home_large: 'أجهزة منزلية — أجهزة كبيرة',
+  home_small: 'أجهزة منزلية — أجهزة صغيرة',
+  home_kitchen: 'أجهزة منزلية — مطبخ',
+  home_cooling: 'أجهزة منزلية — مراوح ومبردات',
   computer_laptop: 'كمبيوتر ولاب توب',
   laptops: 'كمبيوتر ولاب توب — لاب توب',
   mouse_keyboard: 'كمبيوتر ولاب توب — ماوس وكيبورد',
@@ -456,10 +474,11 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     id: 'promo-1',
     badge: 'عرض خاص • البطل ستور • البطل فون',
     title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
-    desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والأدوات المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
+    desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والإكسسوارات والصوتيات والأجهزة المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
     cta: 'تصفح المنتجات',
     targetId: 'products-section',
-    imageUrl: 'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=80',
+    imageUrl:
+      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=80',
     tag: 'هواتف وعروض',
   },
   {
@@ -469,7 +488,8 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     desc: 'سجّل طلب الصيانة إلكترونياً واحصل على كود تتبع لمتابعة حالة جهازك خطوة بخطوة.',
     cta: 'اطلب صيانة الآن',
     targetId: 'repair-section',
-    imageUrl: 'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=80',
+    imageUrl:
+      'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=80',
     tag: 'صيانة احترافية',
   },
   {
@@ -479,7 +499,8 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     desc: 'اطلب منتجاتك مباشرة من السلة وتابع حالة الطلب لحظة بلحظة عبر كود التتبع الخاص بك.',
     cta: 'تتبع طلبك',
     targetId: 'tracking-section',
-    imageUrl: 'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=900&q=80',
+    imageUrl:
+      'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=900&q=80',
     tag: 'توصيل سريع',
   },
 ];
@@ -597,7 +618,6 @@ export default function StoreHomePage() {
   );
   const [slideIndex, setSlideIndex] = useState(0);
 
-  // عروض وصور إعلانات مضافة من الأدمن
   const [customPromos, setCustomPromos] = useState<PromoSlide[]>([]);
   const [showPromoUploader, setShowPromoUploader] = useState(false);
   const [promoTitle, setPromoTitle] = useState('');
@@ -612,7 +632,6 @@ export default function StoreHomePage() {
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
 
-  // بيانات إتمام الشراء
   const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
   const [orderAddress, setOrderAddress] = useState('');
@@ -624,7 +643,6 @@ export default function StoreHomePage() {
   } | null>(null);
   const [orderError, setOrderError] = useState('');
 
-  // بيانات طلب الصيانة
   const [deviceModel, setDeviceModel] = useState('');
   const [issueDescription, setIssueDescription] = useState('');
   const [repairPhone, setRepairPhone] = useState('');
@@ -636,13 +654,11 @@ export default function StoreHomePage() {
   } | null>(null);
   const [repairError, setRepairError] = useState('');
 
-  // تتبع الطلبات
   const [trackCode, setTrackCode] = useState('');
   const [trackingLoading, setTrackingLoading] = useState(false);
   const [trackedItem, setTrackedItem] = useState<TrackedResult | null>(null);
   const [trackError, setTrackError] = useState('');
 
-  // التقييمات
   const [activeReviewProductId, setActiveReviewProductId] = useState<
     number | string | null
   >(null);
@@ -1433,18 +1449,11 @@ export default function StoreHomePage() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          {/* هوية المتجر على اليمين: اسم البطل ستور بالأسود البارز + رقم الهاتف فقط */}
+          {/* هوية المتجر على اليمين: اسم البطل ستور فقط */}
           <div className="shrink-0">
             <h1 className="text-xl sm:text-2xl font-black leading-tight text-black dark:text-white">
               <span className={brandHighlightClass}>البطل ستور</span>
             </h1>
-            <p
-              className={`text-xs sm:text-sm font-bold mt-0.5 ${
-                isDarkMode ? 'text-slate-300' : 'text-slate-700'
-              }`}
-            >
-              {STORE_PHONE_PRIMARY}
-            </p>
           </div>
 
           {/* شريط البحث */}
@@ -1459,7 +1468,7 @@ export default function StoreHomePage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث عن موبايل، شاحن، كابل، أدوات منزلية، لاب توب، ألعاب..."
+              placeholder="ابحث عن موبايل، شاحن، كابل، إكسسوارات، صوتيات، أجهزة منزلية، لاب توب، ألعاب..."
               className={`w-full px-4 py-2.5 text-xs sm:text-sm focus:outline-none ${
                 isDarkMode
                   ? 'bg-[#1e293b] text-white placeholder:text-slate-400'
@@ -1471,11 +1480,7 @@ export default function StoreHomePage() {
             </span>
           </div>
 
-          {/* عناصر التنقل بنفس الصف من اليمين إلى اليسار:
-              1. مفتاح تبديل الوضع النهاري والليلي
-              2. قسم الصيانة
-              3. المنتجات
-              4. تتبع طلبك */}
+          {/* عناصر التنقل */}
           <nav className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
             <button
               type="button"
@@ -1598,7 +1603,7 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        {/* 1. رفع البانر الإعلاني المتحرك للأعلى مكان شبكة الأيقونات */}
+        {/* 1. بانر الإعلانات المتحرك */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
             <div className="space-y-2">
@@ -1609,8 +1614,8 @@ export default function StoreHomePage() {
                 عروض الكاش والفحص الفوري قبل الاستلام
               </h2>
               <p className="text-xs text-slate-200 leading-relaxed">
-                أحدث الهواتف الذكية والإكسسوارات الأصلية واللابتوب والألعاب
-                بأسعار تنافسية وضمان واضح.
+                أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية
+                واللابتوب والألعاب بأسعار تنافسية وضمان واضح.
               </p>
             </div>
             <a
@@ -1621,7 +1626,6 @@ export default function StoreHomePage() {
             </a>
           </div>
 
-          {/* بطاقة العرض الوسطى مع بوستر/صورة حقيقية وإبراز اسم البطل فون */}
           <div
             className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 transition-colors ${
               isDarkMode
@@ -1783,7 +1787,7 @@ export default function StoreHomePage() {
               : 'bg-white border-slate-200'
           }`}
         >
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-4 items-center justify-items-center">
+          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
             {circleCategories.map((group) => {
               const isSelected = activeGroupId === group.id;
               return (
@@ -3145,7 +3149,7 @@ export default function StoreHomePage() {
               </li>
               <li>
                 <a href="#products-section" className="hover:text-[#4ade80]">
-                  أدوات منزلية وكمبيوتر ولاب توب
+                  إكسسوارات وصوتيات وأجهزة منزلية ولاب توب
                 </a>
               </li>
               <li>
