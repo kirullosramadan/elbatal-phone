@@ -58,12 +58,14 @@ interface PromoSlide {
 interface SubCategoryItem {
   value: string;
   label: string;
+  labelEn: string;
   matchCategories: string[];
 }
 
 interface MainCategoryGroup {
   id: string;
   label: string;
+  labelEn: string;
   icon: string;
   circleImage: string;
   primaryFilterValue: string;
@@ -71,17 +73,22 @@ interface MainCategoryGroup {
   subCategories: SubCategoryItem[];
 }
 
+type UiLang = 'ar' | 'en';
+
 const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
 const CUSTOM_PROMOS_STORAGE_KEY = 'elbatal_phone_custom_promos_v1';
 const THEME_STORAGE_KEY = 'elbatal_phone_theme_mode_v1';
+const LANG_STORAGE_KEY = 'elbatal_phone_lang_v1';
 const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024;
 const STORE_PHONE_PRIMARY = '01070022015';
+const STORE_PHONE_SECONDARY = '01226223349';
 const STORE_WHATSAPP_URL = 'https://wa.me/201070022015';
 
 const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'all',
     label: 'الكل',
+    labelEn: 'All',
     icon: '🏪',
     circleImage: '/images/ab-logo.png',
     primaryFilterValue: 'all',
@@ -91,6 +98,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'phones_group',
     label: 'الهواتف',
+    labelEn: 'Phones',
     icon: '📱',
     circleImage:
       'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
@@ -100,16 +108,19 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_phones',
         label: 'كل الهواتف',
+        labelEn: 'All Phones',
         matchCategories: ['phones', 'phones_new', 'phones_used'],
       },
       {
         value: 'phones_new',
         label: 'موبايلات جديدة',
+        labelEn: 'New Phones',
         matchCategories: ['phones_new'],
       },
       {
         value: 'phones_used',
         label: 'موبايلات مستعملة',
+        labelEn: 'Used Phones',
         matchCategories: ['phones_used'],
       },
     ],
@@ -117,6 +128,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'chargers_cables_group',
     label: 'الشواحن والكابلات',
+    labelEn: 'Chargers & Cables',
     icon: '🔌',
     circleImage:
       'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=240&q=80',
@@ -132,6 +144,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_chargers_cables',
         label: 'الكل (شواحن وكابلات)',
+        labelEn: 'All Chargers & Cables',
         matchCategories: [
           'chargers_cables_type_c',
           'chargers_cables_iphone',
@@ -143,26 +156,31 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'chargers_cables_type_c',
         label: 'تايب سي',
+        labelEn: 'Type-C',
         matchCategories: ['chargers_cables_type_c'],
       },
       {
         value: 'chargers_cables_iphone',
         label: 'آيفون',
+        labelEn: 'iPhone',
         matchCategories: ['chargers_cables_iphone'],
       },
       {
         value: 'chargers_cables_micro',
         label: 'ميكرو',
+        labelEn: 'Micro USB',
         matchCategories: ['chargers_cables_micro'],
       },
       {
         value: 'car_chargers',
         label: 'شواحن سيارات',
+        labelEn: 'Car Chargers',
         matchCategories: ['car_chargers'],
       },
       {
         value: 'cables',
         label: 'كابلات',
+        labelEn: 'Cables',
         matchCategories: ['cables'],
       },
     ],
@@ -170,6 +188,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'mobile_accessories_group',
     label: 'الإكسسوارات',
+    labelEn: 'Accessories',
     icon: '🛡️',
     circleImage:
       'https://images.unsplash.com/photo-1601593346740-925612772716?auto=format&fit=crop&w=240&q=80',
@@ -185,6 +204,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_mobile_accessories',
         label: 'كل الإكسسوارات',
+        labelEn: 'All Accessories',
         matchCategories: [
           'accessories',
           'accessories_cases',
@@ -196,21 +216,25 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'accessories_cases',
         label: 'جرابات',
+        labelEn: 'Cases',
         matchCategories: ['accessories_cases'],
       },
       {
         value: 'accessories_screens',
         label: 'إسكرينات',
+        labelEn: 'Screen Protectors',
         matchCategories: ['accessories_screens'],
       },
       {
         value: 'power_banks',
         label: 'باور بنك',
+        labelEn: 'Power Banks',
         matchCategories: ['power_banks'],
       },
       {
         value: 'smart_watches',
         label: 'ساعات ذكية',
+        labelEn: 'Smart Watches',
         matchCategories: ['smart_watches'],
       },
     ],
@@ -218,6 +242,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'audio_group',
     label: 'الصوتيات',
+    labelEn: 'Audio',
     icon: '🎧',
     circleImage:
       'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
@@ -227,21 +252,25 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_audio',
         label: 'كل الصوتيات',
+        labelEn: 'All Audio',
         matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers'],
       },
       {
         value: 'audio_handsfree',
         label: 'هاند فري',
+        labelEn: 'Handsfree',
         matchCategories: ['audio_handsfree'],
       },
       {
         value: 'audio_airpods',
         label: 'إيربودز',
+        labelEn: 'AirPods',
         matchCategories: ['audio_airpods'],
       },
       {
         value: 'audio_speakers',
         label: 'صب / سماعات',
+        labelEn: 'Speakers',
         matchCategories: ['audio_speakers'],
       },
     ],
@@ -249,6 +278,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'home_appliances_group',
     label: 'الأجهزة المنزلية',
+    labelEn: 'Home Appliances',
     icon: '🏠',
     circleImage:
       'https://images.unsplash.com/photo-1556911220-bff31c812dba?auto=format&fit=crop&w=240&q=80',
@@ -264,6 +294,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_home_appliances',
         label: 'كل الأجهزة المنزلية',
+        labelEn: 'All Home Appliances',
         matchCategories: [
           'home_appliances',
           'home_large',
@@ -275,21 +306,25 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'home_large',
         label: 'أجهزة منزلية كبيرة',
+        labelEn: 'Large Appliances',
         matchCategories: ['home_large'],
       },
       {
         value: 'home_small',
         label: 'أجهزة منزلية صغيرة',
+        labelEn: 'Small Appliances',
         matchCategories: ['home_small'],
       },
       {
         value: 'home_kitchen',
         label: 'أجهزة مطبخ',
+        labelEn: 'Kitchen Appliances',
         matchCategories: ['home_kitchen'],
       },
       {
         value: 'home_cooling',
         label: 'مراوح ومبردات',
+        labelEn: 'Fans & Coolers',
         matchCategories: ['home_cooling'],
       },
     ],
@@ -297,6 +332,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'computer_laptop_group',
     label: 'الكمبيوتر واللاب توب',
+    labelEn: 'Computer & Laptop',
     icon: '💻',
     circleImage:
       'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=240&q=80',
@@ -316,6 +352,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_computer_laptop',
         label: 'كل قسم الكمبيوتر واللاب توب',
+        labelEn: 'All Computer & Laptop',
         matchCategories: [
           'computer_laptop',
           'laptops',
@@ -331,41 +368,49 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'laptops',
         label: 'لاب توب',
+        labelEn: 'Laptops',
         matchCategories: ['laptops'],
       },
       {
         value: 'mouse_keyboard',
         label: 'ماوس وكيبورد',
+        labelEn: 'Mouse & Keyboard',
         matchCategories: ['mouse_keyboard'],
       },
       {
         value: 'laptop_bags',
         label: 'شنط',
+        labelEn: 'Bags',
         matchCategories: ['laptop_bags'],
       },
       {
         value: 'external_hdd',
         label: 'هارد خارجي',
+        labelEn: 'External HDD',
         matchCategories: ['external_hdd'],
       },
       {
         value: 'monitors',
         label: 'شاشات',
+        labelEn: 'Monitors',
         matchCategories: ['monitors'],
       },
       {
         value: 'routers',
         label: 'راوتر',
+        labelEn: 'Routers',
         matchCategories: ['routers'],
       },
       {
         value: 'printers',
         label: 'طابعات',
+        labelEn: 'Printers',
         matchCategories: ['printers'],
       },
       {
         value: 'cctv_cameras',
         label: 'كاميرات مراقبة',
+        labelEn: 'CCTV Cameras',
         matchCategories: ['cctv_cameras'],
       },
     ],
@@ -373,6 +418,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
     id: 'gaming_group',
     label: 'الألعاب والإكسسوارات',
+    labelEn: 'Gaming & Accessories',
     icon: '🎮',
     circleImage:
       'https://images.unsplash.com/photo-1606144042614-b2417e99c4e3?auto=format&fit=crop&w=240&q=80',
@@ -388,6 +434,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'group_gaming',
         label: 'كل قسم الألعاب',
+        labelEn: 'All Gaming',
         matchCategories: [
           'gaming',
           'playstation',
@@ -399,36 +446,65 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       {
         value: 'playstation',
         label: 'بلايستيشن',
+        labelEn: 'PlayStation',
         matchCategories: ['playstation'],
       },
       {
         value: 'game_controllers',
         label: 'أذرع التحكم',
+        labelEn: 'Controllers',
         matchCategories: ['game_controllers'],
       },
       {
         value: 'game_discs',
         label: 'أسطوانات اللعب',
+        labelEn: 'Game Discs',
         matchCategories: ['game_discs'],
       },
       {
         value: 'gaming_accessories',
         label: 'إكسسوار الألعاب',
+        labelEn: 'Gaming Gear',
         matchCategories: ['gaming_accessories'],
       },
     ],
   },
 ];
 
-const QUICK_SUB_TABS: { value: string; label: string; icon: string }[] = [
-  { value: 'all', label: 'الكل', icon: '🏪' },
-  { value: 'group_phones', label: 'الهواتف', icon: '📱' },
-  { value: 'group_chargers_cables', label: 'شواحن وكابلات', icon: '🔌' },
-  { value: 'group_mobile_accessories', label: 'الإكسسوارات', icon: '🛡️' },
-  { value: 'group_audio', label: 'الصوتيات', icon: '🎧' },
-  { value: 'group_home_appliances', label: 'الأجهزة المنزلية', icon: '🏠' },
-  { value: 'group_computer_laptop', label: 'كمبيوتر ولاب توب', icon: '💻' },
-  { value: 'group_gaming', label: 'ألعاب وإكسسوارات', icon: '🎮' },
+const QUICK_SUB_TABS: { value: string; label: string; labelEn: string; icon: string }[] = [
+  { value: 'all', label: 'الكل', labelEn: 'All', icon: '🏪' },
+  { value: 'group_phones', label: 'الهواتف', labelEn: 'Phones', icon: '📱' },
+  {
+    value: 'group_chargers_cables',
+    label: 'شواحن وكابلات',
+    labelEn: 'Chargers & Cables',
+    icon: '🔌',
+  },
+  {
+    value: 'group_mobile_accessories',
+    label: 'الإكسسوارات',
+    labelEn: 'Accessories',
+    icon: '🛡️',
+  },
+  { value: 'group_audio', label: 'الصوتيات', labelEn: 'Audio', icon: '🎧' },
+  {
+    value: 'group_home_appliances',
+    label: 'الأجهزة المنزلية',
+    labelEn: 'Home Appliances',
+    icon: '🏠',
+  },
+  {
+    value: 'group_computer_laptop',
+    label: 'كمبيوتر ولاب توب',
+    labelEn: 'Computer & Laptop',
+    icon: '💻',
+  },
+  {
+    value: 'group_gaming',
+    label: 'ألعاب وإكسسوارات',
+    labelEn: 'Gaming & Gear',
+    icon: '🎮',
+  },
 ];
 
 const CATEGORY_LABELS_MAP: Record<string, string> = {
@@ -509,30 +585,38 @@ const REPAIR_STEPS = [
   {
     step: '01',
     title: 'استلام وتسجيل الجهاز',
+    titleEn: 'Device Intake & Registration',
     detail: 'تسجيل موديل الجهاز وتفاصيل العطل واستلام كود تتبع فوري.',
+    detailEn: 'Log device model and fault details with an instant tracking code.',
   },
   {
     step: '02',
     title: 'الفحص والتشخيص الهندسي',
+    titleEn: 'Engineering Diagnostics',
     detail: 'فحص الدوائر ومسارات الفولتية والتيار لتحديد سبب العطل بدقة.',
+    detailEn: 'Inspect circuits, voltage rails, and current draw accurately.',
   },
   {
     step: '03',
     title: 'الصيانة والاختبار النهائي',
+    titleEn: 'Repair & Quality Test',
     detail: 'إجراء الصيانة المطلوبة واختبار كافة الوظائف قبل التسليم.',
+    detailEn: 'Complete the repair and verify all functions prior to handover.',
   },
   {
     step: '04',
     title: 'التسليم أو التوصيل',
+    titleEn: 'Pickup or Home Delivery',
     detail: 'استلام الجهاز من الفرع أو توصيله عبر خدمة التوصيل المنزلي.',
+    detailEn: 'Collect from the shop or receive via home delivery.',
   },
 ];
 
-const TRACKING_STAGES = [
-  'قيد المراجعة',
-  'قيد التنفيذ / الصيانة',
-  'في مرحلة التوصيل',
-  'تم الاستلام',
+const TRACKING_STAGES: { ar: string; en: string }[] = [
+  { ar: 'قيد المراجعة', en: 'Under Review' },
+  { ar: 'قيد التنفيذ / الصيانة', en: 'In Progress / Repair' },
+  { ar: 'في مرحلة التوصيل', en: 'Out for Delivery' },
+  { ar: 'تم الاستلام', en: 'Delivered / Completed' },
 ];
 
 const FEATURED_BRANDS = [
@@ -551,20 +635,34 @@ const FEATURED_BRANDS = [
 
 function getStageIndex(status?: string | null): number {
   const normalized = (status || '').trim();
-  const exactIndex = TRACKING_STAGES.indexOf(normalized);
+  const exactIndex = TRACKING_STAGES.findIndex(
+    (s) => s.ar === normalized || s.en.toLowerCase() === normalized.toLowerCase()
+  );
   if (exactIndex !== -1) return exactIndex;
 
-  if (normalized.includes('تم الاستلام') || normalized.includes('مكتمل')) {
+  if (
+    normalized.includes('تم الاستلام') ||
+    normalized.includes('مكتمل') ||
+    normalized.toLowerCase().includes('deliver') ||
+    normalized.toLowerCase().includes('complet')
+  ) {
     return 3;
   }
-  if (normalized.includes('توصيل') || normalized.includes('شحن')) {
+  if (
+    normalized.includes('توصيل') ||
+    normalized.includes('شحن') ||
+    normalized.toLowerCase().includes('ship') ||
+    normalized.toLowerCase().includes('delivery')
+  ) {
     return 2;
   }
   if (
     normalized.includes('تنفيذ') ||
     normalized.includes('صيانة') ||
     normalized.includes('تجهيز') ||
-    normalized.includes('فحص')
+    normalized.includes('فحص') ||
+    normalized.toLowerCase().includes('repair') ||
+    normalized.toLowerCase().includes('progress')
   ) {
     return 1;
   }
@@ -600,20 +698,50 @@ function matchesSelectedCategory(
   return productCategory === selectedValue;
 }
 
+function StoreLogoBadge({ lang }: { lang: UiLang }) {
+  const [imgFailed, setImgFailed] = useState(false);
+  const titleText =
+    lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE • ELBATAL PHONE';
+
+  return (
+    <div className="inline-flex items-center gap-2.5 shrink-0">
+      <div className="w-10 h-10 rounded-xl bg-[#16a34a] text-white font-black text-sm flex items-center justify-center overflow-hidden border border-emerald-500/40 shadow-xs shrink-0">
+        {!imgFailed ? (
+          <img
+            src="/images/ab-logo.png"
+            alt={titleText}
+            onError={() => setImgFailed(true)}
+            className="w-full h-full object-contain bg-white p-0.5"
+          />
+        ) : (
+          <span>AB</span>
+        )}
+      </div>
+      <div className="leading-tight">
+        <span className="block text-base sm:text-xl font-black text-black dark:text-white">
+          {lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE'}
+        </span>
+        <span className="block text-[11px] font-bold text-[#16a34a]">
+          {lang === 'ar' ? 'البطل فون • ELBATAL PHONE' : 'ELBATAL PHONE • البطل فون'}
+        </span>
+      </div>
+    </div>
+  );
+}
+
 export default function StoreHomePage() {
   const supabase = useMemo(() => createClient(), []);
   const [isAdminUser, setIsAdminUser] = useState(false);
   const [currentYear, setCurrentYear] = useState('2026');
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [lang, setLang] = useState<UiLang>('ar');
 
   const [products, setProducts] = useState<ProductRecord[]>([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
-  // القسم المثبّت بالضغط (يظل ثابتاً حتى اختيار قسم رئيسي آخر أو الضغط على "الكل")
   const [pinnedGroupId, setPinnedGroupId] = useState<string>('all');
-  // القسم الذي يمر عليه الماوس مؤقتاً (Hover preview)
   const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -680,6 +808,10 @@ export default function StoreHomePage() {
       if (savedTheme === 'dark') {
         setIsDarkMode(true);
       }
+      const savedLang = localStorage.getItem(LANG_STORAGE_KEY);
+      if (savedLang === 'en' || savedLang === 'ar') {
+        setLang(savedLang);
+      }
     } catch {
       // تجاهل أخطاء التخزين المحلي
     }
@@ -690,6 +822,18 @@ export default function StoreHomePage() {
       const next = !prev;
       try {
         localStorage.setItem(THEME_STORAGE_KEY, next ? 'dark' : 'light');
+      } catch {
+        // تجاهل أخطاء التخزين المحلي
+      }
+      return next;
+    });
+  };
+
+  const toggleLanguage = () => {
+    setLang((prev) => {
+      const next: UiLang = prev === 'ar' ? 'en' : 'ar';
+      try {
+        localStorage.setItem(LANG_STORAGE_KEY, next);
       } catch {
         // تجاهل أخطاء التخزين المحلي
       }
@@ -801,23 +945,30 @@ export default function StoreHomePage() {
       .slice(0, 4)
       .map((p) => ({
         id: `prod-slide-${p.id}`,
-        badge: 'منتج مميز • البطل فون',
-        title: `${p.name || 'منتج'} — ${Number(p.price || 0).toLocaleString()} ج.م`,
+        badge:
+          lang === 'ar'
+            ? 'منتج مميز • البطل ستور • البطل فون'
+            : 'Featured • Elbatal Store • Elbatal Phone',
+        title: `${p.name || (lang === 'ar' ? 'منتج' : 'Product')} — ${Number(
+          p.price || 0
+        ).toLocaleString()} ${lang === 'ar' ? 'ج.م' : 'EGP'}`,
         desc:
           p.description ||
-          'متوفر في البطل فون بضمان وفحص شامل وإمكانية التوصيل.',
-        cta: 'عرض المنتج',
+          (lang === 'ar'
+            ? 'متوفر في البطل ستور • البطل فون بضمان وفحص شامل وإمكانية التوصيل.'
+            : 'Available at Elbatal Store • Elbatal Phone with inspection, warranty, and delivery.'),
+        cta: lang === 'ar' ? 'عرض المنتج' : 'View Product',
         targetId: 'products-section',
         imageUrl: p.image_url,
         tag:
           p.category_label ||
           CATEGORY_LABELS_MAP[p.category] ||
           p.category ||
-          'عرض منتج',
+          (lang === 'ar' ? 'عرض منتج' : 'Offer'),
       }));
 
     return [...customPromos, ...ANNOUNCEMENTS, ...productSlides];
-  }, [customPromos, products]);
+  }, [customPromos, products, lang]);
 
   useEffect(() => {
     let mounted = true;
@@ -877,7 +1028,9 @@ export default function StoreHomePage() {
     if (file.size > MAX_PROMO_IMAGE_BYTES) {
       setPromoFeedbackIsError(true);
       setPromoFeedback(
-        'حجم الصورة كبير جداً (الحد الأقصى 1.5 ميجابايت). استخدم صورة أصغر أو رابطاً مباشراً.'
+        lang === 'ar'
+          ? 'حجم الصورة كبير جداً (الحد الأقصى 1.5 ميجابايت). استخدم صورة أصغر أو رابطاً مباشراً.'
+          : 'Image size exceeds 1.5MB. Please use a smaller image or direct URL.'
       );
       e.target.value = '';
       return;
@@ -899,7 +1052,11 @@ export default function StoreHomePage() {
 
     if (!promoTitle.trim()) {
       setPromoFeedbackIsError(true);
-      setPromoFeedback('يرجى كتابة عنوان العرض أو الإعلان.');
+      setPromoFeedback(
+        lang === 'ar'
+          ? 'يرجى كتابة عنوان العرض أو الإعلان.'
+          : 'Please enter a promo title.'
+      );
       return;
     }
 
@@ -907,15 +1064,21 @@ export default function StoreHomePage() {
     try {
       const newSlide: PromoSlide = {
         id: `custom-${Date.now()}`,
-        badge: promoBadge.trim() || 'عرض جديد • البطل فون',
+        badge:
+          promoBadge.trim() ||
+          (lang === 'ar'
+            ? 'عرض جديد • البطل ستور • البطل فون'
+            : 'New Offer • Elbatal Store • Elbatal Phone'),
         title: promoTitle.trim(),
         desc:
           promoDesc.trim() ||
-          'عرض ترويجي جديد من متجر البطل فون — تواصل معنا أو اطلب الآن.',
-        cta: 'اكتشف العرض',
+          (lang === 'ar'
+            ? 'عرض ترويجي جديد من البطل ستور • البطل فون — تواصل معنا أو اطلب الآن.'
+            : 'New promotional offer from Elbatal Store • Elbatal Phone.'),
+        cta: lang === 'ar' ? 'اكتشف العرض' : 'Explore Offer',
         targetId: promoTargetId || 'products-section',
         imageUrl: promoImageUrl.trim() || null,
-        tag: 'عرض الأدمن',
+        tag: lang === 'ar' ? 'عرض الأدمن' : 'Admin Offer',
         isCustom: true,
       };
 
@@ -930,7 +1093,9 @@ export default function StoreHomePage() {
       } catch {
         setPromoFeedbackIsError(true);
         setPromoFeedback(
-          'تمت إضافة العرض مؤقتاً لكن تعذر حفظه في التخزين المحلي لصغر المساحة.'
+          lang === 'ar'
+            ? 'تمت إضافة العرض مؤقتاً لكن تعذر حفظه في التخزين المحلي لصغر المساحة.'
+            : 'Added temporarily; local storage quota reached.'
         );
       }
 
@@ -951,7 +1116,11 @@ export default function StoreHomePage() {
       setPromoTitle('');
       setPromoDesc('');
       setPromoImageUrl('');
-      setPromoFeedback('تمت إضافة صورة العرض إلى الشريط المتحرك بنجاح!');
+      setPromoFeedback(
+        lang === 'ar'
+          ? 'تمت إضافة صورة العرض إلى الشريط المتحرك بنجاح!'
+          : 'Promo slide added to the carousel!'
+      );
     } finally {
       setPromoSaving(false);
     }
@@ -968,9 +1137,6 @@ export default function StoreHomePage() {
     }
   };
 
-  // القسم الظاهر في شريط الأقسام الفرعية:
-  // أثناء المرور بالماوس (hoveredGroupId) يعرض قسم المعاينة؛
-  // وبعد خروج الماوس يعود إلى القسم المثبّت بالضغط (pinnedGroupId).
   const displayedSubGroup = useMemo(() => {
     const targetId = hoveredGroupId ?? pinnedGroupId;
     return (
@@ -1074,17 +1240,29 @@ export default function StoreHomePage() {
     setOrderResult(null);
 
     if (cart.length === 0) {
-      setOrderError('السلة فارغة؛ أضف منتجاً واحداً على الأقل لإتمام الطلب.');
+      setOrderError(
+        lang === 'ar'
+          ? 'السلة فارغة؛ أضف منتجاً واحداً على الأقل لإتمام الطلب.'
+          : 'Your cart is empty. Add at least one item to checkout.'
+      );
       return;
     }
 
     if (!isValidPhoneNumber(orderPhone)) {
-      setOrderError('يرجى إدخال رقم هاتف صحيح * للتواصل والتوصيل.');
+      setOrderError(
+        lang === 'ar'
+          ? 'يرجى إدخال رقم هاتف صحيح * للتواصل والتوصيل.'
+          : 'Please enter a valid phone number * for contact and delivery.'
+      );
       return;
     }
 
     if (orderAddress.trim().length < 5) {
-      setOrderError('يرجى كتابة العنوان بالتفصيل * لإتمام الطلب.');
+      setOrderError(
+        lang === 'ar'
+          ? 'يرجى كتابة العنوان بالتفصيل * لإتمام الطلب.'
+          : 'Please enter a detailed delivery address *.'
+      );
       return;
     }
 
@@ -1117,7 +1295,12 @@ export default function StoreHomePage() {
 
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        setOrderError(data.error || 'تعذر إرسال الطلب، حاول مرة أخرى.');
+        setOrderError(
+          data.error ||
+            (lang === 'ar'
+              ? 'تعذر إرسال الطلب، حاول مرة أخرى.'
+              : 'Could not submit order, please try again.')
+        );
         return;
       }
 
@@ -1134,7 +1317,11 @@ export default function StoreHomePage() {
       setOrderAddress('');
       setOrderNotes('');
     } catch {
-      setOrderError('حدث خطأ في الاتصال أثناء إرسال الطلب.');
+      setOrderError(
+        lang === 'ar'
+          ? 'حدث خطأ في الاتصال أثناء إرسال الطلب.'
+          : 'Network error while submitting order.'
+      );
     } finally {
       setOrderSubmitting(false);
     }
@@ -1146,12 +1333,20 @@ export default function StoreHomePage() {
     setRepairResult(null);
 
     if (!isValidPhoneNumber(repairPhone)) {
-      setRepairError('يرجى إدخال رقم هاتف صحيح * للعميل.');
+      setRepairError(
+        lang === 'ar'
+          ? 'يرجى إدخال رقم هاتف صحيح * للعميل.'
+          : 'Please enter a valid customer phone number *.'
+      );
       return;
     }
 
     if (repairAddress.trim().length < 5) {
-      setRepairError('يرجى كتابة العنوان بالتفصيل * لطلب الصيانة.');
+      setRepairError(
+        lang === 'ar'
+          ? 'يرجى كتابة العنوان بالتفصيل * لطلب الصيانة.'
+          : 'Please enter a detailed address * for the repair request.'
+      );
       return;
     }
 
@@ -1221,7 +1416,10 @@ export default function StoreHomePage() {
 
           if (fallbackError) {
             setRepairError(
-              fallbackError.message || 'تعذر تسجيل طلب الصيانة في قاعدة البيانات.'
+              fallbackError.message ||
+                (lang === 'ar'
+                  ? 'تعذر تسجيل طلب الصيانة في قاعدة البيانات.'
+                  : 'Could not save repair request to database.')
             );
             return;
           }
@@ -1237,15 +1435,25 @@ export default function StoreHomePage() {
         kind: 'repair',
         tracking_code: code,
         status,
-        title: `طلب صيانة: ${trimmedModel}`,
-        subtitle: `${composedIssue} • العنوان: ${trimmedAddress}`,
+        title:
+          lang === 'ar'
+            ? `طلب صيانة: ${trimmedModel}`
+            : `Repair Request: ${trimmedModel}`,
+        subtitle:
+          lang === 'ar'
+            ? `${composedIssue} • العنوان: ${trimmedAddress}`
+            : `${composedIssue} • Address: ${trimmedAddress}`,
       });
       setDeviceModel('');
       setIssueDescription('');
       setRepairPhone('');
       setRepairAddress('');
     } catch {
-      setRepairError('حدث خطأ في الاتصال أثناء تسجيل طلب الصيانة.');
+      setRepairError(
+        lang === 'ar'
+          ? 'حدث خطأ في الاتصال أثناء تسجيل طلب الصيانة.'
+          : 'Network error while submitting repair request.'
+      );
     } finally {
       setRepairSubmitting(false);
     }
@@ -1258,7 +1466,11 @@ export default function StoreHomePage() {
     setTrackedItem(null);
 
     if (!code) {
-      setTrackError('يرجى إدخال كود التتبع أولاً.');
+      setTrackError(
+        lang === 'ar'
+          ? 'يرجى إدخال كود التتبع أولاً.'
+          : 'Please enter a tracking code first.'
+      );
       return;
     }
 
@@ -1281,14 +1493,14 @@ export default function StoreHomePage() {
             kind: 'order',
             tracking_code: orderRow.tracking_code,
             status: orderRow.status || 'قيد المراجعة',
-            title: 'طلب شراء منتجات',
+            title: lang === 'ar' ? 'طلب شراء منتجات' : 'Product Order',
             subtitle:
               [
                 orderRow.customer_phone
-                  ? `هاتف العميل: ${orderRow.customer_phone}`
+                  ? `${lang === 'ar' ? 'هاتف العميل' : 'Phone'}: ${orderRow.customer_phone}`
                   : null,
                 orderRow.customer_address
-                  ? `العنوان: ${orderRow.customer_address}`
+                  ? `${lang === 'ar' ? 'العنوان' : 'Address'}: ${orderRow.customer_address}`
                   : null,
               ]
                 .filter(Boolean)
@@ -1308,7 +1520,10 @@ export default function StoreHomePage() {
             kind: 'repair',
             tracking_code: repairRow.tracking_code,
             status: repairRow.status || 'قيد المراجعة',
-            title: `طلب صيانة: ${repairRow.device_model || 'جهاز'}`,
+            title:
+              lang === 'ar'
+                ? `طلب صيانة: ${repairRow.device_model || 'جهاز'}`
+                : `Repair Request: ${repairRow.device_model || 'Device'}`,
             subtitle:
               repairRow.issue || repairRow.issue_description || undefined,
             created_at: repairRow.created_at,
@@ -1335,14 +1550,14 @@ export default function StoreHomePage() {
           kind: 'order',
           tracking_code: orderRes.data.tracking_code,
           status: orderRes.data.status || 'قيد المراجعة',
-          title: 'طلب شراء منتجات',
+          title: lang === 'ar' ? 'طلب شراء منتجات' : 'Product Order',
           subtitle:
             [
               orderRes.data.customer_phone
-                ? `هاتف العميل: ${orderRes.data.customer_phone}`
+                ? `${lang === 'ar' ? 'هاتف العميل' : 'Phone'}: ${orderRes.data.customer_phone}`
                 : null,
               orderRes.data.customer_address
-                ? `العنوان: ${orderRes.data.customer_address}`
+                ? `${lang === 'ar' ? 'العنوان' : 'Address'}: ${orderRes.data.customer_address}`
                 : null,
             ]
               .filter(Boolean)
@@ -1358,7 +1573,10 @@ export default function StoreHomePage() {
           kind: 'repair',
           tracking_code: legacyRepairRes.data.tracking_code,
           status: legacyRepairRes.data.status || 'قيد المراجعة',
-          title: `طلب صيانة: ${legacyRepairRes.data.device_model}`,
+          title:
+            lang === 'ar'
+              ? `طلب صيانة: ${legacyRepairRes.data.device_model}`
+              : `Repair Request: ${legacyRepairRes.data.device_model}`,
           subtitle: legacyRepairRes.data.issue_description,
           created_at: legacyRepairRes.data.created_at,
         });
@@ -1366,10 +1584,16 @@ export default function StoreHomePage() {
       }
 
       setTrackError(
-        'لم يتم العثور على طلب بهذا الكود. تأكد من كتابة كود التتبع بشكل صحيح.'
+        lang === 'ar'
+          ? 'لم يتم العثور على طلب بهذا الكود. تأكد من كتابة كود التتبع بشكل صحيح.'
+          : 'No order or repair found with this tracking code.'
       );
     } catch {
-      setTrackError('تعذر جلب حالة الطلب حالياً.');
+      setTrackError(
+        lang === 'ar'
+          ? 'تعذر جلب حالة الطلب حالياً.'
+          : 'Could not fetch tracking status right now.'
+      );
     } finally {
       setTrackingLoading(false);
     }
@@ -1399,7 +1623,10 @@ export default function StoreHomePage() {
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setReviewIsError(true);
-        setReviewFeedback(data.error || 'تعذر حفظ التقييم.');
+        setReviewFeedback(
+          data.error ||
+            (lang === 'ar' ? 'تعذر حفظ التقييم.' : 'Could not save review.')
+        );
         return;
       }
 
@@ -1417,10 +1644,18 @@ export default function StoreHomePage() {
       setRating(5);
       setComment('');
       setReviewIsError(false);
-      setReviewFeedback('تم نشر تقييمك بنجاح، شكراً لمشاركتك!');
+      setReviewFeedback(
+        lang === 'ar'
+          ? 'تم نشر تقييمك بنجاح، شكراً لمشاركتك!'
+          : 'Your review has been published. Thank you!'
+      );
     } catch {
       setReviewIsError(true);
-      setReviewFeedback('حدث خطأ أثناء إرسال التقييم.');
+      setReviewFeedback(
+        lang === 'ar'
+          ? 'حدث خطأ أثناء إرسال التقييم.'
+          : 'Error while submitting review.'
+      );
     } finally {
       setReviewSubmitting(false);
     }
@@ -1446,16 +1681,19 @@ export default function StoreHomePage() {
 
   const circleCategories = MAIN_CATEGORY_GROUPS.filter((g) => g.id !== 'all');
 
+  const currencyLabel = lang === 'ar' ? 'ج.م' : 'EGP';
+  const brandShortName =
+    lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE • ELBATAL PHONE';
+
   return (
     <div
-      dir="rtl"
+      dir={lang === 'ar' ? 'rtl' : 'ltr'}
       className={`min-h-screen antialiased transition-colors duration-200 ${
         isDarkMode
           ? 'bg-[#0b1120] text-slate-100'
           : 'bg-[#f5f7fa] text-[#111827]'
       }`}
     >
-      {/* الهيدر الرئيسي */}
       <header
         className={`sticky top-0 z-30 border-b shadow-xs transition-colors ${
           isDarkMode
@@ -1464,14 +1702,8 @@ export default function StoreHomePage() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          {/* هوية المتجر على اليمين: اسم البطل ستور فقط */}
-          <div className="shrink-0">
-            <h1 className="text-xl sm:text-2xl font-black leading-tight text-black dark:text-white">
-              <span className={brandHighlightClass}>البطل ستور</span>
-            </h1>
-          </div>
+          <StoreLogoBadge lang={lang} />
 
-          {/* شريط البحث */}
           <div
             className={`flex-1 min-w-[230px] max-w-xl flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
               isDarkMode
@@ -1483,7 +1715,11 @@ export default function StoreHomePage() {
               type="search"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="ابحث عن موبايل، شاحن، كابل، إكسسوارات، صوتيات، أجهزة منزلية، لاب توب، ألعاب..."
+              placeholder={
+                lang === 'ar'
+                  ? 'ابحث عن موبايل، شاحن، كابل، إكسسوارات، صوتيات، أجهزة منزلية، لاب توب، ألعاب...'
+                  : 'Search phones, chargers, cables, accessories, audio, home appliances, laptops, gaming...'
+              }
               className={`w-full px-4 py-2.5 text-xs sm:text-sm focus:outline-none ${
                 isDarkMode
                   ? 'bg-[#1e293b] text-white placeholder:text-slate-400'
@@ -1491,64 +1727,59 @@ export default function StoreHomePage() {
               }`}
             />
             <span className="px-4 flex items-center justify-center bg-[#16a34a] text-white font-black text-xs sm:text-sm shrink-0">
-              بحث
+              {lang === 'ar' ? 'بحث' : 'Search'}
             </span>
           </div>
 
-          {/* عناصر التنقل */}
           <nav className="flex flex-wrap items-center gap-2 text-xs sm:text-sm font-bold">
             <button
               type="button"
               onClick={toggleThemeMode}
-              aria-label="تبديل الوضع النهاري والليلي"
+              aria-label={
+                lang === 'ar'
+                  ? 'تبديل الوضع النهاري والليلي'
+                  : 'Toggle light and dark theme'
+              }
               className={`px-3.5 py-2 rounded-xl text-xs font-black border transition cursor-pointer inline-flex items-center gap-1.5 ${
                 isDarkMode
                   ? 'bg-amber-400/15 border-amber-400/40 text-amber-300 hover:bg-amber-400/25'
                   : 'bg-slate-900 border-slate-900 text-white hover:bg-slate-800'
               }`}
             >
-              <span>{isDarkMode ? '☀️ نهاري' : '🌙 ليلي'}</span>
+              <span>
+                {isDarkMode
+                  ? lang === 'ar'
+                    ? '☀️ نهاري'
+                    : '☀️ Light'
+                  : lang === 'ar'
+                  ? '🌙 ليلي'
+                  : '🌙 Dark'}
+              </span>
             </button>
 
-            <a
-              href="#repair-section"
-              className={`px-3.5 py-2 rounded-xl border transition ${
+            <button
+              type="button"
+              onClick={toggleLanguage}
+              aria-label={
+                lang === 'ar'
+                  ? 'التبديل إلى اللغة الإنجليزية'
+                  : 'Switch to Arabic'
+              }
+              className={`px-3.5 py-2 rounded-xl text-xs font-black border transition cursor-pointer inline-flex items-center gap-1.5 ${
                 isDarkMode
-                  ? 'bg-[#1e293b] hover:bg-slate-700 text-slate-100 border-slate-700'
-                  : 'bg-[#f8fafc] hover:bg-slate-100 text-slate-900 border-slate-200'
+                  ? 'bg-[#1e293b] border-slate-700 text-emerald-300 hover:bg-slate-700'
+                  : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
               }`}
             >
-              قسم الصيانة
-            </a>
-
-            <a
-              href="#products-section"
-              className={`px-3.5 py-2 rounded-xl border transition ${
-                isDarkMode
-                  ? 'bg-[#1e293b] hover:bg-slate-700 text-slate-100 border-slate-700'
-                  : 'bg-[#f8fafc] hover:bg-slate-100 text-slate-900 border-slate-200'
-              }`}
-            >
-              المنتجات
-            </a>
-
-            <a
-              href="#tracking-section"
-              className={`px-3.5 py-2 rounded-xl border transition ${
-                isDarkMode
-                  ? 'bg-[#1e293b] hover:bg-slate-700 text-slate-100 border-slate-700'
-                  : 'bg-[#f8fafc] hover:bg-slate-100 text-slate-900 border-slate-200'
-              }`}
-            >
-              تتبع طلبك
-            </a>
+              <span>{lang === 'ar' ? '🌐 English' : '🌐 عربي'}</span>
+            </button>
 
             {isAdminUser && (
               <Link
                 href="/admin"
                 className="px-3 py-2 rounded-xl text-[#16a34a] hover:underline font-black"
               >
-                لوحة الإدارة
+                {lang === 'ar' ? 'لوحة الإدارة' : 'Admin'}
               </Link>
             )}
 
@@ -1557,13 +1788,14 @@ export default function StoreHomePage() {
                 href="#cart-section"
                 className="px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black transition shadow-xs"
               >
-                السلة ({cart.reduce((s, c) => s + c.quantity, 0)})
+                {lang === 'ar'
+                  ? `السلة (${cart.reduce((s, c) => s + c.quantity, 0)})`
+                  : `Cart (${cart.reduce((s, c) => s + c.quantity, 0)})`}
               </a>
             )}
           </nav>
         </div>
 
-        {/* شريط الأقسام الرئيسي والفرعي مع المعاينة بالماوس والتثبيت بالضغط */}
         <div
           onMouseLeave={() => setHoveredGroupId(null)}
           className="bg-[#2b2f36] text-white border-t border-slate-700/60"
@@ -1590,17 +1822,34 @@ export default function StoreHomePage() {
                       : 'text-slate-200 hover:bg-white/10'
                   }`}
                 >
-                  {group.label}
+                  {lang === 'ar' ? group.label : group.labelEn}
                 </button>
               );
             })}
+
+            <a
+              href="#repair-section"
+              className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-emerald-300 hover:bg-white/10 transition"
+            >
+              {lang === 'ar' ? 'قسم الصيانة' : 'Maintenance'}
+            </a>
+
+            <a
+              href="#tracking-section"
+              className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-sky-300 hover:bg-white/10 transition"
+            >
+              {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
+            </a>
           </div>
 
           {displayedSubGroup.subCategories.length > 0 && (
             <div className="bg-[#1f2329] border-t border-white/10">
               <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs">
-                <span className="shrink-0 font-black text-[#4ade80] ml-1">
-                  {displayedSubGroup.icon} أقسام {displayedSubGroup.label}:
+                <span className="shrink-0 font-black text-[#4ade80] mx-1">
+                  {displayedSubGroup.icon}{' '}
+                  {lang === 'ar'
+                    ? `أقسام ${displayedSubGroup.label}:`
+                    : `${displayedSubGroup.labelEn}:`}
                 </span>
                 {displayedSubGroup.subCategories.map((sub) => {
                   const isSubActive = selectedCategory === sub.value;
@@ -1619,7 +1868,7 @@ export default function StoreHomePage() {
                           : 'bg-white/10 text-slate-200 hover:bg-white/20'
                       }`}
                     >
-                      {sub.label}
+                      {lang === 'ar' ? sub.label : sub.labelEn}
                     </button>
                   );
                 })}
@@ -1630,26 +1879,28 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        {/* 1. بانر الإعلانات المتحرك */}
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
             <div className="space-y-2">
               <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
-                البطل فون
+                {brandShortName}
               </span>
               <h2 className="text-lg font-black leading-snug">
-                عروض الكاش والفحص الفوري قبل الاستلام
+                {lang === 'ar'
+                  ? 'عروض الكاش والفحص الفوري قبل الاستلام'
+                  : 'Cash Deals & Instant Inspection Before Pickup'}
               </h2>
               <p className="text-xs text-slate-200 leading-relaxed">
-                أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية
-                واللابتوب والألعاب بأسعار تنافسية وضمان واضح.
+                {lang === 'ar'
+                  ? 'أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية واللابتوب والألعاب بأسعار تنافسية وضمان واضح.'
+                  : 'Latest smartphones, accessories, audio, home appliances, laptops, and gaming gear with clear warranty.'}
               </p>
             </div>
             <a
               href="#products-section"
               className="mt-4 inline-block text-center py-2.5 px-4 rounded-xl bg-white text-slate-950 font-black text-xs hover:bg-slate-100 transition"
             >
-              تصفح العروض الآن
+              {lang === 'ar' ? 'تصفح العروض الآن' : 'Browse Offers'}
             </a>
           </div>
 
@@ -1664,7 +1915,7 @@ export default function StoreHomePage() {
               <div className="flex items-center justify-between gap-2">
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
                   <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                    البطل فون
+                    {brandShortName}
                   </span>
                   <span className="text-[#16a34a]">{activeSlide.badge}</span>
                 </span>
@@ -1674,11 +1925,11 @@ export default function StoreHomePage() {
               </div>
 
               <h2 className="text-xl sm:text-2xl font-black leading-snug">
-                <span className={brandHighlightClass}>البطل فون</span> —{' '}
+                <span className={brandHighlightClass}>{brandShortName}</span> —{' '}
                 {centerShowcaseProduct
                   ? `${centerShowcaseProduct.name} — ${Number(
                       centerShowcaseProduct.price || 0
-                    ).toLocaleString()} ج.م`
+                    ).toLocaleString()} ${currencyLabel}`
                   : activeSlide.title}
               </h2>
 
@@ -1711,13 +1962,13 @@ export default function StoreHomePage() {
               ) : (
                 <div className="text-center space-y-1 p-4">
                   <p className="text-sm font-black text-black dark:text-white">
-                    البطل فون
+                    {brandShortName}
                   </p>
                   <p className="text-xs text-slate-500">{activeSlide.title}</p>
                 </div>
               )}
               <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
-                البطل فون
+                {brandShortName}
               </span>
             </div>
 
@@ -1727,7 +1978,7 @@ export default function StoreHomePage() {
                   href={`/products/${centerShowcaseProduct.id}`}
                   className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
                 >
-                  عرض المنتج
+                  {lang === 'ar' ? 'عرض المنتج' : 'View Product'}
                 </Link>
               ) : (
                 <a
@@ -1754,7 +2005,7 @@ export default function StoreHomePage() {
                       : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  السابق
+                  {lang === 'ar' ? 'السابق' : 'Prev'}
                 </button>
                 <button
                   type="button"
@@ -1769,7 +2020,7 @@ export default function StoreHomePage() {
                       : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  التالي
+                  {lang === 'ar' ? 'التالي' : 'Next'}
                 </button>
               </div>
             </div>
@@ -1778,14 +2029,17 @@ export default function StoreHomePage() {
           <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
             <div className="space-y-2">
               <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
-                صيانة وتوصيل سريع
+                {lang === 'ar' ? 'صيانة وتوصيل سريع' : 'Repair & Fast Delivery'}
               </span>
               <h3 className="text-lg font-black leading-snug">
-                تشخيص هاردوير وتتبع فوري بكود متابعة
+                {lang === 'ar'
+                  ? 'تشخيص هاردوير وتتبع فوري بكود متابعة'
+                  : 'Hardware Diagnostics & Live Code Tracking'}
               </h3>
               <p className="text-xs text-sky-100 leading-relaxed">
-                سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة
-                الإسماعيلية خطوة بخطوة.
+                {lang === 'ar'
+                  ? 'سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة الإسماعيلية خطوة بخطوة.'
+                  : 'Submit a repair request or track your order across El Qantara Gharb and Ismailia.'}
               </p>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -1793,21 +2047,20 @@ export default function StoreHomePage() {
                 href="#repair-section"
                 className="text-center py-2.5 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
               >
-                اطلب صيانة
+                {lang === 'ar' ? 'اطلب صيانة' : 'Request Repair'}
               </a>
               <a
                 href="#tracking-section"
                 className="text-center py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs transition"
               >
-                تتبع طلبك
+                {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
               </a>
             </div>
           </div>
         </section>
 
-        {/* 2. شريط الأقسام الدائري التفاعلي بالصور الحقيقية أسفل البانر مباشرة */}
         <section
-          aria-label="أقسام المتجر الدائرية"
+          aria-label={lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'}
           className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
             isDarkMode
               ? 'bg-[#111827] border-slate-800'
@@ -1842,7 +2095,7 @@ export default function StoreHomePage() {
                   >
                     <img
                       src={group.circleImage}
-                      alt={group.label}
+                      alt={lang === 'ar' ? group.label : group.labelEn}
                       className="w-full h-full object-cover rounded-full group-hover:scale-105 transition duration-300"
                     />
                   </div>
@@ -1851,7 +2104,7 @@ export default function StoreHomePage() {
                       isSelected ? 'text-[#16a34a]' : ''
                     }`}
                   >
-                    {group.label}
+                    {lang === 'ar' ? group.label : group.labelEn}
                   </span>
                 </button>
               );
@@ -1874,8 +2127,10 @@ export default function StoreHomePage() {
             <div className="flex items-center gap-2">
               <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
               <span className="text-xs sm:text-sm font-black">
-                عروض المنتجات والإعلانات المتحركة بالصور —{' '}
-                <span className={brandHighlightClass}>البطل فون</span>
+                {lang === 'ar'
+                  ? 'عروض المنتجات والإعلانات المتحركة بالصور — '
+                  : 'Featured Product Carousel & Offers — '}
+                <span className={brandHighlightClass}>{brandShortName}</span>
               </span>
             </div>
 
@@ -1887,8 +2142,12 @@ export default function StoreHomePage() {
                   className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
                 >
                   {showPromoUploader
-                    ? 'إغلاق رفع صورة الإعلان'
-                    : '+ رفع / إضافة صورة إعلان (أدمن)'}
+                    ? lang === 'ar'
+                      ? 'إغلاق رفع صورة الإعلان'
+                      : 'Close Promo Uploader'
+                    : lang === 'ar'
+                    ? '+ رفع / إضافة صورة إعلان (أدمن)'
+                    : '+ Add Promo Slide (Admin)'}
                 </button>
               </div>
             )}
@@ -1905,7 +2164,9 @@ export default function StoreHomePage() {
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs sm:text-sm font-black">
-                  إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك
+                  {lang === 'ar'
+                    ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
+                    : 'Add or upload a new promo banner slide'}
                 </p>
                 {customPromos.length > 0 && (
                   <span
@@ -1913,7 +2174,9 @@ export default function StoreHomePage() {
                       isDarkMode ? 'text-slate-300' : 'text-slate-600'
                     }`}
                   >
-                    الإعلانات المضافة: {customPromos.length}
+                    {lang === 'ar'
+                      ? `الإعلانات المضافة: ${customPromos.length}`
+                      : `Custom slides: ${customPromos.length}`}
                   </span>
                 )}
               </div>
@@ -1924,7 +2187,11 @@ export default function StoreHomePage() {
                   required
                   value={promoTitle}
                   onChange={(e) => setPromoTitle(e.target.value)}
-                  placeholder="عنوان العرض أو الإعلان *"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'عنوان العرض أو الإعلان *'
+                      : 'Promo title *'
+                  }
                   className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
@@ -1935,7 +2202,11 @@ export default function StoreHomePage() {
                   type="text"
                   value={promoBadge}
                   onChange={(e) => setPromoBadge(e.target.value)}
-                  placeholder="شارة العرض (مثال: خصم خاص)"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'شارة العرض (مثال: خصم خاص)'
+                      : 'Badge label'
+                  }
                   className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
@@ -1946,7 +2217,9 @@ export default function StoreHomePage() {
                   type="text"
                   value={promoImageUrl}
                   onChange={(e) => setPromoImageUrl(e.target.value)}
-                  placeholder="رابط صورة الإعلان (URL)"
+                  placeholder={
+                    lang === 'ar' ? 'رابط صورة الإعلان (URL)' : 'Image URL'
+                  }
                   className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
@@ -1954,7 +2227,9 @@ export default function StoreHomePage() {
                   }`}
                 />
                 <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
-                  <span>📁 رفع صورة من الجهاز</span>
+                  <span>
+                    {lang === 'ar' ? '📁 رفع صورة من الجهاز' : '📁 Upload Image'}
+                  </span>
                   <input
                     type="file"
                     accept="image/*"
@@ -1969,7 +2244,11 @@ export default function StoreHomePage() {
                   type="text"
                   value={promoDesc}
                   onChange={(e) => setPromoDesc(e.target.value)}
-                  placeholder="وصف مختصر للإعلان أو السعر..."
+                  placeholder={
+                    lang === 'ar'
+                      ? 'وصف مختصر للإعلان أو السعر...'
+                      : 'Short promo description...'
+                  }
                   className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
@@ -1981,7 +2260,13 @@ export default function StoreHomePage() {
                   disabled={promoSaving}
                   className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
                 >
-                  {promoSaving ? 'جاري النشر...' : 'نشر صورة الإعلان'}
+                  {promoSaving
+                    ? lang === 'ar'
+                      ? 'جاري النشر...'
+                      : 'Publishing...'
+                    : lang === 'ar'
+                    ? 'نشر صورة الإعلان'
+                    : 'Publish Slide'}
                 </button>
               </div>
 
@@ -1989,11 +2274,13 @@ export default function StoreHomePage() {
                 <div className="flex items-center gap-3 pt-1">
                   <img
                     src={promoImageUrl}
-                    alt="معاينة الإعلان"
+                    alt={lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'}
                     className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
                   />
                   <span className="text-xs text-[#16a34a] font-bold">
-                    معاينة صورة الإعلان جاهزة للنشر
+                    {lang === 'ar'
+                      ? 'معاينة صورة الإعلان جاهزة للنشر'
+                      : 'Promo image preview ready'}
                   </span>
                 </div>
               )}
@@ -2024,7 +2311,7 @@ export default function StoreHomePage() {
                         type="button"
                         onClick={() => handleDeleteCustomPromo(item.id)}
                         className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
-                        title="حذف العرض"
+                        title={lang === 'ar' ? 'حذف العرض' : 'Delete slide'}
                       >
                         ×
                       </button>
@@ -2062,8 +2349,9 @@ export default function StoreHomePage() {
                     isDarkMode ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
-                  القنطرة غرب • الإسماعيلية • {STORE_PHONE_PRIMARY} /{' '}
-                  01226223349
+                  {lang === 'ar'
+                    ? `القنطرة غرب • الإسماعيلية • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`
+                    : `El Qantara Gharb • Ismailia • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`}
                 </span>
               </div>
             </div>
@@ -2096,7 +2384,9 @@ export default function StoreHomePage() {
                         ? 'w-7 lg:w-2.5 lg:h-6 bg-[#16a34a]'
                         : 'w-2.5 h-2.5 bg-slate-400 hover:bg-slate-500'
                     }`}
-                    aria-label={`عرض الإعلان ${idx + 1}`}
+                    aria-label={
+                      lang === 'ar' ? `عرض الإعلان ${idx + 1}` : `Slide ${idx + 1}`
+                    }
                   />
                 ))}
               </div>
@@ -2116,7 +2406,7 @@ export default function StoreHomePage() {
                       : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  السابق
+                  {lang === 'ar' ? 'السابق' : 'Prev'}
                 </button>
                 <button
                   type="button"
@@ -2131,7 +2421,7 @@ export default function StoreHomePage() {
                       : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  التالي
+                  {lang === 'ar' ? 'التالي' : 'Next'}
                 </button>
               </div>
             </div>
@@ -2149,7 +2439,7 @@ export default function StoreHomePage() {
                   key={`strip-${item.id}`}
                   type="button"
                   onClick={() => setSlideIndex(idx)}
-                  className={`shrink-0 w-48 rounded-xl p-2.5 text-right border transition cursor-pointer flex items-center gap-2.5 ${
+                  className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
                     isCurrent
                       ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
                       : isDarkMode
@@ -2165,7 +2455,7 @@ export default function StoreHomePage() {
                         className="w-full h-full object-contain"
                       />
                     ) : (
-                      <span>{item.tag || 'عرض'}</span>
+                      <span>{item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}</span>
                     )}
                   </div>
                   <div className="min-w-0">
@@ -2196,16 +2486,19 @@ export default function StoreHomePage() {
             <div>
               <h2 className="text-xl sm:text-2xl font-black flex flex-wrap items-center gap-2">
                 <span>
-                  {pinnedMainGroup.icon} {pinnedMainGroup.label} —
+                  {pinnedMainGroup.icon}{' '}
+                  {lang === 'ar' ? pinnedMainGroup.label : pinnedMainGroup.labelEn} —
                 </span>
-                <span className={brandHighlightClass}>البطل فون</span>
+                <span className={brandHighlightClass}>{brandShortName}</span>
               </h2>
               <p
                 className={`text-xs sm:text-sm mt-0.5 ${
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                كل منتج مرفق بفترة الضمان وسياسة الاسترجاع ومراجعات العملاء
+                {lang === 'ar'
+                  ? 'كل منتج مرفق بفترة الضمان وسياسة الاسترجاع ومراجعات العملاء'
+                  : 'Every product includes warranty info, return policy, and customer reviews'}
               </p>
             </div>
 
@@ -2226,7 +2519,7 @@ export default function StoreHomePage() {
                     }`}
                   >
                     <span>{tab.icon}</span>
-                    <span>{tab.label}</span>
+                    <span>{lang === 'ar' ? tab.label : tab.labelEn}</span>
                   </button>
                 );
               })}
@@ -2244,9 +2537,19 @@ export default function StoreHomePage() {
                     : 'bg-[#f8fafc] border-slate-300 text-slate-900'
                 }`}
               >
-                <option value="default">الأكثر صلة</option>
-                <option value="price_asc">السعر: من الأقل إلى الأعلى</option>
-                <option value="price_desc">السعر: من الأعلى إلى الأقل</option>
+                <option value="default">
+                  {lang === 'ar' ? 'الأكثر صلة' : 'Featured'}
+                </option>
+                <option value="price_asc">
+                  {lang === 'ar'
+                    ? 'السعر: من الأقل إلى الأعلى'
+                    : 'Price: Low to High'}
+                </option>
+                <option value="price_desc">
+                  {lang === 'ar'
+                    ? 'السعر: من الأعلى إلى الأقل'
+                    : 'Price: High to Low'}
+                </option>
               </select>
             </div>
           </div>
@@ -2273,7 +2576,9 @@ export default function StoreHomePage() {
               }`}
             >
               <p className="text-base font-bold">
-                لا توجد منتجات مطابقة للقسم أو البحث الحالي.
+                {lang === 'ar'
+                  ? 'لا توجد منتجات مطابقة للقسم أو البحث الحالي.'
+                  : 'No products match the current category or search query.'}
               </p>
               <button
                 type="button"
@@ -2286,7 +2591,7 @@ export default function StoreHomePage() {
                 }}
                 className="px-4 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm cursor-pointer"
               >
-                عرض جميع المنتجات
+                {lang === 'ar' ? 'عرض جميع المنتجات' : 'Show All Products'}
               </button>
             </div>
           ) : (
@@ -2313,10 +2618,14 @@ export default function StoreHomePage() {
 
                   const warrantyText =
                     product.warranty_period ||
-                    'ضمان 14 يوماً ضد عيوب الصناعة';
+                    (lang === 'ar'
+                      ? 'ضمان 14 يوماً ضد عيوب الصناعة'
+                      : '14-day warranty against manufacturing defects');
                   const returnText =
                     product.return_policy ||
-                    'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية';
+                    (lang === 'ar'
+                      ? 'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'
+                      : 'Exchange or return within 7 days in original condition');
 
                   const isReviewOpen =
                     String(activeReviewProductId) === String(product.id);
@@ -2357,7 +2666,9 @@ export default function StoreHomePage() {
                             />
                           ) : (
                             <span className="text-xs font-bold text-slate-500">
-                              صورة المنتج غير متوفرة
+                              {lang === 'ar'
+                                ? 'صورة المنتج غير متوفرة'
+                                : 'No image available'}
                             </span>
                           )}
                           <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#2b2f36] text-white text-xs font-black">
@@ -2365,7 +2676,9 @@ export default function StoreHomePage() {
                           </span>
                           {savingsAmount > 0 && (
                             <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#e11d48] text-white text-xs font-black">
-                              وفر {savingsAmount.toLocaleString()} ج.م
+                              {lang === 'ar'
+                                ? `وفر ${savingsAmount.toLocaleString()} ج.م`
+                                : `Save ${savingsAmount.toLocaleString()} EGP`}
                             </span>
                           )}
                         </Link>
@@ -2382,7 +2695,9 @@ export default function StoreHomePage() {
                             <span className="text-amber-500 font-bold">
                               {avgRating
                                 ? `★ ${avgRating} (${productReviews.length})`
-                                : '★ 4.8 (تقييمات العملاء)'}
+                                : lang === 'ar'
+                                ? '★ 4.8 (تقييمات العملاء)'
+                                : '★ 4.8 (Customer Reviews)'}
                             </span>
                             <button
                               type="button"
@@ -2399,29 +2714,34 @@ export default function StoreHomePage() {
                               className="text-[#16a34a] hover:underline font-bold cursor-pointer"
                             >
                               {isReviewOpen
-                                ? 'إغلاق المراجعات'
-                                : 'المراجعات وإضافة تقييم'}
+                                ? lang === 'ar'
+                                  ? 'إغلاق المراجعات'
+                                  : 'Close Reviews'
+                                : lang === 'ar'
+                                ? 'المراجعات وإضافة تقييم'
+                                : 'Reviews & Rate'}
                             </button>
                           </div>
 
                           <div className="flex items-baseline gap-2">
                             <span className="text-lg sm:text-xl font-black">
-                              {numericPrice.toLocaleString()} ج.م
+                              {numericPrice.toLocaleString()} {currencyLabel}
                             </span>
                             {hasCompare && (
                               <span className="text-xs line-through text-slate-500">
                                 {Number(
                                   product.compare_at_price
                                 ).toLocaleString()}{' '}
-                                ج.م
+                                {currencyLabel}
                               </span>
                             )}
                           </div>
 
                           {monthlyInstallment > 0 && (
                             <p className="text-xs text-[#0284c7] font-bold">
-                              تقسيط يبدأ من {monthlyInstallment.toLocaleString()}{' '}
-                              ج.م / شهر
+                              {lang === 'ar'
+                                ? `تقسيط يبدأ من ${monthlyInstallment.toLocaleString()} ج.م / شهر`
+                                : `From ${monthlyInstallment.toLocaleString()} EGP / mo`}
                             </p>
                           )}
 
@@ -2441,7 +2761,7 @@ export default function StoreHomePage() {
                             }`}
                           >
                             <p className="text-[#16a34a] font-bold">
-                              الضمان:{' '}
+                              {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
                               <span
                                 className={`font-medium ${
                                   isDarkMode
@@ -2453,7 +2773,7 @@ export default function StoreHomePage() {
                               </span>
                             </p>
                             <p className="font-bold">
-                              الاسترجاع:{' '}
+                              {lang === 'ar' ? 'الاسترجاع:' : 'Returns:'}{' '}
                               <span
                                 className={`font-medium ${
                                   isDarkMode
@@ -2477,7 +2797,9 @@ export default function StoreHomePage() {
                               <div className="space-y-2 max-h-40 overflow-y-auto">
                                 {productReviews.length === 0 ? (
                                   <p className="text-xs text-slate-500">
-                                    كن أول من يقيّم هذا المنتج.
+                                    {lang === 'ar'
+                                      ? 'كن أول من يقيّم هذا المنتج.'
+                                      : 'Be the first to review this product.'}
                                   </p>
                                 ) : (
                                   productReviews.map((rev) => (
@@ -2523,7 +2845,9 @@ export default function StoreHomePage() {
                                   onChange={(e) =>
                                     setReviewerName(e.target.value)
                                   }
-                                  placeholder="اسمك"
+                                  placeholder={
+                                    lang === 'ar' ? 'اسمك' : 'Your name'
+                                  }
                                   className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
                                     isDarkMode
                                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2541,12 +2865,30 @@ export default function StoreHomePage() {
                                       : 'bg-white border-slate-300 text-slate-900'
                                   }`}
                                 >
-                                  <option value={5}>5 نجوم — ممتاز</option>
-                                  <option value={4}>4 نجوم — جيد جداً</option>
-                                  <option value={3}>3 نجوم — جيد</option>
-                                  <option value={2}>2 نجوم — مقبول</option>
+                                  <option value={5}>
+                                    {lang === 'ar'
+                                      ? '5 نجوم — ممتاز'
+                                      : '5 Stars — Excellent'}
+                                  </option>
+                                  <option value={4}>
+                                    {lang === 'ar'
+                                      ? '4 نجوم — جيد جداً'
+                                      : '4 Stars — Very Good'}
+                                  </option>
+                                  <option value={3}>
+                                    {lang === 'ar'
+                                      ? '3 نجوم — جيد'
+                                      : '3 Stars — Good'}
+                                  </option>
+                                  <option value={2}>
+                                    {lang === 'ar'
+                                      ? '2 نجوم — مقبول'
+                                      : '2 Stars — Fair'}
+                                  </option>
                                   <option value={1}>
-                                    نجمة واحدة — ضعيف
+                                    {lang === 'ar'
+                                      ? 'نجمة واحدة — ضعيف'
+                                      : '1 Star — Poor'}
                                   </option>
                                 </select>
                                 <textarea
@@ -2554,7 +2896,11 @@ export default function StoreHomePage() {
                                   required
                                   value={comment}
                                   onChange={(e) => setComment(e.target.value)}
-                                  placeholder="اكتب رأيك في المنتج أو الخدمة..."
+                                  placeholder={
+                                    lang === 'ar'
+                                      ? 'اكتب رأيك في المنتج أو الخدمة...'
+                                      : 'Write your review...'
+                                  }
                                   className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
                                     isDarkMode
                                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2567,8 +2913,12 @@ export default function StoreHomePage() {
                                   className="w-full py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
                                 >
                                   {reviewSubmitting
-                                    ? 'جاري الإرسال...'
-                                    : 'إرسال التقييم'}
+                                    ? lang === 'ar'
+                                      ? 'جاري الإرسال...'
+                                      : 'Submitting...'
+                                    : lang === 'ar'
+                                    ? 'إرسال التقييم'
+                                    : 'Submit Review'}
                                 </button>
                                 {reviewFeedback && (
                                   <p
@@ -2593,14 +2943,14 @@ export default function StoreHomePage() {
                           onClick={() => addToCart(product)}
                           className="py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition cursor-pointer"
                         >
-                          أضف إلى السلة
+                          {lang === 'ar' ? 'أضف إلى السلة' : 'Add to Cart'}
                         </button>
                         <button
                           type="button"
                           onClick={() => buyNowProduct(product)}
                           className="py-2.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs transition cursor-pointer"
                         >
-                          اشترِ الآن
+                          {lang === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
                         </button>
                       </div>
                     </article>
@@ -2610,28 +2960,37 @@ export default function StoreHomePage() {
 
               <aside className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 space-y-4 shadow-xs">
                 <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
-                  حماية وضمان البطل فون
+                  {lang === 'ar'
+                    ? `حماية وضمان ${brandShortName}`
+                    : `${brandShortName} Protection`}
                 </span>
                 <h3 className="text-lg font-black leading-snug">
-                  فحص شامل وصيانة هاردوير معتمدة لكل جهاز
+                  {lang === 'ar'
+                    ? 'فحص شامل وصيانة هاردوير معتمدة لكل جهاز'
+                    : 'Full Inspection & Certified Hardware Repair'}
                 </h3>
                 <p className="text-xs sm:text-[13px] text-sky-100 leading-relaxed">
-                  احصل على تجربة شراء آمنة وتوصيل سريع داخل القنطرة غرب
-                  ومحافظة الإسماعيلية مع متابعة فورية لحالة طلبك أو صيانتك.
+                  {lang === 'ar'
+                    ? 'احصل على تجربة شراء آمنة وتوصيل سريع داخل القنطرة غرب ومحافظة الإسماعيلية مع متابعة فورية لحالة طلبك أو صيانتك.'
+                    : 'Enjoy safe shopping, fast delivery across El Qantara Gharb and Ismailia, and live order or repair tracking.'}
                 </p>
                 <div className="space-y-2 pt-1 text-xs font-medium">
                   <div className="p-2.5 rounded-xl bg-white/10">
-                    ✓ ضمان واضح على المنتجات حسب الفئة
+                    {lang === 'ar'
+                      ? '✓ ضمان واضح على المنتجات حسب الفئة'
+                      : '✓ Clear warranty by category'}
                   </div>
                   <div className="p-2.5 rounded-xl bg-white/10">
-                    ✓ تشخيص دقيق للأعطال وتتبع بكود فوري
+                    {lang === 'ar'
+                      ? '✓ تشخيص دقيق للأعطال وتتبع بكود فوري'
+                      : '✓ Accurate fault diagnosis & instant code tracking'}
                   </div>
                 </div>
                 <a
                   href="#repair-section"
                   className="block text-center py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition"
                 >
-                  اطلب صيانة الآن
+                  {lang === 'ar' ? 'اطلب صيانة الآن' : 'Request Repair'}
                 </a>
               </aside>
             </div>
@@ -2654,18 +3013,24 @@ export default function StoreHomePage() {
             >
               <div>
                 <h2 className="text-xl sm:text-2xl font-black">
-                  سلة المشتريات وإتمام الطلب
+                  {lang === 'ar'
+                    ? 'سلة المشتريات وإتمام الطلب'
+                    : 'Shopping Cart & Checkout'}
                 </h2>
                 <p
                   className={`text-xs sm:text-sm mt-0.5 ${
                     isDarkMode ? 'text-slate-400' : 'text-slate-600'
                   }`}
                 >
-                  الحقول المعلّمة بـ * مطلوبة للتواصل الصحيح وتوصيل طلبك
+                  {lang === 'ar'
+                    ? 'الحقول المعلّمة بـ * مطلوبة للتواصل الصحيح وتوصيل طلبك'
+                    : 'Fields marked with * are required for order delivery'}
                 </p>
               </div>
               <span className="text-base sm:text-lg font-black text-[#16a34a]">
-                الإجمالي الفرعي: {cartTotal.toLocaleString()} ج.م
+                {lang === 'ar'
+                  ? `الإجمالي الفرعي: ${cartTotal.toLocaleString()} ج.م`
+                  : `Subtotal: ${cartTotal.toLocaleString()} EGP`}
               </span>
             </div>
 
@@ -2682,7 +3047,8 @@ export default function StoreHomePage() {
                   <div>
                     <p className="font-bold">{entry.product.name}</p>
                     <p className="text-[#16a34a] font-bold">
-                      {Number(entry.product.price).toLocaleString()} ج.م للقطعة
+                      {Number(entry.product.price).toLocaleString()}{' '}
+                      {lang === 'ar' ? 'ج.م للقطعة' : 'EGP each'}
                     </p>
                   </div>
 
@@ -2723,7 +3089,9 @@ export default function StoreHomePage() {
                 type="text"
                 value={orderName}
                 onChange={(e) => setOrderName(e.target.value)}
-                placeholder="اسم العميل (اختياري)"
+                placeholder={
+                  lang === 'ar' ? 'اسم العميل (اختياري)' : 'Customer name (optional)'
+                }
                 className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                   isDarkMode
                     ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2735,7 +3103,11 @@ export default function StoreHomePage() {
                 required
                 value={orderPhone}
                 onChange={(e) => setOrderPhone(e.target.value)}
-                placeholder="رقم الهاتف للتواصل والتوصيل *"
+                placeholder={
+                  lang === 'ar'
+                    ? 'رقم الهاتف للتواصل والتوصيل *'
+                    : 'Phone number *'
+                }
                 className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                   isDarkMode
                     ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2747,7 +3119,9 @@ export default function StoreHomePage() {
                 required
                 value={orderAddress}
                 onChange={(e) => setOrderAddress(e.target.value)}
-                placeholder="العنوان بالتفصيل *"
+                placeholder={
+                  lang === 'ar' ? 'العنوان بالتفصيل *' : 'Detailed address *'
+                }
                 className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                   isDarkMode
                     ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2759,13 +3133,23 @@ export default function StoreHomePage() {
                 disabled={orderSubmitting || cart.length === 0}
                 className="py-2.5 px-5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-50 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
-                {orderSubmitting ? 'جاري تأكيد الطلب...' : 'تأكيد الطلب'}
+                {orderSubmitting
+                  ? lang === 'ar'
+                    ? 'جاري تأكيد الطلب...'
+                    : 'Submitting...'
+                  : lang === 'ar'
+                  ? 'تأكيد الطلب'
+                  : 'Place Order'}
               </button>
               <input
                 type="text"
                 value={orderNotes}
                 onChange={(e) => setOrderNotes(e.target.value)}
-                placeholder="ملاحظات إضافية للتوصيل (اختياري)"
+                placeholder={
+                  lang === 'ar'
+                    ? 'ملاحظات إضافية للتوصيل (اختياري)'
+                    : 'Delivery notes (optional)'
+                }
                 className={`sm:col-span-2 lg:col-span-4 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                   isDarkMode
                     ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2781,11 +3165,16 @@ export default function StoreHomePage() {
             )}
             {orderResult && (
               <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-1">
-                <p className="font-black">تم تسجيل طلبك بنجاح!</p>
+                <p className="font-black">
+                  {lang === 'ar'
+                    ? 'تم تسجيل طلبك بنجاح!'
+                    : 'Order placed successfully!'}
+                </p>
                 <p className="text-slate-800">
-                  كود التتبع الخاص بك:{' '}
-                  <strong>{orderResult.tracking_code}</strong> — الإجمالي:{' '}
-                  {orderResult.total_amount.toLocaleString()} ج.م
+                  {lang === 'ar' ? 'كود التتبع الخاص بك:' : 'Tracking code:'}{' '}
+                  <strong>{orderResult.tracking_code}</strong> —{' '}
+                  {lang === 'ar' ? 'الإجمالي:' : 'Total:'}{' '}
+                  {orderResult.total_amount.toLocaleString()} {currencyLabel}
                 </p>
               </div>
             )}
@@ -2807,29 +3196,36 @@ export default function StoreHomePage() {
               }`}
             >
               <h2 className="text-xl font-black">
-                قسم الصيانة وطلب إصلاح الجهاز
+                {lang === 'ar'
+                  ? 'قسم الصيانة وطلب إصلاح الجهاز'
+                  : 'Maintenance & Device Repair Request'}
               </h2>
               <p
                 className={`text-xs sm:text-sm mt-0.5 ${
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                صيانة الهاردوير وتشخيص الأعطال بدقة مع وصول الطلب مباشرة لطلبات
-                الصيانة.
+                {lang === 'ar'
+                  ? 'صيانة الهاردوير وتشخيص الأعطال بدقة مع وصول الطلب مباشرة لطلبات الصيانة.'
+                  : 'Precision hardware diagnostics and repairs with instant tracking.'}
               </p>
             </div>
 
             <form onSubmit={handleRepairSubmit} className="space-y-3.5 pt-1">
               <div>
                 <label className="block text-xs sm:text-sm font-bold mb-1">
-                  موديل الجهاز *
+                  {lang === 'ar' ? 'موديل الجهاز *' : 'Device Model *'}
                 </label>
                 <input
                   type="text"
                   required
                   value={deviceModel}
                   onChange={(e) => setDeviceModel(e.target.value)}
-                  placeholder="مثال: Samsung S23 Ultra أو iPhone 14 Pro"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'مثال: Samsung S23 Ultra أو iPhone 14 Pro'
+                      : 'e.g. Samsung S23 Ultra or iPhone 14 Pro'
+                  }
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2840,14 +3236,18 @@ export default function StoreHomePage() {
 
               <div>
                 <label className="block text-xs sm:text-sm font-bold mb-1">
-                  وصف العطل *
+                  {lang === 'ar' ? 'وصف العطل *' : 'Issue Description *'}
                 </label>
                 <textarea
                   rows={3}
                   required
                   value={issueDescription}
                   onChange={(e) => setIssueDescription(e.target.value)}
-                  placeholder="اشرح المشكلة بدقة (فاصل باور، شاشة، شحن، شبكة، حرارة...)"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'اشرح المشكلة بدقة (فاصل باور، شاشة، شحن، شبكة، حرارة...)'
+                      : 'Describe the issue (no power, screen, charging, network, heating...)'
+                  }
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2858,7 +3258,7 @@ export default function StoreHomePage() {
 
               <div>
                 <label className="block text-xs sm:text-sm font-bold mb-1">
-                  رقم هاتف العميل *
+                  {lang === 'ar' ? 'رقم هاتف العميل *' : 'Customer Phone *'}
                 </label>
                 <input
                   type="tel"
@@ -2876,14 +3276,18 @@ export default function StoreHomePage() {
 
               <div>
                 <label className="block text-xs sm:text-sm font-bold mb-1">
-                  العنوان بالتفصيل *
+                  {lang === 'ar' ? 'العنوان بالتفصيل *' : 'Detailed Address *'}
                 </label>
                 <input
                   type="text"
                   required
                   value={repairAddress}
                   onChange={(e) => setRepairAddress(e.target.value)}
-                  placeholder="المحافظة / المدينة / الشارع / علامة مميزة"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'المحافظة / المدينة / الشارع / علامة مميزة'
+                      : 'Governorate / City / Street / Landmark'
+                  }
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2897,7 +3301,13 @@ export default function StoreHomePage() {
                 disabled={repairSubmitting}
                 className="w-full py-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
-                {repairSubmitting ? 'جاري تسجيل الطلب...' : 'إرسال طلب الصيانة'}
+                {repairSubmitting
+                  ? lang === 'ar'
+                    ? 'جاري تسجيل الطلب...'
+                    : 'Submitting...'
+                  : lang === 'ar'
+                  ? 'إرسال طلب الصيانة'
+                  : 'Submit Repair Request'}
               </button>
 
               {repairError && (
@@ -2907,9 +3317,13 @@ export default function StoreHomePage() {
               )}
               {repairResult && (
                 <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-1">
-                  <p className="font-black">تم تسجيل طلب الصيانة بنجاح!</p>
+                  <p className="font-black">
+                    {lang === 'ar'
+                      ? 'تم تسجيل طلب الصيانة بنجاح!'
+                      : 'Repair request submitted successfully!'}
+                  </p>
                   <p className="text-slate-800">
-                    كود المتابعة:{' '}
+                    {lang === 'ar' ? 'كود المتابعة:' : 'Tracking code:'}{' '}
                     <strong>{repairResult.tracking_code}</strong>
                   </p>
                 </div>
@@ -2919,7 +3333,9 @@ export default function StoreHomePage() {
             {showRepairSteps && (
               <div className="space-y-2.5 pt-2 border-t border-slate-200/40">
                 <p className="text-xs sm:text-sm font-black">
-                  خطوات تتبع العطل والصيانة:
+                  {lang === 'ar'
+                    ? 'خطوات تتبع العطل والصيانة:'
+                    : 'Repair & Diagnostics Steps:'}
                 </p>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   {REPAIR_STEPS.map((item) => (
@@ -2932,17 +3348,17 @@ export default function StoreHomePage() {
                       }`}
                     >
                       <span className="text-xs font-black text-[#16a34a]">
-                        الخطوة {item.step}
+                        {lang === 'ar' ? `الخطوة ${item.step}` : `Step ${item.step}`}
                       </span>
                       <h3 className="text-xs sm:text-sm font-black">
-                        {item.title}
+                        {lang === 'ar' ? item.title : item.titleEn}
                       </h3>
                       <p
                         className={`text-xs leading-relaxed ${
                           isDarkMode ? 'text-slate-300' : 'text-slate-700'
                         }`}
                       >
-                        {item.detail}
+                        {lang === 'ar' ? item.detail : item.detailEn}
                       </p>
                     </div>
                   ))}
@@ -2964,27 +3380,34 @@ export default function StoreHomePage() {
                 isDarkMode ? 'border-slate-800' : 'border-slate-200'
               }`}
             >
-              <h2 className="text-xl font-black">تتبع حالة الطلب</h2>
+              <h2 className="text-xl font-black">
+                {lang === 'ar' ? 'تتبع حالة الطلب' : 'Track Order or Repair'}
+              </h2>
               <p
                 className={`text-xs sm:text-sm mt-0.5 ${
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                أدخل كود التتبع لمتابعة طلب صيانة أو طلب شراء منتجات عبر
-                المراحل المعتمدة.
+                {lang === 'ar'
+                  ? 'أدخل كود التتبع لمتابعة طلب صيانة أو طلب شراء منتجات عبر المراحل المعتمدة.'
+                  : 'Enter your tracking code to check order or repair progress.'}
               </p>
             </div>
 
             <form onSubmit={handleTrackSubmit} className="space-y-4">
               <div>
                 <label className="block text-xs sm:text-sm font-bold mb-1">
-                  كود التتبع
+                  {lang === 'ar' ? 'كود التتبع' : 'Tracking Code'}
                 </label>
                 <input
                   type="text"
                   value={trackCode}
                   onChange={(e) => setTrackCode(e.target.value)}
-                  placeholder="مثال: REP-123456 أو ORD-123456"
+                  placeholder={
+                    lang === 'ar'
+                      ? 'مثال: REP-123456 أو ORD-123456'
+                      : 'e.g. REP-123456 or ORD-123456'
+                  }
                   className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                     isDarkMode
                       ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
@@ -2998,7 +3421,13 @@ export default function StoreHomePage() {
                 disabled={trackingLoading}
                 className="w-full py-3 rounded-xl bg-[#2b2f36] hover:bg-slate-800 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
-                {trackingLoading ? 'جاري البحث...' : 'استعلام عن الحالة'}
+                {trackingLoading
+                  ? lang === 'ar'
+                    ? 'جاري البحث...'
+                    : 'Searching...'
+                  : lang === 'ar'
+                  ? 'استعلام عن الحالة'
+                  : 'Check Status'}
               </button>
             </form>
 
@@ -3034,20 +3463,23 @@ export default function StoreHomePage() {
 
                 {typeof trackedItem.amount === 'number' && (
                   <p className="text-xs font-bold text-[#16a34a]">
-                    قيمة الطلب: {trackedItem.amount.toLocaleString()} ج.م
+                    {lang === 'ar' ? 'قيمة الطلب:' : 'Order Amount:'}{' '}
+                    {trackedItem.amount.toLocaleString()} {currencyLabel}
                   </p>
                 )}
 
                 <div className="space-y-2 pt-1">
-                  <p className="text-xs font-bold">مراحل حالة الطلب:</p>
+                  <p className="text-xs font-bold">
+                    {lang === 'ar' ? 'مراحل حالة الطلب:' : 'Status Stages:'}
+                  </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {TRACKING_STAGES.map((stageLabel, idx) => {
+                    {TRACKING_STAGES.map((stageObj, idx) => {
                       const currentIdx = getStageIndex(trackedItem.status);
                       const completed = idx <= currentIdx;
                       const current = idx === currentIdx;
                       return (
                         <div
-                          key={stageLabel}
+                          key={stageObj.ar}
                           className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${
                             current
                               ? 'bg-amber-50 border-amber-400 text-amber-950'
@@ -3056,7 +3488,7 @@ export default function StoreHomePage() {
                               : 'bg-white border-slate-200 text-slate-500'
                           }`}
                         >
-                          <span>{stageLabel}</span>
+                          <span>{lang === 'ar' ? stageObj.ar : stageObj.en}</span>
                           <span>{completed ? '✓' : '•'}</span>
                         </div>
                       );
@@ -3071,32 +3503,52 @@ export default function StoreHomePage() {
         <section className="rounded-2xl bg-gradient-to-l from-[#0284c7] to-[#0369a1] text-white p-6 space-y-4 shadow-xs">
           <div>
             <h2 className="text-lg sm:text-xl font-black">
-              توصيل سريع لحد باب البيت
+              {lang === 'ar'
+                ? 'توصيل سريع لحد باب البيت'
+                : 'Fast Doorstep Delivery'}
             </h2>
             <p className="text-xs sm:text-sm text-sky-100 mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span>خيارات دفع آمنة ودعم عملاء مخصص لمتجر</span>
+              <span>
+                {lang === 'ar'
+                  ? 'خيارات دفع آمنة ودعم عملاء مخصص لـ'
+                  : 'Safe payment options and dedicated support for'}
+              </span>
               <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                البطل فون
+                {brandShortName}
               </span>
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-[13px]">
             <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">نوصلك في أي مكان</p>
+              <p className="font-black text-sm">
+                {lang === 'ar' ? 'نوصلك في أي مكان' : 'Local & Regional Delivery'}
+              </p>
               <p className="text-sky-100 mt-1">
-                توصيل داخل القنطرة غرب ومحافظة الإسماعيلية
+                {lang === 'ar'
+                  ? 'توصيل داخل القنطرة غرب ومحافظة الإسماعيلية'
+                  : 'Delivery across El Qantara Gharb and Ismailia Governorate'}
               </p>
             </div>
             <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">فحص وضمان واضح</p>
+              <p className="font-black text-sm">
+                {lang === 'ar' ? 'فحص وضمان واضح' : 'Clear Warranty & Inspection'}
+              </p>
               <p className="text-sky-100 mt-1">
-                ضمان وسياسة استرجاع واضحة لكل منتج
+                {lang === 'ar'
+                  ? 'ضمان وسياسة استرجاع واضحة لكل منتج'
+                  : 'Transparent warranty and return policy on every product'}
               </p>
             </div>
             <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">صيانة هاردوير متخصصة</p>
+              <p className="font-black text-sm">
+                {lang === 'ar'
+                  ? 'صيانة هاردوير متخصصة'
+                  : 'Specialized Hardware Repair'}
+              </p>
               <p className="text-sky-100 mt-1">
-                تشخيص دقيق وتتبع مباشر بكود متابعة
+                {lang === 'ar'
+                  ? 'تشخيص دقيق وتتبع مباشر بكود متابعة'
+                  : 'Accurate fault diagnosis with live tracking code'}
               </p>
             </div>
           </div>
@@ -3110,7 +3562,7 @@ export default function StoreHomePage() {
           }`}
         >
           <h2 className="text-center text-base sm:text-lg font-black">
-            أفضل الماركات
+            {lang === 'ar' ? 'أفضل الماركات' : 'Top Brands'}
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm font-black tracking-wide">
             {FEATURED_BRANDS.map((brand) => (
@@ -3129,23 +3581,30 @@ export default function StoreHomePage() {
         </section>
       </main>
 
-      {/* أزرار تواصل سريعة */}
       <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2">
         <a
           href={STORE_WHATSAPP_URL}
           target="_blank"
           rel="noopener noreferrer"
-          title="واتساب البطل فون"
-          aria-label="واتساب البطل فون"
+          title={lang === 'ar' ? 'واتساب البطل ستور • البطل فون' : 'WhatsApp'}
+          aria-label={lang === 'ar' ? 'واتساب البطل ستور • البطل فون' : 'WhatsApp'}
           className="w-11 h-11 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs shadow-md transition flex items-center justify-center"
         >
           WA
         </a>
         <a
           href={`tel:${STORE_PHONE_PRIMARY}`}
-          title={`اتصال: ${STORE_PHONE_PRIMARY}`}
-          aria-label={`اتصال: ${STORE_PHONE_PRIMARY}`}
-          className="w-11 h-11 rounded-full bg-[#2b2f36] hover:bg-slate-800 text-white font-black text-xs shadow-md transition flex items-center justify-center border border-white/15"
+          title={
+            lang === 'ar'
+              ? `اتصال: ${STORE_PHONE_PRIMARY}`
+              : `Call: ${STORE_PHONE_PRIMARY}`
+          }
+          aria-label={
+            lang === 'ar'
+              ? `اتصال: ${STORE_PHONE_PRIMARY}`
+              : `Call: ${STORE_PHONE_PRIMARY}`
+          }
+          className="w-11 h-11 rounded-full bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs shadow-md transition flex items-center justify-center"
         >
           📞
         </a>
@@ -3156,56 +3615,69 @@ export default function StoreHomePage() {
           <div className="space-y-2">
             <p className="text-base font-black text-white flex flex-wrap items-center gap-1.5">
               <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                البطل فون
+                {lang === 'ar' ? 'البطل ستور • البطل فون' : 'ELBATAL STORE'}
               </span>
               <span>•</span>
               <span className="text-[#4ade80]">ELBATAL PHONE</span>
             </p>
             <p className="text-slate-300 leading-relaxed">
-              القنطرة غرب — الإسماعيلية، مصر
+              {lang === 'ar'
+                ? 'القنطرة غرب — الإسماعيلية، مصر'
+                : 'El Qantara Gharb — Ismailia, Egypt'}
               <br />
-              الهاتف: {STORE_PHONE_PRIMARY} / 01226223349
+              {lang === 'ar' ? 'الهاتف:' : 'Phone:'} {STORE_PHONE_PRIMARY} /{' '}
+              {STORE_PHONE_SECONDARY}
             </p>
           </div>
 
           <div className="space-y-2">
-            <p className="font-black text-white">المنتجات</p>
+            <p className="font-black text-white">
+              {lang === 'ar' ? 'المنتجات' : 'Products'}
+            </p>
             <ul className="space-y-1.5 text-slate-300">
               <li>
                 <a href="#products-section" className="hover:text-[#4ade80]">
-                  موبايلات جديدة ومستعملة وشواحن وكابلات
+                  {lang === 'ar'
+                    ? 'موبايلات جديدة ومستعملة وشواحن وكابلات'
+                    : 'New & Used Phones, Chargers & Cables'}
                 </a>
               </li>
               <li>
                 <a href="#products-section" className="hover:text-[#4ade80]">
-                  إكسسوارات وصوتيات وأجهزة منزلية ولاب توب
+                  {lang === 'ar'
+                    ? 'إكسسوارات وصوتيات وأجهزة منزلية ولاب توب'
+                    : 'Accessories, Audio, Home Appliances & Laptops'}
                 </a>
               </li>
               <li>
                 <a href="#products-section" className="hover:text-[#4ade80]">
-                  ألعاب وإكسسوارات وبلايستيشن
+                  {lang === 'ar'
+                    ? 'ألعاب وإكسسوارات وبلايستيشن'
+                    : 'Gaming Gear & PlayStation'}
                 </a>
               </li>
             </ul>
           </div>
 
           <div className="space-y-2">
-            <p className="font-black text-white">خدماتنا</p>
+            <p className="font-black text-white">
+              {lang === 'ar' ? 'خدماتنا' : 'Services'}
+            </p>
             <ul className="space-y-1.5 text-slate-300">
               <li>
                 <a href="#repair-section" className="hover:text-[#4ade80]">
-                  طلب صيانة هاردوير
+                  {lang === 'ar' ? 'طلب صيانة هاردوير' : 'Hardware Repair Request'}
                 </a>
               </li>
               <li>
                 <a href="#tracking-section" className="hover:text-[#4ade80]">
-                  تتبع حالة الطلب
+                  {lang === 'ar' ? 'تتبع حالة الطلب' : 'Track Order Status'}
                 </a>
               </li>
               {isAdminUser && (
                 <li>
                   <Link href="/admin" className="hover:text-[#4ade80]">
-                    لوحة الإدارة
+                    {lang === 'ar' ? 'لوحة الإدارة' : 'Admin Dashboard'}
                   </Link>
                 </li>
               )}
@@ -3213,9 +3685,13 @@ export default function StoreHomePage() {
           </div>
 
           <div className="space-y-2">
-            <p className="font-black text-white">التواصل السريع</p>
+            <p className="font-black text-white">
+              {lang === 'ar' ? 'التواصل السريع' : 'Quick Contact'}
+            </p>
             <p className="text-slate-300 leading-relaxed">
-              البطل للتوصيل المنزلي داخل القنطرة غرب ومحافظة الإسماعيلية.
+              {lang === 'ar'
+                ? 'البطل للتوصيل المنزلي داخل القنطرة غرب ومحافظة الإسماعيلية.'
+                : 'Elbatal Home Delivery across El Qantara Gharb and Ismailia.'}
             </p>
           </div>
         </div>
@@ -3224,8 +3700,13 @@ export default function StoreHomePage() {
           <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <span>
               © {currentYear}{' '}
-              <strong className="text-white font-black">البطل فون</strong> — جميع
-              الحقوق محفوظة
+              <strong className="text-white font-black">
+                {lang === 'ar'
+                  ? 'البطل ستور • البطل فون'
+                  : 'ELBATAL STORE • ELBATAL PHONE'}
+              </strong>{' '}
+              —{' '}
+              {lang === 'ar' ? 'جميع الحقوق محفوظة' : 'All Rights Reserved'}
             </span>
             <span>ELBATAL PHONE</span>
           </div>
