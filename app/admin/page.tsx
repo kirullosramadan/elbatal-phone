@@ -420,12 +420,9 @@ export default function AdminPage() {
     null,
     null,
   ]);
-  const [previewUrls, setPreviewUrls] = useState<(string | null)[]>([
-    null,
-    null,
-    null,
-    null,
-  ]);
+  const [uploadingSlotIndex, setUploadingSlotIndex] = useState<number | null>(
+    null
+  );
   const [fileInputKey, setFileInputKey] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [showAddProductForm, setShowAddProductForm] = useState(true);
@@ -698,22 +695,35 @@ export default function AdminPage() {
     };
   }, [supabase, loadAdminData]);
 
-  useEffect(() => {
-    const urls: (string | null)[] = [null, null, null, null];
-    imageFiles.forEach((file, idx) => {
-      if (file) {
-        urls[idx] = URL.createObjectURL(file);
-      }
-    });
-    setPreviewUrls(urls);
-    return () => {
-      urls.forEach((u) => {
-        if (u) URL.revokeObjectURL(u);
-      });
-    };
-  }, [imageFiles]);
+  const uploadImageToBucket = useCallback(
+    async (file: File): Promise<string> => {
+      const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+      const safeExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
+      const filePath = `products/${Date.now()}-${Math.random()
+        .toString(36)
+        .slice(2, 8)}.${safeExt}`;
 
-  const handleMultiFileChange = (
+      const { error: uploadError } = await supabase.storage
+        .from(BUCKET_NAME)
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          contentType: file.type,
+          upsert: false,
+        });
+
+      if (uploadError) {
+        throw new Error(
+          uploadError.message || 'فشل رفع الصورة إلى حاوية product-images'
+        );
+      }
+
+      const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
+      return data.publicUrl;
+    },
+    [supabase]
+  );
+
+  const handleMultiFileChange = async (
     slotIndex: number,
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -736,11 +746,32 @@ export default function AdminPage() {
 
     setIsError(false);
     setMessage('');
-    setImageFiles((prev) => {
-      const next = [...prev];
-      next[slotIndex] = selectedFile;
-      return next;
-    });
+    setUploadingSlotIndex(slotIndex);
+
+    try {
+      const uploadedUrl = await uploadImageToBucket(selectedFile);
+      setImageUrls((prev) => {
+        const next = [...prev];
+        next[slotIndex] = uploadedUrl;
+        return next;
+      });
+      setImageFiles((prev) => {
+        const next = [...prev];
+        next[slotIndex] = null;
+        return next;
+      });
+      setMessage(`تم رفع الصورة ${slotIndex + 1} بنجاح.`);
+    } catch {
+      // الاحتفاظ بالملف لرفعه تلقائياً عند حفظ المنتج إذا لم يكتمل الرفع الفوري
+      setImageFiles((prev) => {
+        const next = [...prev];
+        next[slotIndex] = selectedFile;
+        return next;
+      });
+    } finally {
+      setUploadingSlotIndex(null);
+      e.target.value = '';
+    }
   };
 
   const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -789,31 +820,6 @@ export default function AdminPage() {
     setSelectedRepairId(null);
     setMessage('');
     setIsError(false);
-  };
-
-  const uploadImageToBucket = async (file: File): Promise<string> => {
-    const rawExt = file.name.split('.').pop()?.toLowerCase() || 'jpg';
-    const safeExt = rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
-    const filePath = `products/${Date.now()}-${Math.random()
-      .toString(36)
-      .slice(2, 8)}.${safeExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(BUCKET_NAME)
-      .upload(filePath, file, {
-        cacheControl: '3600',
-        contentType: file.type,
-        upsert: false,
-      });
-
-    if (uploadError) {
-      throw new Error(
-        uploadError.message || 'فشل رفع الصورة إلى حاوية product-images'
-      );
-    }
-
-    const { data } = supabase.storage.from(BUCKET_NAME).getPublicUrl(filePath);
-    return data.publicUrl;
   };
 
   const handleAddAdminPromo = async (e: React.FormEvent) => {
@@ -916,7 +922,7 @@ export default function AdminPage() {
     setDescription('');
     setImageUrls(['', '', '', '']);
     setImageFiles([null, null, null, null]);
-    setPreviewUrls([null, null, null, null]);
+    setUploadingSlotIndex(null);
     setFileInputKey((k) => k + 1);
   };
 
@@ -961,18 +967,20 @@ export default function AdminPage() {
     setSubmitting(true);
 
     try {
-      const finalImages: string[] = [];
+      const resolvedSlots: string[] = ['', '', '', ''];
 
       for (let idx = 0; idx < 4; idx += 1) {
         const fileForSlot = imageFiles[idx];
         const urlForSlot = (imageUrls[idx] || '').trim();
         if (fileForSlot) {
           const uploadedUrl = await uploadImageToBucket(fileForSlot);
-          finalImages.push(uploadedUrl);
+          resolvedSlots[idx] = uploadedUrl;
         } else if (urlForSlot) {
-          finalImages.push(urlForSlot);
+          resolvedSlots[idx] = urlForSlot;
         }
       }
+
+      const finalImages = resolvedSlots.filter(Boolean).slice(0, 4);
 
       const selectedCategoryMeta = PRODUCT_CATEGORIES.find(
         (c) => c.value === category
@@ -989,21 +997,34 @@ export default function AdminPage() {
         description: description.trim(),
         image_url: finalImages[0] || null,
         images: finalImages,
+        image1: resolvedSlots[0],
+        image2: resolvedSlots[1],
+        image3: resolvedSlots[2],
+        image4: resolvedSlots[3],
       };
       if (Number.isFinite(numericStock) && numericStock >= 0) {
         payload.stock = numericStock;
       }
 
+      const { data: sessionData } = await supabase.auth.getSession();
+      const accessToken = sessionData?.session?.access_token;
+      const headers: Record<string, string> = {
+        'Content-Type': 'application/json',
+      };
+      if (accessToken) {
+        headers.Authorization = `Bearer ${accessToken}`;
+      }
+
       if (editingProductId !== null) {
         let updateRes = await fetch(`/api/products/${editingProductId}`, {
           method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload),
         });
         if (!updateRes.ok) {
           updateRes = await fetch('/api/products', {
             method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             body: JSON.stringify({ id: editingProductId, ...payload }),
           });
         }
@@ -1016,11 +1037,11 @@ export default function AdminPage() {
             throw new Error(sbErr.message || 'تعذر تحديث بيانات المنتج');
           }
         }
-        setMessage('تم تحديث بيانات المنتج والصور بنجاح');
+        setMessage('تم تحديث بيانات المنتج والصور الأربع بنجاح');
       } else {
         const response = await fetch('/api/products', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers,
           body: JSON.stringify(payload),
         });
 
@@ -1031,7 +1052,9 @@ export default function AdminPage() {
           setMessage(result.error || 'تعذر حفظ المنتج في قاعدة البيانات');
           return;
         }
-        setMessage('تم رفع الصور وحفظ المنتج والضمان وسياسة الاسترجاع بنجاح');
+        setMessage(
+          'تم رفع الصور الأربع وحفظ المنتج والضمان وسياسة الاسترجاع بنجاح'
+        );
       }
 
       resetProductForm();
@@ -1511,7 +1534,8 @@ export default function AdminPage() {
                   isDarkMode ? 'text-slate-400' : 'text-slate-600'
                 }`}
               >
-                {brandDisplayName} • {lang === 'ar' ? 'لوحة التحكم' : 'Control Panel'}
+                {brandDisplayName} •{' '}
+                {lang === 'ar' ? 'لوحة التحكم' : 'Control Panel'}
               </p>
             </div>
             <div className="flex items-center gap-2">
@@ -2166,7 +2190,9 @@ export default function AdminPage() {
               </label>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 {[0, 1, 2, 3].map((slotIdx) => {
-                  const activePreview = previewUrls[slotIdx] || imageUrls[slotIdx];
+                  const activePreview = imageUrls[slotIdx] || '';
+                  const isSlotUploading = uploadingSlotIndex === slotIdx;
+
                   return (
                     <div
                       key={`prod-img-slot-${slotIdx}`}
@@ -2177,8 +2203,13 @@ export default function AdminPage() {
                           {lang === 'ar'
                             ? `صورة ${slotIdx + 1}`
                             : `Image ${slotIdx + 1}`}
+                          {isSlotUploading
+                            ? lang === 'ar'
+                              ? ' (جاري الرفع...)'
+                              : ' (Uploading...)'
+                            : ''}
                         </span>
-                        {activePreview && (
+                        {(activePreview || imageFiles[slotIdx]) && (
                           <button
                             type="button"
                             onClick={() => {
@@ -2224,7 +2255,8 @@ export default function AdminPage() {
                           key={`${fileInputKey}-${slotIdx}`}
                           type="file"
                           accept="image/*"
-                          onChange={(e) => handleMultiFileChange(slotIdx, e)}
+                          disabled={isSlotUploading}
+                          onChange={(e) => void handleMultiFileChange(slotIdx, e)}
                           className={`flex-1 px-2.5 py-1.5 rounded-xl border file:ml-2 file:px-2.5 file:py-1 file:rounded-lg file:border-0 file:bg-amber-500 file:text-slate-950 file:font-extrabold file:text-[11px] file:cursor-pointer text-xs ${inputSurface}`}
                         />
                         {activePreview && (
@@ -2243,7 +2275,7 @@ export default function AdminPage() {
 
             <button
               type="submit"
-              disabled={submitting}
+              disabled={submitting || uploadingSlotIndex !== null}
               className="px-6 py-3.5 rounded-xl bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 font-black text-sm transition cursor-pointer"
             >
               {submitting
