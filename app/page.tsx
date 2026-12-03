@@ -547,7 +547,7 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     badge: 'عرض خاص • البطل ستور',
     title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
     desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والإكسسوارات والصوتيات والأجهزة المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
-    cta: 'تصفح المنتجات',
+    cta: 'تصفح العروض',
     targetId: 'products-section',
     imageUrl:
       'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=80',
@@ -656,7 +656,6 @@ const KNOWN_BRAND_TOKENS = [
   'TECHNO',
   'TECNO',
   'VIVO',
-  'ITEl',
   'ITEL',
   'BASEUS',
   'UGREEN',
@@ -1109,24 +1108,24 @@ export default function StoreHomePage() {
         id: `prod-slide-${p.id}`,
         badge:
           lang === 'ar'
-            ? `منتج مميز • ${storeTitle}`
-            : `Featured • ${storeTitle}`,
-        title: `${p.name || (lang === 'ar' ? 'منتج' : 'Product')} — ${Number(
-          p.price || 0
-        ).toLocaleString()} ${lang === 'ar' ? 'ج.م' : 'EGP'}`,
+            ? `إعلان ترويجي • ${storeTitle}`
+            : `Promo Banner • ${storeTitle}`,
+        title:
+          p.name ||
+          (lang === 'ar' ? 'عرض البطل ستور' : 'ELBATAL STORE Offer'),
         desc:
           p.description ||
           (lang === 'ar'
-            ? `متوفر في ${storeTitle} بضمان وفحص شامل وإمكانية التوصيل.`
-            : `Available at ${storeTitle} with inspection, warranty, and delivery.`),
-        cta: lang === 'ar' ? 'عرض المنتج' : 'View Product',
+            ? `عروض وخدمات ${storeTitle} داخل القنطرة غرب ومحافظة الإسماعيلية.`
+            : `${storeTitle} offers and services in El Qantara Gharb and Ismailia.`),
+        cta: lang === 'ar' ? 'تصفح العروض' : 'Browse Offers',
         targetId: 'products-section',
         imageUrl: p.image_url,
         tag:
           p.category_label ||
           CATEGORY_LABELS_MAP[p.category] ||
           p.category ||
-          (lang === 'ar' ? 'عرض منتج' : 'Offer'),
+          (lang === 'ar' ? 'إعلان' : 'Promo'),
       }));
 
     return [...customPromos, ...ANNOUNCEMENTS, ...productSlides];
@@ -1851,13 +1850,6 @@ export default function StoreHomePage() {
   const safeIndex =
     allAnnouncements.length > 0 ? slideIndex % allAnnouncements.length : 0;
   const activeSlide = allAnnouncements[safeIndex] || ANNOUNCEMENTS[0];
-  const centerShowcaseProduct = useMemo(() => {
-    const withImage = products.filter((p) => Boolean(p.image_url));
-    if (withImage.length > 0) {
-      return withImage[safeIndex % withImage.length];
-    }
-    return products[safeIndex % (products.length || 1)] || null;
-  }, [products, safeIndex]);
 
   const isViewingAllCatalog =
     selectedCategory === 'all' &&
@@ -2100,78 +2092,47 @@ export default function StoreHomePage() {
               </div>
 
               <div
-                className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 transition-colors ${
+                className={`lg:col-span-6 rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 transition-colors ${
                   isDarkMode
                     ? 'bg-[#111827] border-slate-800'
                     : 'bg-white border-slate-200'
                 }`}
               >
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
-                      <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                        {brandShortName}
-                      </span>
-                      <span className="text-[#16a34a]">{activeSlide.badge}</span>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
+                    <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                      {brandShortName}
                     </span>
-                    <span className="text-xs font-bold text-slate-500">
-                      {safeIndex + 1} / {allAnnouncements.length}
+                    <span className="text-[#16a34a]">
+                      {lang === 'ar' ? 'بانر إعلاني' : 'Ad Banner'}
                     </span>
-                  </div>
-
-                  <h2 className="text-xl sm:text-2xl font-black leading-snug">
-                    <span className={brandHighlightClass}>{brandShortName}</span> —{' '}
-                    {activeSlide.isCustom
-                      ? activeSlide.title
-                      : centerShowcaseProduct
-                      ? `${centerShowcaseProduct.name} — ${Number(
-                          centerShowcaseProduct.price || 0
-                        ).toLocaleString()} ${currencyLabel}`
-                      : activeSlide.title}
-                  </h2>
-
-                  <p
-                    className={`text-xs sm:text-sm leading-relaxed ${
-                      isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                    }`}
-                  >
-                    {activeSlide.isCustom
-                      ? activeSlide.desc
-                      : centerShowcaseProduct?.description || activeSlide.desc}
-                  </p>
+                  </span>
+                  <span className="text-xs font-bold text-slate-500">
+                    {safeIndex + 1} / {allAnnouncements.length}
+                  </span>
                 </div>
 
                 <div
-                  className={`w-full h-44 rounded-xl border overflow-hidden relative flex items-center justify-center ${
+                  className={`w-full h-56 sm:h-60 rounded-xl border overflow-hidden relative flex items-center justify-center ${
                     isDarkMode
                       ? 'bg-[#0f172a] border-slate-700'
                       : 'bg-[#f8fafc] border-slate-200'
                   }`}
                 >
-                  {(activeSlide.isCustom
-                    ? activeSlide.imageUrl
-                    : activeSlide.imageUrl || centerShowcaseProduct?.image_url) ? (
+                  {activeSlide.imageUrl ? (
                     <img
-                      src={
-                        activeSlide.isCustom
-                          ? activeSlide.imageUrl || ''
-                          : activeSlide.imageUrl ||
-                            centerShowcaseProduct?.image_url ||
-                            ''
-                      }
-                      alt={
-                        activeSlide.isCustom
-                          ? activeSlide.title
-                          : centerShowcaseProduct?.name || activeSlide.title
-                      }
-                      className="w-full h-full object-contain p-2 transition-transform duration-300 hover:scale-105"
+                      src={activeSlide.imageUrl}
+                      alt={activeSlide.title}
+                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
                     />
                   ) : (
-                    <div className="text-center space-y-1 p-4">
-                      <p className="text-sm font-black text-black dark:text-white">
+                    <div className="text-center space-y-1.5 p-4">
+                      <p className="text-base font-black text-black dark:text-white">
                         {brandShortName}
                       </p>
-                      <p className="text-xs text-slate-500">{activeSlide.title}</p>
+                      <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
+                        {activeSlide.title}
+                      </p>
                     </div>
                   )}
                   <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
@@ -2180,21 +2141,12 @@ export default function StoreHomePage() {
                 </div>
 
                 <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  {!activeSlide.isCustom && centerShowcaseProduct ? (
-                    <Link
-                      href={`/products/${centerShowcaseProduct.id}`}
-                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                    >
-                      {lang === 'ar' ? 'عرض المنتج' : 'View Product'}
-                    </Link>
-                  ) : (
-                    <a
-                      href={`#${activeSlide.targetId}`}
-                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                    >
-                      {activeSlide.cta}
-                    </a>
-                  )}
+                  <a
+                    href={`#${activeSlide.targetId}`}
+                    className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                  >
+                    {activeSlide.cta}
+                  </a>
 
                   <div className="flex items-center gap-2">
                     <button
@@ -2697,53 +2649,57 @@ export default function StoreHomePage() {
               isDarkMode ? 'border-slate-800' : 'border-slate-200'
             }`}
           >
-            <div className="flex flex-wrap items-center gap-2.5">
-              {sectionCompanies.length > 0 ? (
-                sectionCompanies.map((company) => {
-                  const isCompanyActive = selectedCompany === company;
-                  return (
-                    <button
-                      key={company}
-                      type="button"
-                      onClick={() =>
-                        setSelectedCompany((prev) =>
-                          prev === company ? 'all' : company
-                        )
-                      }
-                      className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-black tracking-wide transition cursor-pointer ${
-                        isCompanyActive
-                          ? 'bg-[#16a34a] border-[#16a34a] text-white shadow-xs'
-                          : isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 text-slate-100 hover:border-[#16a34a]'
-                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:border-[#16a34a]'
-                      }`}
-                    >
-                      {company}
-                    </button>
-                  );
-                })
-              ) : (
-                <span
-                  className={`text-xs font-bold ${
-                    isDarkMode ? 'text-slate-400' : 'text-slate-500'
-                  }`}
-                >
-                  {lang === 'ar'
-                    ? 'الشركات المتوفرة في القسم'
-                    : 'Brands in this category'}
-                </span>
-              )}
+            {!isViewingAllCatalog ? (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {sectionCompanies.length > 0 ? (
+                  sectionCompanies.map((company) => {
+                    const isCompanyActive = selectedCompany === company;
+                    return (
+                      <button
+                        key={company}
+                        type="button"
+                        onClick={() =>
+                          setSelectedCompany((prev) =>
+                            prev === company ? 'all' : company
+                          )
+                        }
+                        className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-black tracking-wide transition cursor-pointer ${
+                          isCompanyActive
+                            ? 'bg-[#16a34a] border-[#16a34a] text-white shadow-xs'
+                            : isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700 text-slate-100 hover:border-[#16a34a]'
+                            : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:border-[#16a34a]'
+                        }`}
+                      >
+                        {company}
+                      </button>
+                    );
+                  })
+                ) : (
+                  <span
+                    className={`text-xs font-bold ${
+                      isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                    }`}
+                  >
+                    {lang === 'ar'
+                      ? 'الشركات المتوفرة في القسم'
+                      : 'Brands in this category'}
+                  </span>
+                )}
 
-              {selectedCompany !== 'all' && (
-                <button
-                  type="button"
-                  onClick={() => setSelectedCompany('all')}
-                  className="px-3 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black transition cursor-pointer"
-                >
-                  {lang === 'ar' ? 'الكل' : 'All'}
-                </button>
-              )}
-            </div>
+                {selectedCompany !== 'all' && (
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCompany('all')}
+                    className="px-3 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black transition cursor-pointer"
+                  >
+                    {lang === 'ar' ? 'الكل' : 'All'}
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div />
+            )}
 
             <select
               value={sortBy}
