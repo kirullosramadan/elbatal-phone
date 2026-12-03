@@ -838,7 +838,7 @@ function StoreTitleBadge({
       lang={lang}
       isDarkMode={isDarkMode}
       size="md"
-      showSubtitle={true}
+      showSubtitle={false}
     />
   );
 }

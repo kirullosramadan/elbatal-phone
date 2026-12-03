@@ -20,17 +20,17 @@ export function ElbatalStoreLogo({
 }: ElbatalStoreLogoProps) {
   const shieldDims =
     size === 'sm'
-      ? 'w-9 h-10'
+      ? 'w-10 h-11'
       : size === 'lg'
-      ? 'w-12 h-14'
-      : 'w-10 h-11 sm:w-11 sm:h-12';
+      ? 'w-14 h-16'
+      : 'w-11 h-12 sm:w-12 sm:h-14';
 
   const titleClasses =
     size === 'sm'
-      ? 'text-lg sm:text-xl'
+      ? 'text-xl sm:text-2xl'
       : size === 'lg'
-      ? 'text-2xl sm:text-3xl'
-      : 'text-xl sm:text-2xl md:text-[26px]';
+      ? 'text-3xl sm:text-4xl'
+      : 'text-2xl sm:text-3xl md:text-[32px]';
 
   const firstWord = lang === 'ar' ? 'البطل' : 'ELBATAL';
   const secondWord = lang === 'ar' ? 'ستور' : 'STORE';
@@ -42,7 +42,7 @@ export function ElbatalStoreLogo({
   const starFill = isDarkMode ? '#f5b82e' : '#f5b92b';
 
   const content = (
-    <span className="inline-flex items-center gap-2.5 select-none shrink-0">
+    <span className="inline-flex items-center gap-3 select-none shrink-0">
       <svg
         viewBox="0 0 44 50"
         fill="none"
