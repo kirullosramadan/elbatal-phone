@@ -116,6 +116,9 @@ export async function POST(req: NextRequest) {
     const name = String(body.name ?? body.title ?? "").trim();
     const price = Number(body.price);
     const category = String(body.category ?? "").trim();
+    const categoryLabel = String(
+      body.category_label ?? body.categoryLabel ?? ""
+    ).trim();
     const warranty = String(body.warranty ?? body.warranty_period ?? "").trim();
     const returnPolicy = String(
       body.return_policy ?? body.returnPolicy ?? ""
@@ -123,6 +126,19 @@ export async function POST(req: NextRequest) {
     const specs = String(body.specs ?? body.description ?? "").trim();
     const imageUrl =
       body.image_url ?? body.imageUrl ?? body.image ?? null;
+
+    const rawStock = body.stock;
+    const parsedStock =
+      rawStock !== undefined && rawStock !== null && String(rawStock).trim() !== ""
+        ? Number(rawStock)
+        : undefined;
+
+    const inStock =
+      typeof body.in_stock === "boolean"
+        ? body.in_stock
+        : typeof parsedStock === "number" && !Number.isNaN(parsedStock)
+        ? parsedStock > 0
+        : true;
 
     if (!name || Number.isNaN(price) || price < 0 || !category || !specs) {
       return NextResponse.json(
@@ -139,7 +155,16 @@ export async function POST(req: NextRequest) {
       return_policy: returnPolicy,
       specs,
       image_url: imageUrl,
+      in_stock: inStock,
     };
+
+    if (categoryLabel) {
+      payload.category_label = categoryLabel;
+    }
+
+    if (typeof parsedStock === "number" && !Number.isNaN(parsedStock)) {
+      payload.stock = parsedStock;
+    }
 
     const adminClient = getAdminClient();
     const { data, error } = await adminClient

@@ -106,13 +106,13 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     circleImage:
       'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_phones',
-    matchCategories: ['phones', 'phones_new', 'phones_used'],
+    matchCategories: ['phones', 'phones_new', 'phones_used', 'الهواتف', 'هواتف وأجهزة', 'اجهزه'],
     subCategories: [
       {
         value: 'group_phones',
         label: 'كل الهواتف',
         labelEn: 'All Phones',
-        matchCategories: ['phones', 'phones_new', 'phones_used'],
+        matchCategories: ['phones', 'phones_new', 'phones_used', 'الهواتف', 'هواتف وأجهزة', 'اجهزه'],
       },
       {
         value: 'phones_new',
@@ -140,8 +140,12 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       'chargers_cables_type_c',
       'chargers_cables_iphone',
       'chargers_cables_micro',
+      'chargers_cables_plug',
       'car_chargers',
       'cables',
+      'الشواحن والكابلات',
+      'شواحن السيارات',
+      'رأس شاحن (Plug)',
     ],
     subCategories: [
       {
@@ -152,9 +156,19 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
           'chargers_cables_type_c',
           'chargers_cables_iphone',
           'chargers_cables_micro',
+          'chargers_cables_plug',
           'car_chargers',
           'cables',
+          'الشواحن والكابلات',
+          'شواحن السيارات',
+          'رأس شاحن (Plug)',
         ],
+      },
+      {
+        value: 'chargers_cables_plug',
+        label: 'رأس شاحن (Plug)',
+        labelEn: 'Plug / Charger Head',
+        matchCategories: ['chargers_cables_plug', 'رأس شاحن (Plug)'],
       },
       {
         value: 'chargers_cables_type_c',
@@ -178,7 +192,7 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
         value: 'car_chargers',
         label: 'شواحن سيارات',
         labelEn: 'Car Chargers',
-        matchCategories: ['car_chargers'],
+        matchCategories: ['car_chargers', 'شواحن السيارات'],
       },
       {
         value: 'cables',
@@ -202,6 +216,13 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       'accessories_screens',
       'power_banks',
       'smart_watches',
+      'الإكسسوارات',
+      'إكسسوارات',
+      'جرابات',
+      'بطاريات',
+      'باور بنك',
+      'ساعات ذكية',
+      'فلاشات وميموري',
     ],
     subCategories: [
       {
@@ -214,13 +235,20 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
           'accessories_screens',
           'power_banks',
           'smart_watches',
+          'الإكسسوارات',
+          'إكسسوارات',
+          'جرابات',
+          'بطاريات',
+          'باور بنك',
+          'ساعات ذكية',
+          'فلاشات وميموري',
         ],
       },
       {
         value: 'accessories_cases',
         label: 'جرابات',
         labelEn: 'Cases',
-        matchCategories: ['accessories_cases'],
+        matchCategories: ['accessories_cases', 'جرابات'],
       },
       {
         value: 'accessories_screens',
@@ -232,13 +260,13 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
         value: 'power_banks',
         label: 'باور بنك',
         labelEn: 'Power Banks',
-        matchCategories: ['power_banks'],
+        matchCategories: ['power_banks', 'باور بنك'],
       },
       {
         value: 'smart_watches',
         label: 'ساعات ذكية',
         labelEn: 'Smart Watches',
-        matchCategories: ['smart_watches'],
+        matchCategories: ['smart_watches', 'ساعات ذكية'],
       },
     ],
   },
@@ -250,13 +278,13 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     circleImage:
       'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_audio',
-    matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers'],
+    matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers', 'الصوتيات'],
     subCategories: [
       {
         value: 'group_audio',
         label: 'كل الصوتيات',
         labelEn: 'All Audio',
-        matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers'],
+        matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers', 'الصوتيات'],
       },
       {
         value: 'audio_handsfree',
@@ -308,13 +336,13 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
       },
       {
         value: 'home_large',
-        label: 'أجهزة منزلية كبيرة',
+        label: 'أجهزة كبيرة',
         labelEn: 'Large Appliances',
         matchCategories: ['home_large'],
       },
       {
         value: 'home_small',
-        label: 'أجهزة منزلية صغيرة',
+        label: 'أجهزة صغيرة',
         labelEn: 'Small Appliances',
         matchCategories: ['home_small'],
       },
@@ -484,6 +512,12 @@ const QUICK_SUB_TABS: { value: string; label: string; labelEn: string; icon: str
     icon: '🔌',
   },
   {
+    value: 'chargers_cables_plug',
+    label: 'رأس شاحن (Plug)',
+    labelEn: 'Plug / Head',
+    icon: '🔋',
+  },
+  {
     value: 'group_mobile_accessories',
     label: 'الإكسسوارات',
     labelEn: 'Accessories',
@@ -517,6 +551,7 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   chargers_cables_type_c: 'شواحن وكابلات — تايب سي',
   chargers_cables_iphone: 'شواحن وكابلات — آيفون',
   chargers_cables_micro: 'شواحن وكابلات — ميكرو',
+  chargers_cables_plug: 'شواحن وكابلات — رأس شاحن (Plug)',
   car_chargers: 'شواحن سيارات',
   cables: 'كابلات',
   accessories: 'إكسسوارات',
@@ -724,19 +759,20 @@ function matchesSelectedCategory(
   selectedValue: string
 ): boolean {
   if (selectedValue === 'all') return true;
+  const cleanCat = String(productCategory ?? '').trim();
 
   for (const group of MAIN_CATEGORY_GROUPS) {
     if (group.primaryFilterValue === selectedValue) {
-      return group.matchCategories.includes(productCategory);
+      return group.matchCategories.includes(cleanCat);
     }
     for (const sub of group.subCategories) {
       if (sub.value === selectedValue) {
-        return sub.matchCategories.includes(productCategory);
+        return sub.matchCategories.includes(cleanCat);
       }
     }
   }
 
-  return productCategory === selectedValue;
+  return cleanCat === selectedValue;
 }
 
 function StoreTitleBadge({ lang }: { lang: UiLang }) {
