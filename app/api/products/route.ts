@@ -80,6 +80,35 @@ async function isUserAdmin(email?: string | null): Promise<boolean> {
   return !error && Boolean(data);
 }
 
+function extractImagesArray(body: Record<string, unknown>): string[] {
+  const candidates = [
+    body.images,
+    body.gallery_urls,
+    body.additional_images,
+    body.image_urls,
+  ];
+  const result: string[] = [];
+
+  for (const raw of candidates) {
+    if (Array.isArray(raw)) {
+      for (const item of raw) {
+        if (typeof item === "string" && item.trim() && !result.includes(item.trim())) {
+          result.push(item.trim());
+        }
+      }
+    } else if (typeof raw === "string" && raw.trim()) {
+      for (const part of raw.split(/[\n,]+/)) {
+        const clean = part.trim();
+        if (clean && !result.includes(clean)) {
+          result.push(clean);
+        }
+      }
+    }
+  }
+
+  return result;
+}
+
 export async function GET() {
   try {
     const adminClient = getAdminClient();
@@ -123,13 +152,25 @@ export async function POST(req: NextRequest) {
     const returnPolicy = String(
       body.return_policy ?? body.returnPolicy ?? ""
     ).trim();
-    const specs = String(body.specs ?? body.description ?? "").trim();
-    const imageUrl =
-      body.image_url ?? body.imageUrl ?? body.image ?? null;
+    const descriptionText = String(
+      body.description ?? body.specs ?? ""
+    ).trim();
+
+    const extraImages = extractImagesArray(body);
+    const rawMainImage =
+      typeof (body.image_url ?? body.imageUrl ?? body.image) === "string"
+        ? String(body.image_url ?? body.imageUrl ?? body.image).trim()
+        : "";
+    const imageUrl = rawMainImage || extraImages[0] || null;
+    const allImages = Array.from(
+      new Set([...(imageUrl ? [imageUrl] : []), ...extraImages])
+    );
 
     const rawStock = body.stock;
     const parsedStock =
-      rawStock !== undefined && rawStock !== null && String(rawStock).trim() !== ""
+      rawStock !== undefined &&
+      rawStock !== null &&
+      String(rawStock).trim() !== ""
         ? Number(rawStock)
         : undefined;
 
@@ -140,7 +181,7 @@ export async function POST(req: NextRequest) {
         ? parsedStock > 0
         : true;
 
-    if (!name || Number.isNaN(price) || price < 0 || !category || !specs) {
+    if (!name || Number.isNaN(price) || price < 0 || !category || !descriptionText) {
       return NextResponse.json(
         { error: "Missing or invalid required product fields" },
         { status: 400 }
@@ -153,10 +194,15 @@ export async function POST(req: NextRequest) {
       category,
       warranty,
       return_policy: returnPolicy,
-      specs,
+      description: descriptionText,
+      specs: descriptionText,
       image_url: imageUrl,
       in_stock: inStock,
     };
+
+    if (allImages.length > 0) {
+      payload.images = allImages;
+    }
 
     if (categoryLabel) {
       payload.category_label = categoryLabel;
@@ -167,11 +213,38 @@ export async function POST(req: NextRequest) {
     }
 
     const adminClient = getAdminClient();
-    const { data, error } = await adminClient
+    let { data, error } = await adminClient
       .from("products")
       .insert(payload)
       .select()
       .single();
+
+    // إذا كان عمود description أو images غير موجود في جدول Supabase بعد، نعيد المحاولة بالحقول الأساسية
+    if (error) {
+      const fallbackPayload: Record<string, unknown> = {
+        name,
+        price,
+        category,
+        warranty,
+        return_policy: returnPolicy,
+        specs: descriptionText,
+        image_url: imageUrl,
+        in_stock: inStock,
+      };
+      if (categoryLabel) fallbackPayload.category_label = categoryLabel;
+      if (typeof parsedStock === "number" && !Number.isNaN(parsedStock)) {
+        fallbackPayload.stock = parsedStock;
+      }
+
+      const retry = await adminClient
+        .from("products")
+        .insert(fallbackPayload)
+        .select()
+        .single();
+
+      data = retry.data;
+      error = retry.error;
+    }
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });

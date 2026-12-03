@@ -14,8 +14,10 @@ interface ProductRecord {
   category_label?: string | null;
   warranty_period?: string | null;
   return_policy?: string | null;
-  description: string;
+  description?: string | null;
+  specs?: string | Record<string, string> | null;
   image_url?: string | null;
+  images?: string[] | string | null;
   in_stock?: boolean;
   stock?: number | string | null;
 }
@@ -85,7 +87,24 @@ const LANG_STORAGE_KEY = 'elbatal_store_lang_v1';
 const MAX_PROMO_IMAGE_BYTES = 1.5 * 1024 * 1024;
 const STORE_PHONE_PRIMARY = '01070022015';
 const STORE_PHONE_SECONDARY = '01226223349';
-const STORE_WHATSAPP_URL = 'https://wa.me/201070022015';
+const STORE_WHATSAPP_NUMBER = '201070022015';
+const STORE_WHATSAPP_URL = `https://wa.me/${STORE_WHATSAPP_NUMBER}`;
+
+function buildWhatsAppUrl(message: string): string {
+  return `https://wa.me/${STORE_WHATSAPP_NUMBER}?text=${encodeURIComponent(message)}`;
+}
+
+function openWhatsAppSafely(url: string): void {
+  if (typeof window === 'undefined') return;
+  const opened = window.open(url, '_blank', 'noopener,noreferrer');
+  if (!opened) {
+    try {
+      window.location.href = url;
+    } catch {
+      // تجاهل إذا تم حظر التوجيه
+    }
+  }
+}
 
 const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   {
@@ -690,6 +709,16 @@ const KNOWN_BRAND_TOKENS = [
   'LG',
 ];
 
+function getProductTextSummary(product: ProductRecord): string {
+  if (typeof product.description === 'string' && product.description.trim()) {
+    return product.description.trim();
+  }
+  if (typeof product.specs === 'string' && product.specs.trim()) {
+    return product.specs.trim();
+  }
+  return '';
+}
+
 function extractBrandFromProductName(name: string): string | null {
   const clean = String(name || '').trim();
   if (!clean) return null;
@@ -887,6 +916,7 @@ export default function StoreHomePage() {
   const [orderResult, setOrderResult] = useState<{
     tracking_code: string;
     total_amount: number;
+    whatsapp_url: string;
   } | null>(null);
   const [orderError, setOrderError] = useState('');
 
@@ -898,6 +928,7 @@ export default function StoreHomePage() {
   const [repairResult, setRepairResult] = useState<{
     tracking_code: string;
     status?: string;
+    whatsapp_url: string;
   } | null>(null);
   const [repairError, setRepairError] = useState('');
 
@@ -1142,7 +1173,7 @@ export default function StoreHomePage() {
           p.name ||
           (lang === 'ar' ? 'عرض البطل ستور' : 'ELBATAL STORE Offer'),
         desc:
-          p.description ||
+          getProductTextSummary(p) ||
           (lang === 'ar'
             ? `عروض وخدمات ${storeTitle} داخل القنطرة غرب ومحافظة الإسماعيلية.`
             : `${storeTitle} offers and services in El Qantara Gharb and Ismailia.`),
@@ -1345,7 +1376,7 @@ export default function StoreHomePage() {
       );
       const q = searchQuery.trim().toLowerCase();
       const itemName = String(item.name ?? '').toLowerCase();
-      const itemDesc = String(item.description ?? '').toLowerCase();
+      const itemDesc = String(getProductTextSummary(item)).toLowerCase();
       const itemCatLabel = String(item.category_label ?? '').toLowerCase();
       const mappedCatLabel = String(
         CATEGORY_LABELS_MAP[item.category] ?? ''
@@ -1523,10 +1554,35 @@ export default function StoreHomePage() {
       }
 
       const code = data.tracking_code || data.order?.tracking_code || 'ORD-NEW';
+      const itemsLines = itemsPayload
+        .map(
+          (item) =>
+            `• ${item.name} × ${item.quantity} (${(
+              item.price * item.quantity
+            ).toLocaleString()} ج.م)`
+        )
+        .join('\n');
+
+      const waMessage = [
+        '🛒 *طلب جديد من البطل ستور*',
+        `🔖 كود التتبع: *${code}*`,
+        trimmedName ? `👤 الاسم: ${trimmedName}` : null,
+        `📞 الهاتف: ${trimmedPhone}`,
+        `📍 العنوان: ${trimmedAddress}`,
+        '📦 المنتجات:',
+        itemsLines,
+        `💰 الإجمالي: *${cartTotal.toLocaleString()} ج.م*`,
+        trimmedNotes ? `📝 ملاحظات: ${trimmedNotes}` : null,
+      ]
+        .filter(Boolean)
+        .join('\n');
+
+      const waUrl = buildWhatsAppUrl(waMessage);
 
       setOrderResult({
         tracking_code: code,
         total_amount: cartTotal,
+        whatsapp_url: waUrl,
       });
       setTrackCode(code);
       setCart([]);
@@ -1534,6 +1590,8 @@ export default function StoreHomePage() {
       setOrderPhone('');
       setOrderAddress('');
       setOrderNotes('');
+
+      openWhatsAppSafely(waUrl);
     } catch {
       setOrderError(
         lang === 'ar'
@@ -1644,9 +1702,22 @@ export default function StoreHomePage() {
         }
       }
 
+      const waRepairMessage = [
+        '🛠️ *طلب صيانة جديد — البطل ستور*',
+        `🔖 كود المتابعة: *${code}*`,
+        `📱 موديل الجهاز: *${trimmedModel}*`,
+        `⚠️ وصف العطل: ${composedIssue}`,
+        `📞 رقم العميل: ${trimmedPhone}`,
+        `📍 العنوان: ${trimmedAddress}`,
+        `📌 الحالة: ${status}`,
+      ].join('\n');
+
+      const waRepairUrl = buildWhatsAppUrl(waRepairMessage);
+
       setRepairResult({
         tracking_code: code,
         status,
+        whatsapp_url: waRepairUrl,
       });
       setTrackCode(code);
       setTrackedItem({
@@ -1666,6 +1737,8 @@ export default function StoreHomePage() {
       setIssueDescription('');
       setRepairPhone('');
       setRepairAddress('');
+
+      openWhatsAppSafely(waRepairUrl);
     } catch {
       setRepairError(
         lang === 'ar'
@@ -2968,7 +3041,7 @@ export default function StoreHomePage() {
                             isDarkMode ? 'text-slate-300' : 'text-slate-700'
                           }`}
                         >
-                          {product.description}
+                          {getProductTextSummary(product)}
                         </p>
 
                         <div
@@ -3204,8 +3277,8 @@ export default function StoreHomePage() {
                   }`}
                 >
                   {lang === 'ar'
-                    ? 'الحقول المعلّمة بـ * مطلوبة للتواصل الصحيح وتوصيل طلبك'
-                    : 'Fields marked with * are required for order delivery'}
+                    ? 'الحقول المعلّمة بـ * مطلوبة للتواصل الصحيح وتوصيل طلبك وإرساله للواتساب'
+                    : 'Fields marked with * are required for order delivery and WhatsApp forwarding'}
                 </p>
               </div>
               <span className="text-base sm:text-lg font-black text-[#16a34a]">
@@ -3321,8 +3394,8 @@ export default function StoreHomePage() {
                     ? 'جاري تأكيد الطلب...'
                     : 'Submitting...'
                   : lang === 'ar'
-                  ? 'تأكيد الطلب'
-                  : 'Place Order'}
+                  ? 'تأكيد الطلب وإرسال للواتساب'
+                  : 'Place Order & Send WhatsApp'}
               </button>
               <input
                 type="text"
@@ -3347,7 +3420,7 @@ export default function StoreHomePage() {
               </p>
             )}
             {orderResult && (
-              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-1">
+              <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-2">
                 <p className="font-black">
                   {lang === 'ar'
                     ? 'تم تسجيل طلبك بنجاح!'
@@ -3359,6 +3432,18 @@ export default function StoreHomePage() {
                   {lang === 'ar' ? 'الإجمالي:' : 'Total:'}{' '}
                   {orderResult.total_amount.toLocaleString()} {currencyLabel}
                 </p>
+                <a
+                  href={orderResult.whatsapp_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
+                >
+                  <span>
+                    {lang === 'ar'
+                      ? 'إرسال تفاصيل الطلب عبر واتساب'
+                      : 'Send Order Details on WhatsApp'}
+                  </span>
+                </a>
               </div>
             )}
           </section>
@@ -3389,8 +3474,8 @@ export default function StoreHomePage() {
                 }`}
               >
                 {lang === 'ar'
-                  ? 'صيانة الهاردوير وتشخيص الأعطال بدقة مع وصول الطلب مباشرة لطلبات الصيانة.'
-                  : 'Precision hardware diagnostics and repairs with instant tracking.'}
+                  ? 'صيانة الهاردوير وتشخيص الأعطال بدقة مع إرسال الطلب للواتساب وتتبعه بكود.'
+                  : 'Precision hardware diagnostics and repairs with WhatsApp forwarding and live tracking.'}
               </p>
             </div>
 
@@ -3489,8 +3574,8 @@ export default function StoreHomePage() {
                     ? 'جاري تسجيل الطلب...'
                     : 'Submitting...'
                   : lang === 'ar'
-                  ? 'إرسال طلب الصيانة'
-                  : 'Submit Repair Request'}
+                  ? 'إرسال طلب الصيانة للواتساب'
+                  : 'Submit Repair & Send WhatsApp'}
               </button>
 
               {repairError && (
@@ -3499,7 +3584,7 @@ export default function StoreHomePage() {
                 </p>
               )}
               {repairResult && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-1">
+                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-2">
                   <p className="font-black">
                     {lang === 'ar'
                       ? 'تم تسجيل طلب الصيانة بنجاح!'
@@ -3509,6 +3594,18 @@ export default function StoreHomePage() {
                     {lang === 'ar' ? 'كود المتابعة:' : 'Tracking code:'}{' '}
                     <strong>{repairResult.tracking_code}</strong>
                   </p>
+                  <a
+                    href={repairResult.whatsapp_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
+                  >
+                    <span>
+                      {lang === 'ar'
+                        ? 'إرسال طلب الصيانة عبر واتساب'
+                        : 'Send Repair Request on WhatsApp'}
+                    </span>
+                  </a>
                 </div>
               )}
             </form>

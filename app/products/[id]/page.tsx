@@ -15,14 +15,19 @@ interface ProductRecord {
   category_label?: string | null;
   warranty_period?: string | null;
   return_policy?: string | null;
-  description: string;
+  description?: string | null;
+  description_ar?: string | null;
+  description_en?: string | null;
   image_url?: string | null;
+  images?: string[] | string | null;
+  gallery_urls?: string[] | string | null;
+  additional_images?: string[] | string | null;
   in_stock?: boolean;
   brand?: string | null;
   model_name?: string | null;
   compatibility?: string | null;
   color?: string | null;
-  specs?: Record<string, string> | null;
+  specs?: string | Record<string, string> | null;
 }
 
 interface ReviewRecord {
@@ -56,7 +61,8 @@ interface CircleCategoryItem {
 
 type UiLang = 'ar' | 'en';
 
-const CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
+const CART_STORAGE_KEY = 'elbatal_store_cart_v1';
+const LEGACY_CART_STORAGE_KEY = 'elbatal_phone_cart_v1';
 const THEME_STORAGE_KEY = 'elbatal_store_theme_mode_v1';
 const LANG_STORAGE_KEY = 'elbatal_store_lang_v1';
 const BRAND_NAME_AR = 'البطل ستور';
@@ -100,10 +106,18 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
     filterValue: 'group_mobile_accessories',
     subCategories: [
       { value: 'accessories_cases', label: 'جرابات', labelEn: 'Cases' },
-      { value: 'accessories_screens', label: 'إسكرينات', labelEn: 'Screen Protectors' },
+      {
+        value: 'accessories_screens',
+        label: 'إسكرينات',
+        labelEn: 'Screen Protectors',
+      },
       { value: 'power_banks', label: 'باور بنك', labelEn: 'Power Banks' },
       { value: 'smart_watches', label: 'ساعات ذكية', labelEn: 'Smart Watches' },
-      { value: 'accessories', label: 'إكسسوارات عامة', labelEn: 'All Accessories' },
+      {
+        value: 'accessories',
+        label: 'إكسسوارات عامة',
+        labelEn: 'All Accessories',
+      },
     ],
   },
   {
@@ -130,8 +144,16 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
       { value: 'home_large', label: 'أجهزة كبيرة', labelEn: 'Large Appliances' },
       { value: 'home_small', label: 'أجهزة صغيرة', labelEn: 'Small Appliances' },
       { value: 'home_kitchen', label: 'أجهزة مطبخ', labelEn: 'Kitchen' },
-      { value: 'home_cooling', label: 'مراوح ومبردات', labelEn: 'Fans & Coolers' },
-      { value: 'home_appliances', label: 'كل الأجهزة المنزلية', labelEn: 'All Appliances' },
+      {
+        value: 'home_cooling',
+        label: 'مراوح ومبردات',
+        labelEn: 'Fans & Coolers',
+      },
+      {
+        value: 'home_appliances',
+        label: 'كل الأجهزة المنزلية',
+        labelEn: 'All Appliances',
+      },
     ],
   },
   {
@@ -143,14 +165,26 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
     filterValue: 'group_computer_laptop',
     subCategories: [
       { value: 'laptops', label: 'لاب توب', labelEn: 'Laptops' },
-      { value: 'mouse_keyboard', label: 'ماوس وكيبورد', labelEn: 'Mouse & Keyboard' },
+      {
+        value: 'mouse_keyboard',
+        label: 'ماوس وكيبورد',
+        labelEn: 'Mouse & Keyboard',
+      },
       { value: 'monitors', label: 'شاشات', labelEn: 'Monitors' },
       { value: 'routers', label: 'راوتر', labelEn: 'Routers' },
       { value: 'laptop_bags', label: 'شنط لاب توب', labelEn: 'Laptop Bags' },
       { value: 'external_hdd', label: 'هارد خارجي', labelEn: 'External HDD' },
       { value: 'printers', label: 'طابعات', labelEn: 'Printers' },
-      { value: 'cctv_cameras', label: 'كاميرات مراقبة', labelEn: 'CCTV Cameras' },
-      { value: 'computer_laptop', label: 'كل الكمبيوتر واللاب توب', labelEn: 'All Computer & Laptop' },
+      {
+        value: 'cctv_cameras',
+        label: 'كاميرات مراقبة',
+        labelEn: 'CCTV Cameras',
+      },
+      {
+        value: 'computer_laptop',
+        label: 'كل الكمبيوتر واللاب توب',
+        labelEn: 'All Computer & Laptop',
+      },
     ],
   },
   {
@@ -162,10 +196,22 @@ const CIRCLE_CATEGORIES: CircleCategoryItem[] = [
     filterValue: 'group_gaming',
     subCategories: [
       { value: 'playstation', label: 'بلايستيشن', labelEn: 'PlayStation' },
-      { value: 'game_controllers', label: 'أذرع التحكم', labelEn: 'Controllers' },
+      {
+        value: 'game_controllers',
+        label: 'أذرع التحكم',
+        labelEn: 'Controllers',
+      },
       { value: 'game_discs', label: 'أسطوانات اللعب', labelEn: 'Game Discs' },
-      { value: 'gaming_accessories', label: 'إكسسوار الألعاب', labelEn: 'Gaming Gear' },
-      { value: 'gaming', label: 'كل الألعاب والإكسسوارات', labelEn: 'All Gaming' },
+      {
+        value: 'gaming_accessories',
+        label: 'إكسسوار الألعاب',
+        labelEn: 'Gaming Gear',
+      },
+      {
+        value: 'gaming',
+        label: 'كل الألعاب والإكسسوارات',
+        labelEn: 'All Gaming',
+      },
     ],
   },
 ];
@@ -208,6 +254,75 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
   gaming_accessories: 'إكسسوار الألعاب',
 };
 
+function parseImageListField(raw: unknown): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .map((item) => {
+        if (typeof item === 'string') return item.trim();
+        if (item && typeof item === 'object') {
+          const obj = item as Record<string, unknown>;
+          const candidate =
+            obj.url ?? obj.image_url ?? obj.imageUrl ?? obj.src ?? '';
+          return typeof candidate === 'string' ? candidate.trim() : '';
+        }
+        return '';
+      })
+      .filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        return parseImageListField(JSON.parse(trimmed));
+      } catch {
+        return [];
+      }
+    }
+    return trimmed
+      .split(/[\n,]+/)
+      .map((s) => s.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function getProductGalleryImages(product: ProductRecord): string[] {
+  const combined = [
+    ...(typeof product.image_url === 'string' && product.image_url.trim()
+      ? [product.image_url.trim()]
+      : []),
+    ...parseImageListField(product.images),
+    ...parseImageListField(product.gallery_urls),
+    ...parseImageListField(product.additional_images),
+  ];
+
+  const unique: string[] = [];
+  for (const img of combined) {
+    if (!unique.includes(img)) {
+      unique.push(img);
+    }
+  }
+  return unique;
+}
+
+function getProductDescriptionText(product: ProductRecord, lang: UiLang): string {
+  if (lang === 'en' && typeof product.description_en === 'string' && product.description_en.trim()) {
+    return product.description_en.trim();
+  }
+  if (typeof product.description === 'string' && product.description.trim()) {
+    return product.description.trim();
+  }
+  if (typeof product.description_ar === 'string' && product.description_ar.trim()) {
+    return product.description_ar.trim();
+  }
+  if (typeof product.specs === 'string' && product.specs.trim()) {
+    return product.specs.trim();
+  }
+  return '';
+}
+
 function getCategoryGroupValues(category?: string | null): string[] {
   if (!category) return [];
   const normalized = String(category).trim();
@@ -249,11 +364,14 @@ function ProductDetailsContent() {
   const [headerSearch, setHeaderSearch] = useState('');
 
   const [product, setProduct] = useState<ProductRecord | null>(null);
-  const [sameCategoryProducts, setSameCategoryProducts] = useState<ProductRecord[]>([]);
+  const [sameCategoryProducts, setSameCategoryProducts] = useState<
+    ProductRecord[]
+  >([]);
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFoundError, setNotFoundError] = useState(false);
 
+  const [selectedImageIndex, setSelectedImageIndex] = useState(0);
   const [quantity, setQuantity] = useState(1);
   const [addedNotice, setAddedNotice] = useState('');
   const [quickAddedId, setQuickAddedId] = useState<string | number | null>(null);
@@ -303,7 +421,9 @@ function ProductDetailsContent() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(CART_STORAGE_KEY);
+      const raw =
+        localStorage.getItem(CART_STORAGE_KEY) ||
+        localStorage.getItem(LEGACY_CART_STORAGE_KEY);
       if (raw) {
         const parsed: StoredCartEntry[] = JSON.parse(raw);
         if (Array.isArray(parsed)) {
@@ -323,6 +443,7 @@ function ProductDetailsContent() {
       if (!productId) return;
       setLoading(true);
       setNotFoundError(false);
+      setSelectedImageIndex(0);
 
       try {
         const [prodRes, revResult] = await Promise.all([
@@ -402,7 +523,9 @@ function ProductDetailsContent() {
   };
 
   const appendToCartStorage = (targetProduct: ProductRecord, qty: number) => {
-    const raw = localStorage.getItem(CART_STORAGE_KEY);
+    const raw =
+      localStorage.getItem(CART_STORAGE_KEY) ||
+      localStorage.getItem(LEGACY_CART_STORAGE_KEY);
     const currentCart: StoredCartEntry[] = raw ? JSON.parse(raw) : [];
     const list = Array.isArray(currentCart) ? [...currentCart] : [];
 
@@ -418,7 +541,9 @@ function ProductDetailsContent() {
       list.push({ product: targetProduct, quantity: qty });
     }
 
-    localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(list));
+    const serialized = JSON.stringify(list);
+    localStorage.setItem(CART_STORAGE_KEY, serialized);
+    localStorage.setItem(LEGACY_CART_STORAGE_KEY, serialized);
     setCartCount(
       list.reduce((sum, item) => sum + Number(item.quantity || 0), 0)
     );
@@ -715,6 +840,12 @@ function ProductDetailsContent() {
     );
   }
 
+  const galleryImages = getProductGalleryImages(product);
+  const safeImageIdx =
+    galleryImages.length > 0 ? selectedImageIndex % galleryImages.length : 0;
+  const activeImageUrl = galleryImages[safeImageIdx] || null;
+  const fullDescription = getProductDescriptionText(product, lang);
+
   const categoryTitle =
     product.category_label ||
     CATEGORY_LABELS_MAP[product.category] ||
@@ -809,14 +940,14 @@ function ProductDetailsContent() {
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-10">
         <section className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <div
-            className={`lg:col-span-5 rounded-2xl border p-4 shadow-xs ${cardSurface}`}
+            className={`lg:col-span-5 rounded-2xl border p-4 space-y-3 shadow-xs ${cardSurface}`}
           >
             <div
               className={`aspect-square rounded-xl border overflow-hidden flex items-center justify-center relative ${subSurface}`}
             >
-              {product.image_url ? (
+              {activeImageUrl ? (
                 <img
-                  src={product.image_url}
+                  src={activeImageUrl}
                   alt={product.name}
                   className="w-full h-full object-contain p-3"
                 />
@@ -830,7 +961,45 @@ function ProductDetailsContent() {
               <span className="absolute top-3 right-3 px-3 py-1 rounded-lg bg-[#2b2f36] text-white text-xs font-black">
                 {categoryTitle}
               </span>
+              {galleryImages.length > 1 && (
+                <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-bold">
+                  {safeImageIdx + 1} / {galleryImages.length}
+                </span>
+              )}
             </div>
+
+            {galleryImages.length > 1 && (
+              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
+                {galleryImages.map((imgUrl, idx) => {
+                  const isActiveThumb = idx === safeImageIdx;
+                  return (
+                    <button
+                      key={`${imgUrl}-${idx}`}
+                      type="button"
+                      onClick={() => setSelectedImageIndex(idx)}
+                      className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 overflow-hidden shrink-0 flex items-center justify-center p-1 transition cursor-pointer ${
+                        isActiveThumb
+                          ? 'border-[#16a34a] ring-2 ring-[#16a34a]/25 bg-white'
+                          : isDarkMode
+                          ? 'border-slate-700 bg-[#0f172a] hover:border-slate-500'
+                          : 'border-slate-200 bg-[#f8fafc] hover:border-slate-400'
+                      }`}
+                      aria-label={
+                        lang === 'ar'
+                          ? `عرض الصورة ${idx + 1}`
+                          : `View image ${idx + 1}`
+                      }
+                    >
+                      <img
+                        src={imgUrl}
+                        alt={`${product.name} - ${idx + 1}`}
+                        className="w-full h-full object-contain"
+                      />
+                    </button>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div
@@ -898,15 +1067,19 @@ function ProductDetailsContent() {
               </p>
             </div>
 
-            <p
-              className={`text-xs sm:text-sm leading-relaxed pt-1 ${
-                isDarkMode ? 'text-slate-300' : 'text-slate-700'
-              }`}
-            >
-              {product.description}
-            </p>
+            {fullDescription && (
+              <p
+                className={`text-xs sm:text-sm leading-relaxed pt-1 ${
+                  isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                }`}
+              >
+                {fullDescription}
+              </p>
+            )}
 
-            <div className={`rounded-xl border p-4 space-y-2 text-xs ${subSurface}`}>
+            <div
+              className={`rounded-xl border p-4 space-y-2 text-xs ${subSurface}`}
+            >
               <p className="text-[#16a34a] font-bold">
                 {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
                 <span className="font-medium">{warrantyText}</span>
@@ -1014,7 +1187,9 @@ function ProductDetailsContent() {
         </section>
 
         <section className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <div className={`rounded-2xl border p-6 space-y-3 shadow-xs ${cardSurface}`}>
+          <div
+            className={`rounded-2xl border p-6 space-y-3 shadow-xs ${cardSurface}`}
+          >
             <h2 className="text-lg font-black">
               {lang === 'ar' ? 'وصف المنتج' : 'Product Description'}
             </h2>
@@ -1023,11 +1198,16 @@ function ProductDetailsContent() {
                 isDarkMode ? 'text-slate-300' : 'text-slate-700'
               }`}
             >
-              {product.description}
+              {fullDescription ||
+                (lang === 'ar'
+                  ? 'لا يوجد وصف إضافي مسجل لهذا المنتج حالياً.'
+                  : 'No additional description available for this product.')}
             </p>
           </div>
 
-          <div className={`rounded-2xl border p-6 space-y-3 shadow-xs ${cardSurface}`}>
+          <div
+            className={`rounded-2xl border p-6 space-y-3 shadow-xs ${cardSurface}`}
+          >
             <h2 className="text-lg font-black">
               {lang === 'ar' ? 'المواصفات' : 'Specifications'}
             </h2>
@@ -1060,7 +1240,9 @@ function ProductDetailsContent() {
           </h2>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-            <div className={`lg:col-span-4 rounded-xl border p-5 space-y-4 ${subSurface}`}>
+            <div
+              className={`lg:col-span-4 rounded-xl border p-5 space-y-4 ${subSurface}`}
+            >
               <div className="flex items-baseline gap-3">
                 <span className="text-4xl font-black text-amber-500">
                   {avgRating ?? '—'}
