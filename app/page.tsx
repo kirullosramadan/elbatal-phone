@@ -1813,6 +1813,11 @@ export default function StoreHomePage() {
     return products[safeIndex % (products.length || 1)] || null;
   }, [products, safeIndex]);
 
+  const isViewingAllCatalog =
+    selectedCategory === 'all' &&
+    pinnedGroupId === 'all' &&
+    searchQuery.trim() === '';
+
   const hasCartItems = cart.length > 0;
   const showRepairSteps = Boolean(repairResult || trackedItem);
 
@@ -2019,608 +2024,616 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
-            <div className="space-y-2">
-              <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
-                {brandShortName}
-              </span>
-              <h2 className="text-lg font-black leading-snug">
-                {lang === 'ar'
-                  ? 'عروض الكاش والفحص الفوري قبل الاستلام'
-                  : 'Cash Deals & Instant Inspection Before Pickup'}
-              </h2>
-              <p className="text-xs text-slate-200 leading-relaxed">
-                {lang === 'ar'
-                  ? 'أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية واللابتوب والألعاب بأسعار تنافسية وضمان واضح.'
-                  : 'Latest smartphones, accessories, audio, home appliances, laptops, and gaming gear with clear warranty.'}
-              </p>
-            </div>
-            <a
-              href="#products-section"
-              className="mt-4 inline-block text-center py-2.5 px-4 rounded-xl bg-white text-slate-950 font-black text-xs hover:bg-slate-100 transition"
-            >
-              {lang === 'ar' ? 'تصفح العروض الآن' : 'Browse Offers'}
-            </a>
-          </div>
-
-          <div
-            className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 transition-colors ${
-              isDarkMode
-                ? 'bg-[#111827] border-slate-800'
-                : 'bg-white border-slate-200'
-            }`}
-          >
-            <div className="space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
-                  <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+        {isViewingAllCatalog && (
+          <>
+            <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+              <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
                     {brandShortName}
                   </span>
-                  <span className="text-[#16a34a]">{activeSlide.badge}</span>
-                </span>
-                <span className="text-xs font-bold text-slate-500">
-                  {safeIndex + 1} / {allAnnouncements.length}
-                </span>
+                  <h2 className="text-lg font-black leading-snug">
+                    {lang === 'ar'
+                      ? 'عروض الكاش والفحص الفوري قبل الاستلام'
+                      : 'Cash Deals & Instant Inspection Before Pickup'}
+                  </h2>
+                  <p className="text-xs text-slate-200 leading-relaxed">
+                    {lang === 'ar'
+                      ? 'أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية واللابتوب والألعاب بأسعار تنافسية وضمان واضح.'
+                      : 'Latest smartphones, accessories, audio, home appliances, laptops, and gaming gear with clear warranty.'}
+                  </p>
+                </div>
+                <a
+                  href="#products-section"
+                  className="mt-4 inline-block text-center py-2.5 px-4 rounded-xl bg-white text-slate-950 font-black text-xs hover:bg-slate-100 transition"
+                >
+                  {lang === 'ar' ? 'تصفح العروض الآن' : 'Browse Offers'}
+                </a>
               </div>
 
-              <h2 className="text-xl sm:text-2xl font-black leading-snug">
-                <span className={brandHighlightClass}>{brandShortName}</span> —{' '}
-                {activeSlide.isCustom
-                  ? activeSlide.title
-                  : centerShowcaseProduct
-                  ? `${centerShowcaseProduct.name} — ${Number(
-                      centerShowcaseProduct.price || 0
-                    ).toLocaleString()} ${currencyLabel}`
-                  : activeSlide.title}
-              </h2>
-
-              <p
-                className={`text-xs sm:text-sm leading-relaxed ${
-                  isDarkMode ? 'text-slate-300' : 'text-slate-600'
+              <div
+                className={`lg:col-span-6 rounded-2xl border p-5 sm:p-6 shadow-xs flex flex-col justify-between space-y-4 transition-colors ${
+                  isDarkMode
+                    ? 'bg-[#111827] border-slate-800'
+                    : 'bg-white border-slate-200'
                 }`}
               >
-                {activeSlide.isCustom
-                  ? activeSlide.desc
-                  : centerShowcaseProduct?.description || activeSlide.desc}
-              </p>
-            </div>
-
-            <div
-              className={`w-full h-44 rounded-xl border overflow-hidden relative flex items-center justify-center ${
-                isDarkMode
-                  ? 'bg-[#0f172a] border-slate-700'
-                  : 'bg-[#f8fafc] border-slate-200'
-              }`}
-            >
-              {(activeSlide.isCustom
-                ? activeSlide.imageUrl
-                : activeSlide.imageUrl || centerShowcaseProduct?.image_url) ? (
-                <img
-                  src={
-                    activeSlide.isCustom
-                      ? activeSlide.imageUrl || ''
-                      : activeSlide.imageUrl ||
-                        centerShowcaseProduct?.image_url ||
-                        ''
-                  }
-                  alt={
-                    activeSlide.isCustom
-                      ? activeSlide.title
-                      : centerShowcaseProduct?.name || activeSlide.title
-                  }
-                  className="w-full h-full object-contain p-2 transition-transform duration-300 hover:scale-105"
-                />
-              ) : (
-                <div className="text-center space-y-1 p-4">
-                  <p className="text-sm font-black text-black dark:text-white">
-                    {brandShortName}
-                  </p>
-                  <p className="text-xs text-slate-500">{activeSlide.title}</p>
-                </div>
-              )}
-              <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
-                {brandShortName}
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-              {!activeSlide.isCustom && centerShowcaseProduct ? (
-                <Link
-                  href={`/products/${centerShowcaseProduct.id}`}
-                  className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                >
-                  {lang === 'ar' ? 'عرض المنتج' : 'View Product'}
-                </Link>
-              ) : (
-                <a
-                  href={`#${activeSlide.targetId}`}
-                  className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                >
-                  {activeSlide.cta}
-                </a>
-              )}
-
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex(
-                      (prev) =>
-                        (prev - 1 + allAnnouncements.length) %
-                        allAnnouncements.length
-                    )
-                  }
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {lang === 'ar' ? 'السابق' : 'Prev'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex(
-                      (prev) => (prev + 1) % allAnnouncements.length
-                    )
-                  }
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {lang === 'ar' ? 'التالي' : 'Next'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
-            <div className="space-y-2">
-              <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
-                {lang === 'ar' ? 'صيانة وتوصيل سريع' : 'Repair & Fast Delivery'}
-              </span>
-              <h3 className="text-lg font-black leading-snug">
-                {lang === 'ar'
-                  ? 'تشخيص هاردوير وتتبع فوري بكود متابعة'
-                  : 'Hardware Diagnostics & Live Code Tracking'}
-              </h3>
-              <p className="text-xs text-sky-100 leading-relaxed">
-                {lang === 'ar'
-                  ? 'سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة الإسماعيلية خطوة بخطوة.'
-                  : 'Submit a repair request or track your order across El Qantara Gharb and Ismailia.'}
-              </p>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <a
-                href="#repair-section"
-                className="text-center py-2.5 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
-              >
-                {lang === 'ar' ? 'اطلب صيانة' : 'Request Repair'}
-              </a>
-              <a
-                href="#tracking-section"
-                className="text-center py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs transition"
-              >
-                {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <section
-          aria-label={lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'}
-          className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
-            isDarkMode
-              ? 'bg-[#111827] border-slate-800'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-          <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
-            {circleCategories.map((group) => {
-              const isSelected = pinnedGroupId === group.id;
-              return (
-                <button
-                  key={`circle-cat-${group.id}`}
-                  type="button"
-                  onClick={() => {
-                    setPinnedGroupId(group.id);
-                    setHoveredGroupId(null);
-                    setSelectedCategory(group.primaryFilterValue);
-                    document
-                      .getElementById('products-section')
-                      ?.scrollIntoView({ behavior: 'smooth' });
-                  }}
-                  className="group w-full flex flex-col items-center gap-2.5 text-center cursor-pointer focus:outline-none"
-                >
-                  <div
-                    className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 p-0.5 transition-all duration-200 shadow-xs ${
-                      isSelected
-                        ? 'border-[#16a34a] ring-4 ring-[#16a34a]/20 scale-105'
-                        : isDarkMode
-                        ? 'border-slate-700 group-hover:border-[#16a34a] bg-[#1e293b]'
-                        : 'border-slate-200 group-hover:border-[#16a34a] bg-slate-50'
-                    }`}
-                  >
-                    <img
-                      src={group.circleImage}
-                      alt={lang === 'ar' ? group.label : group.labelEn}
-                      className="w-full h-full object-cover rounded-full group-hover:scale-105 transition duration-300"
-                    />
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
+                      <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                        {brandShortName}
+                      </span>
+                      <span className="text-[#16a34a]">{activeSlide.badge}</span>
+                    </span>
+                    <span className="text-xs font-bold text-slate-500">
+                      {safeIndex + 1} / {allAnnouncements.length}
+                    </span>
                   </div>
-                  <span
-                    className={`text-xs sm:text-sm font-black leading-tight ${
-                      isSelected ? 'text-[#16a34a]' : ''
-                    }`}
-                  >
-                    {lang === 'ar' ? group.label : group.labelEn}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </section>
 
-        <section
-          className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
-            isDarkMode
-              ? 'bg-[#111827] border-slate-800'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-          <div
-            className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
-              isDarkMode ? 'border-slate-800' : 'border-slate-100'
-            }`}
-          >
-            <div className="flex items-center gap-2">
-              <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
-              <span className="text-xs sm:text-sm font-black">
-                {lang === 'ar'
-                  ? 'عروض المنتجات والإعلانات المتحركة بالصور — '
-                  : 'Featured Product Carousel & Offers — '}
-                <span className={brandHighlightClass}>{brandShortName}</span>
-              </span>
-            </div>
+                  <h2 className="text-xl sm:text-2xl font-black leading-snug">
+                    <span className={brandHighlightClass}>{brandShortName}</span> —{' '}
+                    {activeSlide.isCustom
+                      ? activeSlide.title
+                      : centerShowcaseProduct
+                      ? `${centerShowcaseProduct.name} — ${Number(
+                          centerShowcaseProduct.price || 0
+                        ).toLocaleString()} ${currencyLabel}`
+                      : activeSlide.title}
+                  </h2>
 
-            {isAdminUser && (
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => setShowPromoUploader((prev) => !prev)}
-                  className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
-                >
-                  {showPromoUploader
-                    ? lang === 'ar'
-                      ? 'إغلاق رفع صورة الإعلان'
-                      : 'Close Promo Uploader'
-                    : lang === 'ar'
-                    ? '+ رفع / إضافة صورة إعلان (أدمن)'
-                    : '+ Add Promo Slide (Admin)'}
-                </button>
-              </div>
-            )}
-          </div>
-
-          {isAdminUser && showPromoUploader && (
-            <form
-              onSubmit={handleAddPromoSlide}
-              className={`rounded-xl border p-4 space-y-3 ${
-                isDarkMode
-                  ? 'bg-[#1e293b] border-slate-700'
-                  : 'bg-[#f8fafc] border-slate-200'
-              }`}
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs sm:text-sm font-black">
-                  {lang === 'ar'
-                    ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
-                    : 'Add or upload a new promo banner slide'}
-                </p>
-                {customPromos.length > 0 && (
-                  <span
-                    className={`text-xs font-medium ${
+                  <p
+                    className={`text-xs sm:text-sm leading-relaxed ${
                       isDarkMode ? 'text-slate-300' : 'text-slate-600'
                     }`}
                   >
-                    {lang === 'ar'
-                      ? `الإعلانات المضافة: ${customPromos.length}`
-                      : `Custom slides: ${customPromos.length}`}
+                    {activeSlide.isCustom
+                      ? activeSlide.desc
+                      : centerShowcaseProduct?.description || activeSlide.desc}
+                  </p>
+                </div>
+
+                <div
+                  className={`w-full h-44 rounded-xl border overflow-hidden relative flex items-center justify-center ${
+                    isDarkMode
+                      ? 'bg-[#0f172a] border-slate-700'
+                      : 'bg-[#f8fafc] border-slate-200'
+                  }`}
+                >
+                  {(activeSlide.isCustom
+                    ? activeSlide.imageUrl
+                    : activeSlide.imageUrl || centerShowcaseProduct?.image_url) ? (
+                    <img
+                      src={
+                        activeSlide.isCustom
+                          ? activeSlide.imageUrl || ''
+                          : activeSlide.imageUrl ||
+                            centerShowcaseProduct?.image_url ||
+                            ''
+                      }
+                      alt={
+                        activeSlide.isCustom
+                          ? activeSlide.title
+                          : centerShowcaseProduct?.name || activeSlide.title
+                      }
+                      className="w-full h-full object-contain p-2 transition-transform duration-300 hover:scale-105"
+                    />
+                  ) : (
+                    <div className="text-center space-y-1 p-4">
+                      <p className="text-sm font-black text-black dark:text-white">
+                        {brandShortName}
+                      </p>
+                      <p className="text-xs text-slate-500">{activeSlide.title}</p>
+                    </div>
+                  )}
+                  <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
+                    {brandShortName}
                   </span>
+                </div>
+
+                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                  {!activeSlide.isCustom && centerShowcaseProduct ? (
+                    <Link
+                      href={`/products/${centerShowcaseProduct.id}`}
+                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                    >
+                      {lang === 'ar' ? 'عرض المنتج' : 'View Product'}
+                    </Link>
+                  ) : (
+                    <a
+                      href={`#${activeSlide.targetId}`}
+                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                    >
+                      {activeSlide.cta}
+                    </a>
+                  )}
+
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSlideIndex(
+                          (prev) =>
+                            (prev - 1 + allAnnouncements.length) %
+                            allAnnouncements.length
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'السابق' : 'Prev'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSlideIndex(
+                          (prev) => (prev + 1) % allAnnouncements.length
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'التالي' : 'Next'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
+                <div className="space-y-2">
+                  <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
+                    {lang === 'ar' ? 'صيانة وتوصيل سريع' : 'Repair & Fast Delivery'}
+                  </span>
+                  <h3 className="text-lg font-black leading-snug">
+                    {lang === 'ar'
+                      ? 'تشخيص هاردوير وتتبع فوري بكود متابعة'
+                      : 'Hardware Diagnostics & Live Code Tracking'}
+                  </h3>
+                  <p className="text-xs text-sky-100 leading-relaxed">
+                    {lang === 'ar'
+                      ? 'سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة الإسماعيلية خطوة بخطوة.'
+                      : 'Submit a repair request or track your order across El Qantara Gharb and Ismailia.'}
+                  </p>
+                </div>
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <a
+                    href="#repair-section"
+                    className="text-center py-2.5 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
+                  >
+                    {lang === 'ar' ? 'اطلب صيانة' : 'Request Repair'}
+                  </a>
+                  <a
+                    href="#tracking-section"
+                    className="text-center py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs transition"
+                  >
+                    {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
+                  </a>
+                </div>
+              </div>
+            </section>
+
+            <section
+              aria-label={lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'}
+              className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
+                isDarkMode
+                  ? 'bg-[#111827] border-slate-800'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
+                {circleCategories.map((group) => {
+                  const isSelected = pinnedGroupId === group.id;
+                  return (
+                    <button
+                      key={`circle-cat-${group.id}`}
+                      type="button"
+                      onClick={() => {
+                        setPinnedGroupId(group.id);
+                        setHoveredGroupId(null);
+                        setSelectedCategory(group.primaryFilterValue);
+                        document
+                          .getElementById('products-section')
+                          ?.scrollIntoView({ behavior: 'smooth' });
+                      }}
+                      className="group w-full flex flex-col items-center gap-2.5 text-center cursor-pointer focus:outline-none"
+                    >
+                      <div
+                        className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 p-0.5 transition-all duration-200 shadow-xs ${
+                          isSelected
+                            ? 'border-[#16a34a] ring-4 ring-[#16a34a]/20 scale-105'
+                            : isDarkMode
+                            ? 'border-slate-700 group-hover:border-[#16a34a] bg-[#1e293b]'
+                            : 'border-slate-200 group-hover:border-[#16a34a] bg-slate-50'
+                        }`}
+                      >
+                        <img
+                          src={group.circleImage}
+                          alt={lang === 'ar' ? group.label : group.labelEn}
+                          className="w-full h-full object-cover rounded-full group-hover:scale-105 transition duration-300"
+                        />
+                      </div>
+                      <span
+                        className={`text-xs sm:text-sm font-black leading-tight ${
+                          isSelected ? 'text-[#16a34a]' : ''
+                        }`}
+                      >
+                        {lang === 'ar' ? group.label : group.labelEn}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+
+            <section
+              className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
+                isDarkMode
+                  ? 'bg-[#111827] border-slate-800'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <div
+                className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
+                  <span className="text-xs sm:text-sm font-black">
+                    {lang === 'ar'
+                      ? 'عروض المنتجات والإعلانات المتحركة بالصور — '
+                      : 'Featured Product Carousel & Offers — '}
+                    <span className={brandHighlightClass}>{brandShortName}</span>
+                  </span>
+                </div>
+
+                {isAdminUser && (
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPromoUploader((prev) => !prev)}
+                      className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
+                    >
+                      {showPromoUploader
+                        ? lang === 'ar'
+                          ? 'إغلاق رفع صورة الإعلان'
+                          : 'Close Promo Uploader'
+                        : lang === 'ar'
+                        ? '+ رفع / إضافة صورة إعلان (أدمن)'
+                        : '+ Add Promo Slide (Admin)'}
+                    </button>
+                  </div>
                 )}
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                <input
-                  type="text"
-                  required
-                  value={promoTitle}
-                  onChange={(e) => setPromoTitle(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'عنوان العرض أو الإعلان *'
-                      : 'Promo title *'
-                  }
-                  className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+              {isAdminUser && showPromoUploader && (
+                <form
+                  onSubmit={handleAddPromoSlide}
+                  className={`rounded-xl border p-4 space-y-3 ${
                     isDarkMode
-                      ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-                <input
-                  type="text"
-                  value={promoBadge}
-                  onChange={(e) => setPromoBadge(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'شارة العرض (مثال: خصم خاص)'
-                      : 'Badge label'
-                  }
-                  className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-                <input
-                  type="text"
-                  value={promoImageUrl}
-                  onChange={(e) => setPromoImageUrl(e.target.value)}
-                  placeholder={
-                    lang === 'ar' ? 'رابط صورة الإعلان (URL)' : 'Image URL'
-                  }
-                  className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-                <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
-                  <span>
-                    {lang === 'ar' ? '📁 رفع صورة من الجهاز' : '📁 Upload Image'}
-                  </span>
-                  <input
-                    type="file"
-                    accept="image/*"
-                    onChange={handlePromoFileChange}
-                    className="hidden"
-                  />
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <input
-                  type="text"
-                  value={promoDesc}
-                  onChange={(e) => setPromoDesc(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'وصف مختصر للإعلان أو السعر...'
-                      : 'Short promo description...'
-                  }
-                  className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-                <button
-                  type="submit"
-                  disabled={promoSaving}
-                  className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
-                >
-                  {promoSaving
-                    ? lang === 'ar'
-                      ? 'جاري النشر...'
-                      : 'Publishing...'
-                    : lang === 'ar'
-                    ? 'نشر صورة الإعلان'
-                    : 'Publish Slide'}
-                </button>
-              </div>
-
-              {promoImageUrl && (
-                <div className="flex items-center gap-3 pt-1">
-                  <img
-                    src={promoImageUrl}
-                    alt={lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'}
-                    className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
-                  />
-                  <span className="text-xs text-[#16a34a] font-bold">
-                    {lang === 'ar'
-                      ? 'معاينة صورة الإعلان جاهزة للنشر'
-                      : 'Promo image preview ready'}
-                  </span>
-                </div>
-              )}
-
-              {promoFeedback && (
-                <p
-                  className={`text-xs sm:text-sm font-bold ${
-                    promoFeedbackIsError ? 'text-rose-500' : 'text-[#16a34a]'
+                      ? 'bg-[#1e293b] border-slate-700'
+                      : 'bg-[#f8fafc] border-slate-200'
                   }`}
                 >
-                  {promoFeedback}
-                </p>
-              )}
-
-              {customPromos.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/40">
-                  {customPromos.map((item) => (
-                    <span
-                      key={item.id}
-                      className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-bold ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-slate-200'
-                          : 'bg-white border-slate-200 text-slate-800'
-                      }`}
-                    >
-                      <span>{item.title}</span>
-                      <button
-                        type="button"
-                        onClick={() => handleDeleteCustomPromo(item.id)}
-                        className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
-                        title={lang === 'ar' ? 'حذف العرض' : 'Delete slide'}
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs sm:text-sm font-black">
+                      {lang === 'ar'
+                        ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
+                        : 'Add or upload a new promo banner slide'}
+                    </p>
+                    {customPromos.length > 0 && (
+                      <span
+                        className={`text-xs font-medium ${
+                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                        }`}
                       >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                </div>
-              )}
-            </form>
-          )}
-
-          <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
-            <div className="space-y-2.5 max-w-2xl">
-              <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
-                {activeSlide.badge}
-              </span>
-              <h2 className="text-xl sm:text-3xl font-black leading-snug">
-                {activeSlide.title}
-              </h2>
-              <p
-                className={`text-xs sm:text-sm leading-relaxed ${
-                  isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                }`}
-              >
-                {activeSlide.desc}
-              </p>
-              <div className="pt-2 flex flex-wrap items-center gap-3">
-                <a
-                  href={`#${activeSlide.targetId}`}
-                  className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                >
-                  {activeSlide.cta}
-                </a>
-                <span
-                  className={`text-xs font-medium ${
-                    isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                  }`}
-                >
-                  {lang === 'ar'
-                    ? `القنطرة غرب • الإسماعيلية • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`
-                    : `El Qantara Gharb • Ismailia • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`}
-                </span>
-              </div>
-            </div>
-
-            {activeSlide.imageUrl && (
-              <div
-                className={`w-full lg:w-72 h-44 rounded-2xl border overflow-hidden shrink-0 flex items-center justify-center ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700'
-                    : 'bg-[#f8fafc] border-slate-200'
-                }`}
-              >
-                <img
-                  src={activeSlide.imageUrl}
-                  alt={activeSlide.title}
-                  className="w-full h-full object-contain p-2 transition-transform duration-500 hover:scale-105"
-                />
-              </div>
-            )}
-
-            <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3">
-              <div className="flex flex-wrap lg:flex-col gap-1.5 max-h-36 overflow-y-auto">
-                {allAnnouncements.map((item, idx) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSlideIndex(idx)}
-                    className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                      idx === safeIndex
-                        ? 'w-7 lg:w-2.5 lg:h-6 bg-[#16a34a]'
-                        : 'w-2.5 h-2.5 bg-slate-400 hover:bg-slate-500'
-                    }`}
-                    aria-label={
-                      lang === 'ar' ? `عرض الإعلان ${idx + 1}` : `Slide ${idx + 1}`
-                    }
-                  />
-                ))}
-              </div>
-              <div className="flex gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex(
-                      (prev) =>
-                        (prev - 1 + allAnnouncements.length) %
-                        allAnnouncements.length
-                    )
-                  }
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {lang === 'ar' ? 'السابق' : 'Prev'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    setSlideIndex(
-                      (prev) => (prev + 1) % allAnnouncements.length
-                    )
-                  }
-                  className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                  }`}
-                >
-                  {lang === 'ar' ? 'التالي' : 'Next'}
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <div
-            className={`flex gap-3 overflow-x-auto pb-2 pt-3 border-t ${
-              isDarkMode ? 'border-slate-800' : 'border-slate-100'
-            }`}
-          >
-            {allAnnouncements.map((item, idx) => {
-              const isCurrent = idx === safeIndex;
-              return (
-                <button
-                  key={`strip-${item.id}`}
-                  type="button"
-                  onClick={() => setSlideIndex(idx)}
-                  className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
-                    isCurrent
-                      ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
-                      : isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
-                      : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
-                  }`}
-                >
-                  <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
-                    {item.imageUrl ? (
-                      <img
-                        src={item.imageUrl}
-                        alt={item.title}
-                        className="w-full h-full object-contain"
-                      />
-                    ) : (
-                      <span>{item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}</span>
+                        {lang === 'ar'
+                          ? `الإعلانات المضافة: ${customPromos.length}`
+                          : `Custom slides: ${customPromos.length}`}
+                      </span>
                     )}
                   </div>
-                  <div className="min-w-0">
-                    <p className="text-xs font-black truncate">{item.title}</p>
-                    <p className="text-[11px] text-[#16a34a] font-bold truncate">
-                      {item.badge}
-                    </p>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                    <input
+                      type="text"
+                      required
+                      value={promoTitle}
+                      onChange={(e) => setPromoTitle(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'عنوان العرض أو الإعلان *'
+                          : 'Promo title *'
+                      }
+                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      value={promoBadge}
+                      onChange={(e) => setPromoBadge(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'شارة العرض (مثال: خصم خاص)'
+                          : 'Badge label'
+                      }
+                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                    <input
+                      type="text"
+                      value={promoImageUrl}
+                      onChange={(e) => setPromoImageUrl(e.target.value)}
+                      placeholder={
+                        lang === 'ar' ? 'رابط صورة الإعلان (URL)' : 'Image URL'
+                      }
+                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                    <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
+                      <span>
+                        {lang === 'ar' ? '📁 رفع صورة من الجهاز' : '📁 Upload Image'}
+                      </span>
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handlePromoFileChange}
+                        className="hidden"
+                      />
+                    </label>
                   </div>
-                </button>
-              );
-            })}
-          </div>
-        </section>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <input
+                      type="text"
+                      value={promoDesc}
+                      onChange={(e) => setPromoDesc(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'وصف مختصر للإعلان أو السعر...'
+                          : 'Short promo description...'
+                      }
+                      className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                    <button
+                      type="submit"
+                      disabled={promoSaving}
+                      className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                    >
+                      {promoSaving
+                        ? lang === 'ar'
+                          ? 'جاري النشر...'
+                          : 'Publishing...'
+                        : lang === 'ar'
+                        ? 'نشر صورة الإعلان'
+                        : 'Publish Slide'}
+                    </button>
+                  </div>
+
+                  {promoImageUrl && (
+                    <div className="flex items-center gap-3 pt-1">
+                      <img
+                        src={promoImageUrl}
+                        alt={lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'}
+                        className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
+                      />
+                      <span className="text-xs text-[#16a34a] font-bold">
+                        {lang === 'ar'
+                          ? 'معاينة صورة الإعلان جاهزة للنشر'
+                          : 'Promo image preview ready'}
+                      </span>
+                    </div>
+                  )}
+
+                  {promoFeedback && (
+                    <p
+                      className={`text-xs sm:text-sm font-bold ${
+                        promoFeedbackIsError ? 'text-rose-500' : 'text-[#16a34a]'
+                      }`}
+                    >
+                      {promoFeedback}
+                    </p>
+                  )}
+
+                  {customPromos.length > 0 && (
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/40">
+                      {customPromos.map((item) => (
+                        <span
+                          key={item.id}
+                          className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-slate-200'
+                              : 'bg-white border-slate-200 text-slate-800'
+                          }`}
+                        >
+                          <span>{item.title}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteCustomPromo(item.id)}
+                            className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
+                            title={lang === 'ar' ? 'حذف العرض' : 'Delete slide'}
+                          >
+                            ×
+                          </button>
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </form>
+              )}
+
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
+                <div className="space-y-2.5 max-w-2xl">
+                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
+                    {activeSlide.badge}
+                  </span>
+                  <h2 className="text-xl sm:text-3xl font-black leading-snug">
+                    {activeSlide.title}
+                  </h2>
+                  <p
+                    className={`text-xs sm:text-sm leading-relaxed ${
+                      isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                    }`}
+                  >
+                    {activeSlide.desc}
+                  </p>
+                  <div className="pt-2 flex flex-wrap items-center gap-3">
+                    <a
+                      href={`#${activeSlide.targetId}`}
+                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                    >
+                      {activeSlide.cta}
+                    </a>
+                    <span
+                      className={`text-xs font-medium ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      {lang === 'ar'
+                        ? `القنطرة غرب • الإسماعيلية • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`
+                        : `El Qantara Gharb • Ismailia • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`}
+                    </span>
+                  </div>
+                </div>
+
+                {activeSlide.imageUrl && (
+                  <div
+                    className={`w-full lg:w-72 h-44 rounded-2xl border overflow-hidden shrink-0 flex items-center justify-center ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700'
+                        : 'bg-[#f8fafc] border-slate-200'
+                    }`}
+                  >
+                    <img
+                      src={activeSlide.imageUrl}
+                      alt={activeSlide.title}
+                      className="w-full h-full object-contain p-2 transition-transform duration-500 hover:scale-105"
+                    />
+                  </div>
+                )}
+
+                <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3">
+                  <div className="flex flex-wrap lg:flex-col gap-1.5 max-h-36 overflow-y-auto">
+                    {allAnnouncements.map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setSlideIndex(idx)}
+                        className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                          idx === safeIndex
+                            ? 'w-7 lg:w-2.5 lg:h-6 bg-[#16a34a]'
+                            : 'w-2.5 h-2.5 bg-slate-400 hover:bg-slate-500'
+                        }`}
+                        aria-label={
+                          lang === 'ar'
+                            ? `عرض الإعلان ${idx + 1}`
+                            : `Slide ${idx + 1}`
+                        }
+                      />
+                    ))}
+                  </div>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSlideIndex(
+                          (prev) =>
+                            (prev - 1 + allAnnouncements.length) %
+                            allAnnouncements.length
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'السابق' : 'Prev'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setSlideIndex(
+                          (prev) => (prev + 1) % allAnnouncements.length
+                        )
+                      }
+                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                      }`}
+                    >
+                      {lang === 'ar' ? 'التالي' : 'Next'}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div
+                className={`flex gap-3 overflow-x-auto pb-2 pt-3 border-t ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                }`}
+              >
+                {allAnnouncements.map((item, idx) => {
+                  const isCurrent = idx === safeIndex;
+                  return (
+                    <button
+                      key={`strip-${item.id}`}
+                      type="button"
+                      onClick={() => setSlideIndex(idx)}
+                      className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
+                        isCurrent
+                          ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
+                          : isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
+                          : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
+                      }`}
+                    >
+                      <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
+                        {item.imageUrl ? (
+                          <img
+                            src={item.imageUrl}
+                            alt={item.title}
+                            className="w-full h-full object-contain"
+                          />
+                        ) : (
+                          <span>
+                            {item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-black truncate">{item.title}</p>
+                        <p className="text-[11px] text-[#16a34a] font-bold truncate">
+                          {item.badge}
+                        </p>
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          </>
+        )}
 
         <section
           id="products-section"
