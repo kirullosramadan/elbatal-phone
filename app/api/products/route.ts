@@ -80,33 +80,82 @@ async function isUserAdmin(email?: string | null): Promise<boolean> {
   return !error && Boolean(data);
 }
 
+function parseImageField(raw: unknown): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .map((entry) => {
+        if (typeof entry === "string") return entry.trim();
+        if (entry && typeof entry === "object") {
+          const obj = entry as Record<string, unknown>;
+          const candidate =
+            obj.url ?? obj.image_url ?? obj.imageUrl ?? obj.src ?? "";
+          return typeof candidate === "string" ? candidate.trim() : "";
+        }
+        return "";
+      })
+      .filter(Boolean);
+  }
+  if (typeof raw === "string") {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith("[")) {
+      try {
+        return parseImageField(JSON.parse(trimmed));
+      } catch {
+        return [];
+      }
+    }
+    return trimmed
+      .split(/[\n,]+/)
+      .map((part) => part.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
 function extractImagesArray(body: Record<string, unknown>): string[] {
   const candidates = [
     body.images,
+    body.image_urls,
     body.gallery_urls,
     body.additional_images,
-    body.image_urls,
+    body.product_images,
   ];
   const result: string[] = [];
 
   for (const raw of candidates) {
-    if (Array.isArray(raw)) {
-      for (const item of raw) {
-        if (typeof item === "string" && item.trim() && !result.includes(item.trim())) {
-          result.push(item.trim());
-        }
-      }
-    } else if (typeof raw === "string" && raw.trim()) {
-      for (const part of raw.split(/[\n,]+/)) {
-        const clean = part.trim();
-        if (clean && !result.includes(clean)) {
-          result.push(clean);
-        }
+    for (const url of parseImageField(raw)) {
+      if (!result.includes(url)) {
+        result.push(url);
       }
     }
   }
 
   return result;
+}
+
+function hydrateProductImages(row: Record<string, unknown>) {
+  const mainImage =
+    typeof row.image_url === "string" && row.image_url.trim()
+      ? row.image_url.trim()
+      : "";
+  const extra = [
+    ...parseImageField(row.images),
+    ...parseImageField(row.image_urls),
+    ...parseImageField(row.gallery_urls),
+    ...parseImageField(row.additional_images),
+    ...parseImageField(row.product_images),
+  ];
+  const merged = Array.from(
+    new Set([...(mainImage ? [mainImage] : []), ...extra])
+  );
+  return {
+    ...row,
+    image_url: mainImage || merged[0] || null,
+    images: merged,
+    gallery_urls: merged,
+  };
 }
 
 export async function GET() {
@@ -121,7 +170,11 @@ export async function GET() {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ products: data ?? [] }, { status: 200 });
+    const hydrated = (data ?? []).map((item) =>
+      hydrateProductImages(item as Record<string, unknown>)
+    );
+
+    return NextResponse.json({ products: hydrated }, { status: 200 });
   } catch (err) {
     const message = err instanceof Error ? err.message : "Server error";
     return NextResponse.json({ error: message }, { status: 500 });
@@ -219,7 +272,6 @@ export async function POST(req: NextRequest) {
       .select()
       .single();
 
-    // إذا كان عمود description أو images غير موجود في جدول Supabase بعد، نعيد المحاولة بالحقول الأساسية
     if (error) {
       const fallbackPayload: Record<string, unknown> = {
         name,
@@ -250,7 +302,14 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ id: data.id, product: data }, { status: 201 });
+    const hydratedProduct = hydrateProductImages(
+      (data ?? {}) as Record<string, unknown>
+    );
+
+    return NextResponse.json(
+      { id: data.id, product: hydratedProduct },
+      { status: 201 }
+    );
   } catch (err) {
     const message = err instanceof Error ? err.message : "Server error";
     return NextResponse.json({ error: message }, { status: 500 });

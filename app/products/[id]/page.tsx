@@ -19,9 +19,11 @@ interface ProductRecord {
   description_ar?: string | null;
   description_en?: string | null;
   image_url?: string | null;
-  images?: string[] | string | null;
-  gallery_urls?: string[] | string | null;
-  additional_images?: string[] | string | null;
+  images?: unknown;
+  image_urls?: unknown;
+  gallery_urls?: unknown;
+  additional_images?: unknown;
+  product_images?: unknown;
   in_stock?: boolean;
   brand?: string | null;
   model_name?: string | null;
@@ -294,8 +296,10 @@ function getProductGalleryImages(product: ProductRecord): string[] {
       ? [product.image_url.trim()]
       : []),
     ...parseImageListField(product.images),
+    ...parseImageListField(product.image_urls),
     ...parseImageListField(product.gallery_urls),
     ...parseImageListField(product.additional_images),
+    ...parseImageListField(product.product_images),
   ];
 
   const unique: string[] = [];
@@ -308,13 +312,20 @@ function getProductGalleryImages(product: ProductRecord): string[] {
 }
 
 function getProductDescriptionText(product: ProductRecord, lang: UiLang): string {
-  if (lang === 'en' && typeof product.description_en === 'string' && product.description_en.trim()) {
+  if (
+    lang === 'en' &&
+    typeof product.description_en === 'string' &&
+    product.description_en.trim()
+  ) {
     return product.description_en.trim();
   }
   if (typeof product.description === 'string' && product.description.trim()) {
     return product.description.trim();
   }
-  if (typeof product.description_ar === 'string' && product.description_ar.trim()) {
+  if (
+    typeof product.description_ar === 'string' &&
+    product.description_ar.trim()
+  ) {
     return product.description_ar.trim();
   }
   if (typeof product.specs === 'string' && product.specs.trim()) {
@@ -376,6 +387,8 @@ function ProductDetailsContent() {
   const [addedNotice, setAddedNotice] = useState('');
   const [quickAddedId, setQuickAddedId] = useState<string | number | null>(null);
   const [cartCount, setCartCount] = useState(0);
+  const [cartAnimating, setCartAnimating] = useState(false);
+  const [trackingCode, setTrackingCode] = useState('');
 
   const [reviewerName, setReviewerName] = useState('');
   const [rating, setRating] = useState<number>(5);
@@ -383,6 +396,13 @@ function ProductDetailsContent() {
   const [reviewSubmitting, setReviewSubmitting] = useState(false);
   const [reviewFeedback, setReviewFeedback] = useState('');
   const [reviewIsError, setReviewIsError] = useState(false);
+
+  const triggerCartAnimation = () => {
+    setCartAnimating(true);
+    setTimeout(() => {
+      setCartAnimating(false);
+    }, 650);
+  };
 
   useEffect(() => {
     try {
@@ -431,6 +451,11 @@ function ProductDetailsContent() {
             parsed.reduce((acc, item) => acc + Number(item.quantity || 0), 0)
           );
         }
+      }
+      if (typeof window !== 'undefined') {
+        const params = new URLSearchParams(window.location.search);
+        const codeParam = params.get('track')?.trim();
+        if (codeParam) setTrackingCode(codeParam);
       }
     } catch {
       // تجاهل أخطاء التخزين المحلي
@@ -523,6 +548,7 @@ function ProductDetailsContent() {
   };
 
   const appendToCartStorage = (targetProduct: ProductRecord, qty: number) => {
+    triggerCartAnimation();
     const raw =
       localStorage.getItem(CART_STORAGE_KEY) ||
       localStorage.getItem(LEGACY_CART_STORAGE_KEY);
@@ -660,6 +686,7 @@ function ProductDetailsContent() {
 
   const brandName = lang === 'ar' ? BRAND_NAME_AR : BRAND_NAME_EN;
   const currencyLabel = lang === 'ar' ? 'ج.م' : 'EGP';
+  const hasTrackingCode = Boolean(trackingCode.trim());
 
   const renderHeader = (breadcrumb?: React.ReactNode) => (
     <header
@@ -747,27 +774,33 @@ function ProductDetailsContent() {
             {lang === 'ar' ? '🌐 English' : '🌐 عربي'}
           </button>
 
-          <Link
-            href="/#tracking-section"
-            className={`px-3 py-2 rounded-xl text-xs font-black border transition ${
-              isDarkMode
-                ? 'bg-[#1e293b] border-slate-700 text-sky-300 hover:bg-slate-700'
-                : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-            }`}
-          >
-            {lang === 'ar' ? 'الطلبات' : 'Orders'}
-          </Link>
+          <div className="inline-flex items-center gap-2">
+            {hasTrackingCode && (
+              <Link
+                href={`/?track=${encodeURIComponent(trackingCode)}#tracking-section`}
+                className={`px-3 py-2 rounded-xl text-xs font-black border transition ${
+                  isDarkMode
+                    ? 'bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25'
+                    : 'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100'
+                }`}
+              >
+                {lang === 'ar' ? 'تتبع الطلبات' : 'Track Orders'}
+              </Link>
+            )}
 
-          <Link
-            href="/#cart-section"
-            aria-label={lang === 'ar' ? 'سلة المشتريات' : 'Shopping Cart'}
-            className="px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs transition shadow-xs inline-flex items-center gap-1.5"
-          >
-            <span>🛒</span>
-            <span>
-              {lang === 'ar' ? `السلة (${cartCount})` : `Cart (${cartCount})`}
-            </span>
-          </Link>
+            <Link
+              href="/#cart-section"
+              aria-label={lang === 'ar' ? 'سلة المشتريات' : 'Shopping Cart'}
+              className={`px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black text-xs transition shadow-xs inline-flex items-center gap-1.5 ${
+                cartAnimating ? 'scale-110 ring-4 ring-[#ea580c]/40' : ''
+              }`}
+            >
+              <span className={cartAnimating ? 'animate-bounce' : ''}>🛒</span>
+              <span>
+                {lang === 'ar' ? `السلة (${cartCount})` : `Cart (${cartCount})`}
+              </span>
+            </Link>
+          </div>
         </nav>
       </div>
 
@@ -845,6 +878,18 @@ function ProductDetailsContent() {
     galleryImages.length > 0 ? selectedImageIndex % galleryImages.length : 0;
   const activeImageUrl = galleryImages[safeImageIdx] || null;
   const fullDescription = getProductDescriptionText(product, lang);
+
+  const handlePrevImage = () => {
+    if (galleryImages.length <= 1) return;
+    setSelectedImageIndex(
+      (prev) => (prev - 1 + galleryImages.length) % galleryImages.length
+    );
+  };
+
+  const handleNextImage = () => {
+    if (galleryImages.length <= 1) return;
+    setSelectedImageIndex((prev) => (prev + 1) % galleryImages.length);
+  };
 
   const categoryTitle =
     product.category_label ||
@@ -962,42 +1007,76 @@ function ProductDetailsContent() {
                 {categoryTitle}
               </span>
               {galleryImages.length > 1 && (
-                <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-bold">
-                  {safeImageIdx + 1} / {galleryImages.length}
-                </span>
+                <>
+                  <button
+                    type="button"
+                    onClick={handlePrevImage}
+                    aria-label={lang === 'ar' ? 'الصورة السابقة' : 'Previous image'}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 text-white font-black text-sm flex items-center justify-center transition cursor-pointer"
+                  >
+                    {lang === 'ar' ? '→' : '←'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleNextImage}
+                    aria-label={lang === 'ar' ? 'الصورة التالية' : 'Next image'}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/65 hover:bg-black/85 text-white font-black text-sm flex items-center justify-center transition cursor-pointer"
+                  >
+                    {lang === 'ar' ? '←' : '→'}
+                  </button>
+                  <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded-lg bg-black/75 text-white text-xs font-bold">
+                    {safeImageIdx + 1} / {galleryImages.length}
+                  </span>
+                </>
               )}
             </div>
 
             {galleryImages.length > 1 && (
-              <div className="flex items-center gap-2.5 overflow-x-auto pb-1">
-                {galleryImages.map((imgUrl, idx) => {
-                  const isActiveThumb = idx === safeImageIdx;
-                  return (
-                    <button
-                      key={`${imgUrl}-${idx}`}
-                      type="button"
-                      onClick={() => setSelectedImageIndex(idx)}
-                      className={`w-16 h-16 sm:w-20 sm:h-20 rounded-xl border-2 overflow-hidden shrink-0 flex items-center justify-center p-1 transition cursor-pointer ${
-                        isActiveThumb
-                          ? 'border-[#16a34a] ring-2 ring-[#16a34a]/25 bg-white'
-                          : isDarkMode
-                          ? 'border-slate-700 bg-[#0f172a] hover:border-slate-500'
-                          : 'border-slate-200 bg-[#f8fafc] hover:border-slate-400'
-                      }`}
-                      aria-label={
-                        lang === 'ar'
-                          ? `عرض الصورة ${idx + 1}`
-                          : `View image ${idx + 1}`
-                      }
-                    >
-                      <img
-                        src={imgUrl}
-                        alt={`${product.name} - ${idx + 1}`}
-                        className="w-full h-full object-contain"
-                      />
-                    </button>
-                  );
-                })}
+              <div className="flex items-center justify-between gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={handlePrevImage}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-black transition cursor-pointer ${subSurface}`}
+                >
+                  {lang === 'ar' ? 'السابق' : 'Prev'}
+                </button>
+                <div className="flex items-center gap-2 overflow-x-auto">
+                  {galleryImages.map((imgUrl, idx) => {
+                    const isActiveThumb = idx === safeImageIdx;
+                    return (
+                      <button
+                        key={`${imgUrl}-${idx}`}
+                        type="button"
+                        onClick={() => setSelectedImageIndex(idx)}
+                        className={`w-14 h-14 rounded-xl border-2 overflow-hidden shrink-0 flex items-center justify-center p-1 transition cursor-pointer ${
+                          isActiveThumb
+                            ? 'border-[#16a34a] ring-2 ring-[#16a34a]/25 bg-white'
+                            : isDarkMode
+                            ? 'border-slate-700 bg-[#0f172a] hover:border-slate-500'
+                            : 'border-slate-200 bg-[#f8fafc] hover:border-slate-400'
+                        }`}
+                        aria-label={
+                          lang === 'ar'
+                            ? `عرض الصورة ${idx + 1}`
+                            : `View image ${idx + 1}`
+                        }
+                      >
+                        <img
+                          src={imgUrl}
+                          alt={`${product.name} - ${idx + 1}`}
+                          className="w-full h-full object-contain"
+                        />
+                      </button>
+                    );
+                  })}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleNextImage}
+                  className={`px-3 py-1.5 rounded-lg border text-xs font-black transition cursor-pointer ${subSurface}`}
+                >
+                  {lang === 'ar' ? 'التالي' : 'Next'}
+                </button>
               </div>
             )}
           </div>
@@ -1228,6 +1307,40 @@ function ProductDetailsContent() {
             </div>
           </div>
         </section>
+
+        {galleryImages.length > 0 && (
+          <section
+            aria-label={
+              lang === 'ar' ? 'معرض صور المنتج الكامل' : 'Full Product Gallery'
+            }
+            className={`rounded-2xl border p-6 space-y-5 shadow-xs ${cardSurface}`}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="text-lg sm:text-xl font-black">
+                {lang === 'ar' ? 'صور المنتج' : 'Product Images'}
+              </h2>
+              <span className="text-xs font-bold text-[#16a34a]">
+                {galleryImages.length}{' '}
+                {lang === 'ar' ? 'صور' : 'images'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+              {galleryImages.map((imgUrl, idx) => (
+                <div
+                  key={`full-gallery-${imgUrl}-${idx}`}
+                  className={`rounded-xl border overflow-hidden p-3 flex items-center justify-center ${subSurface}`}
+                >
+                  <img
+                    src={imgUrl}
+                    alt={`${product.name} - ${idx + 1}`}
+                    className="w-full h-auto max-h-[600px] object-contain"
+                  />
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
 
         <section
           id="reviews-section"
@@ -1495,6 +1608,7 @@ function ProductDetailsContent() {
               {sameCategoryProducts.map((item) => {
                 const itemAvailable = item.in_stock !== false;
                 const wasQuickAdded = quickAddedId === item.id;
+                const itemImgs = getProductGalleryImages(item);
 
                 return (
                   <div
@@ -1508,9 +1622,9 @@ function ProductDetailsContent() {
                       <div
                         className={`h-48 border-b overflow-hidden flex items-center justify-center p-3 ${subSurface}`}
                       >
-                        {item.image_url ? (
+                        {itemImgs[0] ? (
                           <img
-                            src={item.image_url}
+                            src={itemImgs[0]}
                             alt={item.name}
                             className="w-full h-full object-contain"
                           />

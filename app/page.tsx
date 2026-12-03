@@ -17,7 +17,11 @@ interface ProductRecord {
   description?: string | null;
   specs?: string | Record<string, string> | null;
   image_url?: string | null;
-  images?: string[] | string | null;
+  images?: unknown;
+  image_urls?: unknown;
+  gallery_urls?: unknown;
+  additional_images?: unknown;
+  product_images?: unknown;
   in_stock?: boolean;
   stock?: number | string | null;
 }
@@ -104,6 +108,61 @@ function openWhatsAppSafely(url: string): void {
       // تجاهل إذا تم حظر التوجيه
     }
   }
+}
+
+function parseImageArray(raw: unknown): string[] {
+  if (!raw) return [];
+  if (Array.isArray(raw)) {
+    return raw
+      .map((entry) => {
+        if (typeof entry === 'string') return entry.trim();
+        if (entry && typeof entry === 'object') {
+          const obj = entry as Record<string, unknown>;
+          const candidate =
+            obj.url ?? obj.image_url ?? obj.imageUrl ?? obj.src ?? '';
+          return typeof candidate === 'string' ? candidate.trim() : '';
+        }
+        return '';
+      })
+      .filter(Boolean);
+  }
+  if (typeof raw === 'string') {
+    const trimmed = raw.trim();
+    if (!trimmed) return [];
+    if (trimmed.startsWith('[')) {
+      try {
+        return parseImageArray(JSON.parse(trimmed));
+      } catch {
+        return [];
+      }
+    }
+    return trimmed
+      .split(/[\n,]+/)
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+  return [];
+}
+
+function getAllProductImages(product: ProductRecord): string[] {
+  const list = [
+    ...(typeof product.image_url === 'string' && product.image_url.trim()
+      ? [product.image_url.trim()]
+      : []),
+    ...parseImageArray(product.images),
+    ...parseImageArray(product.image_urls),
+    ...parseImageArray(product.gallery_urls),
+    ...parseImageArray(product.additional_images),
+    ...parseImageArray(product.product_images),
+  ];
+
+  const unique: string[] = [];
+  for (const img of list) {
+    if (!unique.includes(img)) {
+      unique.push(img);
+    }
+  }
+  return unique;
 }
 
 const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
@@ -594,7 +653,7 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     cta: 'تصفح العروض',
     targetId: 'products-section',
     imageUrl:
-      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
     tag: 'هواتف وعروض',
   },
   {
@@ -605,7 +664,7 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     cta: 'اطلب صيانة الآن',
     targetId: 'repair-section',
     imageUrl:
-      'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85',
     tag: 'صيانة احترافية',
   },
   {
@@ -613,10 +672,10 @@ const ANNOUNCEMENTS: PromoSlide[] = [
     badge: 'البطل للتوصيل المنزلي',
     title: 'توصيل سريع داخل القنطرة غرب ومحافظة الإسماعيلية',
     desc: 'اطلب منتجاتك مباشرة من السلة وتابع حالة الطلب لحظة بلحظة عبر كود التتبع الخاص بك.',
-    cta: 'تتبع طلبك',
-    targetId: 'tracking-section',
+    cta: 'تصفح المنتجات',
+    targetId: 'products-section',
     imageUrl:
-      'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=900&q=80',
+      'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=1200&q=85',
     tag: 'توصيل سريع',
   },
 ];
@@ -883,6 +942,10 @@ export default function StoreHomePage() {
   const [reviews, setReviews] = useState<ReviewRecord[]>([]);
   const [loadingProducts, setLoadingProducts] = useState(true);
 
+  const [cardImageIndexes, setCardImageIndexes] = useState<
+    Record<string, number>
+  >({});
+
   const [selectedCategory, setSelectedCategory] = useState('all');
   const [selectedCompany, setSelectedCompany] = useState<string>('all');
   const [pinnedGroupId, setPinnedGroupId] = useState<string>('all');
@@ -907,6 +970,13 @@ export default function StoreHomePage() {
 
   const [cart, setCart] = useState<CartEntry[]>([]);
   const [cartHydrated, setCartHydrated] = useState(false);
+  const [soloCartOpen, setSoloCartOpen] = useState(false);
+  const [cartAnimating, setCartAnimating] = useState(false);
+
+  const [activeTrackingCode, setActiveTrackingCode] = useState('');
+  const [trackingSectionVisible, setTrackingSectionVisible] = useState(false);
+
+  const [repairSectionOpen, setRepairSectionOpen] = useState(false);
 
   const [orderName, setOrderName] = useState('');
   const [orderPhone, setOrderPhone] = useState('');
@@ -947,6 +1017,13 @@ export default function StoreHomePage() {
   const [reviewFeedback, setReviewFeedback] = useState('');
   const [reviewIsError, setReviewIsError] = useState(false);
 
+  const triggerCartAnimation = () => {
+    setCartAnimating(true);
+    setTimeout(() => {
+      setCartAnimating(false);
+    }, 650);
+  };
+
   useEffect(() => {
     setCurrentYear(String(new Date().getFullYear()));
     try {
@@ -962,6 +1039,66 @@ export default function StoreHomePage() {
       // تجاهل أخطاء التخزين المحلي
     }
   }, []);
+
+  useEffect(() => {
+    const syncHashAndQuery = () => {
+      if (typeof window === 'undefined') return;
+      if (window.location.hash === '#repair-section') {
+        setRepairSectionOpen(true);
+        setSoloCartOpen(false);
+      } else if (window.location.hash === '#cart-section') {
+        setSoloCartOpen(true);
+      }
+      const params = new URLSearchParams(window.location.search);
+      const q = params.get('q');
+      const cat = params.get('cat');
+      const trackParam = params.get('track')?.trim();
+      if (q) setSearchQuery(q);
+      if (cat) setSelectedCategory(cat);
+      if (trackParam) {
+        setActiveTrackingCode(trackParam);
+        setTrackCode(trackParam);
+        setTrackingSectionVisible(true);
+      }
+    };
+
+    syncHashAndQuery();
+    window.addEventListener('hashchange', syncHashAndQuery);
+    return () => window.removeEventListener('hashchange', syncHashAndQuery);
+  }, []);
+
+  const openRepairSection = () => {
+    setRepairSectionOpen(true);
+    setSoloCartOpen(false);
+    setTimeout(() => {
+      document
+        .getElementById('repair-section')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
+  const openSoloCart = () => {
+    setSoloCartOpen(true);
+    setRepairSectionOpen(false);
+    setTimeout(() => {
+      document
+        .getElementById('cart-section')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
+
+  const openTrackingWithCode = (code?: string) => {
+    const targetCode = (code ?? activeTrackingCode ?? trackCode).trim();
+    if (!targetCode) return;
+    setSoloCartOpen(false);
+    setTrackCode(targetCode);
+    setTrackingSectionVisible(true);
+    setTimeout(() => {
+      document
+        .getElementById('tracking-section')
+        ?.scrollIntoView({ behavior: 'smooth' });
+    }, 60);
+  };
 
   const toggleThemeMode = () => {
     setIsDarkMode((prev) => {
@@ -1161,9 +1298,10 @@ export default function StoreHomePage() {
   const allAnnouncements = useMemo<PromoSlide[]>(() => {
     const storeTitle = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
     const productSlides: PromoSlide[] = products
-      .filter((p) => Boolean(p.image_url))
+      .map((p) => ({ product: p, imgs: getAllProductImages(p) }))
+      .filter((entry) => entry.imgs.length > 0)
       .slice(0, 4)
-      .map((p) => ({
+      .map(({ product: p, imgs }) => ({
         id: `prod-slide-${p.id}`,
         badge:
           lang === 'ar'
@@ -1179,7 +1317,7 @@ export default function StoreHomePage() {
             : `${storeTitle} offers and services in El Qantara Gharb and Ismailia.`),
         cta: lang === 'ar' ? 'تصفح العروض' : 'Browse Offers',
         targetId: 'products-section',
-        imageUrl: p.image_url,
+        imageUrl: imgs[0],
         tag:
           p.category_label ||
           CATEGORY_LABELS_MAP[p.category] ||
@@ -1434,9 +1572,10 @@ export default function StoreHomePage() {
     return base;
   }, [categoryMatchedProducts, selectedCompany, sortBy]);
 
-  const addToCart = (product: ProductRecord) => {
+  const addToCart = (product: ProductRecord, openSolo = false) => {
     setOrderResult(null);
     setOrderError('');
+    triggerCartAnimation();
     setCart((prev) => {
       const existingIndex = prev.findIndex(
         (c) => String(c.product.id) === String(product.id)
@@ -1451,18 +1590,21 @@ export default function StoreHomePage() {
       }
       return [...prev, { product, quantity: 1 }];
     });
-  };
-
-  const buyNowProduct = (product: ProductRecord) => {
-    addToCart(product);
-    setTimeout(() => {
-      document
-        .getElementById('cart-section')
-        ?.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
+    if (openSolo) {
+      setSoloCartOpen(true);
+      setRepairSectionOpen(false);
+      setTimeout(() => {
+        document
+          .getElementById('cart-section')
+          ?.scrollIntoView({ behavior: 'smooth' });
+      }, 60);
+    }
   };
 
   const updateCartQuantity = (productId: number | string, delta: number) => {
+    if (delta > 0) {
+      triggerCartAnimation();
+    }
     setCart((prev) =>
       prev
         .map((entry) =>
@@ -1553,7 +1695,15 @@ export default function StoreHomePage() {
         return;
       }
 
-      const code = data.tracking_code || data.order?.tracking_code || 'ORD-NEW';
+      const code = String(
+        data.tracking_code || data.order?.tracking_code || ''
+      ).trim();
+      if (code) {
+        setActiveTrackingCode(code);
+        setTrackCode(code);
+        setTrackingSectionVisible(true);
+      }
+
       const itemsLines = itemsPayload
         .map(
           (item) =>
@@ -1565,7 +1715,7 @@ export default function StoreHomePage() {
 
       const waMessage = [
         '🛒 *طلب جديد من البطل ستور*',
-        `🔖 كود التتبع: *${code}*`,
+        code ? `🔖 كود التتبع: *${code}*` : null,
         trimmedName ? `👤 الاسم: ${trimmedName}` : null,
         `📞 الهاتف: ${trimmedPhone}`,
         `📍 العنوان: ${trimmedAddress}`,
@@ -1584,7 +1734,6 @@ export default function StoreHomePage() {
         total_amount: cartTotal,
         whatsapp_url: waUrl,
       });
-      setTrackCode(code);
       setCart([]);
       setOrderName('');
       setOrderPhone('');
@@ -1653,10 +1802,11 @@ export default function StoreHomePage() {
         const data = await res.json().catch(() => ({}));
         if (res.ok) {
           savedViaApi = true;
-          code =
+          code = String(
             data.tracking_code ||
-            data.repair?.tracking_code ||
-            generateRepairTrackingCode();
+              data.repair?.tracking_code ||
+              generateRepairTrackingCode()
+          ).trim();
           status = data.status || data.repair?.status || 'قيد المراجعة';
         }
       } catch {
@@ -1719,7 +1869,9 @@ export default function StoreHomePage() {
         status,
         whatsapp_url: waRepairUrl,
       });
+      setActiveTrackingCode(code);
       setTrackCode(code);
+      setTrackingSectionVisible(true);
       setTrackedItem({
         kind: 'repair',
         tracking_code: code,
@@ -1780,6 +1932,7 @@ export default function StoreHomePage() {
         const orderJson = await orderApiRes.json().catch(() => ({}));
         const orderRow = orderJson.order ?? orderJson.data ?? orderJson;
         if (orderRow?.tracking_code) {
+          setActiveTrackingCode(String(orderRow.tracking_code));
           setTrackedItem({
             kind: 'order',
             tracking_code: orderRow.tracking_code,
@@ -1807,6 +1960,7 @@ export default function StoreHomePage() {
         const repairJson = await repairApiRes.json().catch(() => ({}));
         const repairRow = repairJson.repair ?? repairJson.data ?? repairJson;
         if (repairRow?.tracking_code) {
+          setActiveTrackingCode(String(repairRow.tracking_code));
           setTrackedItem({
             kind: 'repair',
             tracking_code: repairRow.tracking_code,
@@ -1837,6 +1991,7 @@ export default function StoreHomePage() {
       ]);
 
       if (orderRes.data) {
+        setActiveTrackingCode(String(orderRes.data.tracking_code));
         setTrackedItem({
           kind: 'order',
           tracking_code: orderRes.data.tracking_code,
@@ -1860,6 +2015,7 @@ export default function StoreHomePage() {
       }
 
       if (legacyRepairRes.data) {
+        setActiveTrackingCode(String(legacyRepairRes.data.tracking_code));
         setTrackedItem({
           kind: 'repair',
           tracking_code: legacyRepairRes.data.tracking_code,
@@ -1961,8 +2117,8 @@ export default function StoreHomePage() {
     pinnedGroupId === 'all' &&
     searchQuery.trim() === '';
 
-  const hasCartItems = cart.length > 0;
   const showRepairSteps = Boolean(repairResult || trackedItem);
+  const hasTrackingCode = Boolean(activeTrackingCode.trim());
 
   const brandHighlightClass = isDarkMode
     ? 'text-black bg-white px-2.5 py-0.5 rounded-md font-black inline-block'
@@ -1972,6 +2128,7 @@ export default function StoreHomePage() {
 
   const currencyLabel = lang === 'ar' ? 'ج.م' : 'EGP';
   const brandShortName = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
+  const totalCartQuantity = cart.reduce((s, c) => s + c.quantity, 0);
 
   return (
     <div
@@ -2002,7 +2159,10 @@ export default function StoreHomePage() {
             <input
               type="search"
               value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
+              onChange={(e) => {
+                setSoloCartOpen(false);
+                setSearchQuery(e.target.value);
+              }}
               placeholder={
                 lang === 'ar'
                   ? 'ابحث عن موبايل، شاحن، كابل، إكسسوارات، صوتيات، أجهزة منزلية، لاب توب، ألعاب...'
@@ -2071,16 +2231,38 @@ export default function StoreHomePage() {
               </Link>
             )}
 
-            {hasCartItems && (
-              <a
-                href="#cart-section"
-                className="px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black transition shadow-xs"
+            <div className="inline-flex items-center gap-2">
+              {hasTrackingCode && (
+                <button
+                  type="button"
+                  onClick={() => openTrackingWithCode(activeTrackingCode)}
+                  className={`px-3 py-2 rounded-xl text-xs font-black border transition cursor-pointer ${
+                    isDarkMode
+                      ? 'bg-sky-500/15 border-sky-400/40 text-sky-300 hover:bg-sky-500/25'
+                      : 'bg-sky-50 border-sky-300 text-sky-900 hover:bg-sky-100'
+                  }`}
+                >
+                  {lang === 'ar'
+                    ? `تتبع الطلبات (${activeTrackingCode})`
+                    : `Track Orders (${activeTrackingCode})`}
+                </button>
+              )}
+
+              <button
+                type="button"
+                onClick={openSoloCart}
+                className={`px-3.5 py-2 rounded-xl bg-[#ea580c] hover:bg-[#c2410c] text-white font-black transition shadow-xs cursor-pointer inline-flex items-center gap-1.5 ${
+                  cartAnimating ? 'scale-110 ring-4 ring-[#ea580c]/40' : ''
+                }`}
               >
-                {lang === 'ar'
-                  ? `السلة (${cart.reduce((s, c) => s + c.quantity, 0)})`
-                  : `Cart (${cart.reduce((s, c) => s + c.quantity, 0)})`}
-              </a>
-            )}
+                <span className={cartAnimating ? 'animate-bounce' : ''}>🛒</span>
+                <span>
+                  {lang === 'ar'
+                    ? `السلة (${totalCartQuantity})`
+                    : `Cart (${totalCartQuantity})`}
+                </span>
+              </button>
+            </div>
           </nav>
         </div>
 
@@ -2098,6 +2280,7 @@ export default function StoreHomePage() {
                   type="button"
                   onMouseEnter={() => setHoveredGroupId(group.id)}
                   onClick={() => {
+                    setSoloCartOpen(false);
                     setPinnedGroupId(group.id);
                     setHoveredGroupId(null);
                     setSelectedCategory(group.primaryFilterValue);
@@ -2116,19 +2299,23 @@ export default function StoreHomePage() {
               );
             })}
 
-            <a
-              href="#repair-section"
-              className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-emerald-300 hover:bg-white/10 transition"
+            <button
+              type="button"
+              onClick={openRepairSection}
+              className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-emerald-300 hover:bg-white/10 transition cursor-pointer"
             >
               {lang === 'ar' ? 'قسم الصيانة' : 'Maintenance'}
-            </a>
+            </button>
 
-            <a
-              href="#tracking-section"
-              className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-sky-300 hover:bg-white/10 transition"
-            >
-              {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
-            </a>
+            {hasTrackingCode && (
+              <button
+                type="button"
+                onClick={() => openTrackingWithCode(activeTrackingCode)}
+                className="shrink-0 px-3.5 py-1.5 rounded-lg font-bold text-sky-300 hover:bg-white/10 transition cursor-pointer"
+              >
+                {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
+              </button>
+            )}
           </div>
 
           {displayedSubGroup.subCategories.length > 0 && (
@@ -2147,6 +2334,7 @@ export default function StoreHomePage() {
                       key={sub.value}
                       type="button"
                       onClick={() => {
+                        setSoloCartOpen(false);
                         setPinnedGroupId(displayedSubGroup.id);
                         setHoveredGroupId(null);
                         setSelectedCategory(sub.value);
@@ -2169,1108 +2357,26 @@ export default function StoreHomePage() {
       </header>
 
       <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
-        {isViewingAllCatalog && (
-          <>
-            <section className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-              <div className="lg:col-span-3 rounded-2xl bg-gradient-to-br from-[#0f172a] via-[#1e293b] to-[#16a34a] text-white p-5 flex flex-col justify-between shadow-xs border border-slate-800">
-                <div className="space-y-2">
-                  <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
-                    {brandShortName}
-                  </span>
-                  <h2 className="text-lg font-black leading-snug">
-                    {lang === 'ar'
-                      ? 'عروض الكاش والفحص الفوري قبل الاستلام'
-                      : 'Cash Deals & Instant Inspection Before Pickup'}
-                  </h2>
-                  <p className="text-xs text-slate-200 leading-relaxed">
-                    {lang === 'ar'
-                      ? 'أحدث الهواتف الذكية والإكسسوارات والصوتيات والأجهزة المنزلية واللابتوب والألعاب بأسعار تنافسية وضمان واضح.'
-                      : 'Latest smartphones, accessories, audio, home appliances, laptops, and gaming gear with clear warranty.'}
-                  </p>
-                </div>
-                <a
-                  href="#products-section"
-                  className="mt-4 inline-block text-center py-2.5 px-4 rounded-xl bg-white text-slate-950 font-black text-xs hover:bg-slate-100 transition"
-                >
-                  {lang === 'ar' ? 'تصفح العروض الآن' : 'Browse Offers'}
-                </a>
-              </div>
-
-              <div
-                className={`lg:col-span-6 rounded-2xl border p-4 sm:p-5 shadow-xs flex flex-col justify-between space-y-3 transition-colors ${
-                  isDarkMode
-                    ? 'bg-[#111827] border-slate-800'
-                    : 'bg-white border-slate-200'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
-                    <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                      {brandShortName}
-                    </span>
-                    <span className="text-[#16a34a]">
-                      {lang === 'ar' ? 'بانر إعلاني' : 'Ad Banner'}
-                    </span>
-                  </span>
-                  <span className="text-xs font-bold text-slate-500">
-                    {safeIndex + 1} / {allAnnouncements.length}
-                  </span>
-                </div>
-
-                <div
-                  className={`w-full h-56 sm:h-60 rounded-xl border overflow-hidden relative flex items-center justify-center ${
-                    isDarkMode
-                      ? 'bg-[#0f172a] border-slate-700'
-                      : 'bg-[#f8fafc] border-slate-200'
-                  }`}
-                >
-                  {activeSlide.imageUrl ? (
-                    <img
-                      src={activeSlide.imageUrl}
-                      alt={activeSlide.title}
-                      className="w-full h-full object-cover transition-transform duration-500 hover:scale-105"
-                    />
-                  ) : (
-                    <div className="text-center space-y-1.5 p-4">
-                      <p className="text-base font-black text-black dark:text-white">
-                        {brandShortName}
-                      </p>
-                      <p className="text-xs sm:text-sm font-bold text-slate-600 dark:text-slate-300">
-                        {activeSlide.title}
-                      </p>
-                    </div>
-                  )}
-                  <span className="absolute bottom-2.5 right-2.5 px-2.5 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
-                    {brandShortName}
-                  </span>
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
-                  <a
-                    href={`#${activeSlide.targetId}`}
-                    className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                  >
-                    {activeSlide.cta}
-                  </a>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlideIndex(
-                          (prev) =>
-                            (prev - 1 + allAnnouncements.length) %
-                            allAnnouncements.length
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      {lang === 'ar' ? 'السابق' : 'Prev'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlideIndex(
-                          (prev) => (prev + 1) % allAnnouncements.length
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      {lang === 'ar' ? 'التالي' : 'Next'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
-                <div className="space-y-2">
-                  <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
-                    {lang === 'ar'
-                      ? 'صيانة وتوصيل سريع'
-                      : 'Repair & Fast Delivery'}
-                  </span>
-                  <h3 className="text-lg font-black leading-snug">
-                    {lang === 'ar'
-                      ? 'تشخيص هاردوير وتتبع فوري بكود متابعة'
-                      : 'Hardware Diagnostics & Live Code Tracking'}
-                  </h3>
-                  <p className="text-xs text-sky-100 leading-relaxed">
-                    {lang === 'ar'
-                      ? 'سجّل طلب الصيانة أو تتبع شحنتك داخل القنطرة غرب ومحافظة الإسماعيلية خطوة بخطوة.'
-                      : 'Submit a repair request or track your order across El Qantara Gharb and Ismailia.'}
-                  </p>
-                </div>
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <a
-                    href="#repair-section"
-                    className="text-center py-2.5 px-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
-                  >
-                    {lang === 'ar' ? 'اطلب صيانة' : 'Request Repair'}
-                  </a>
-                  <a
-                    href="#tracking-section"
-                    className="text-center py-2.5 px-3 rounded-xl bg-white/15 hover:bg-white/25 text-white font-black text-xs transition"
-                  >
-                    {lang === 'ar' ? 'تتبع طلبك' : 'Track Order'}
-                  </a>
-                </div>
-              </div>
-            </section>
-
-            <section
-              aria-label={
-                lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'
-              }
-              className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
-                isDarkMode
-                  ? 'bg-[#111827] border-slate-800'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
-                {circleCategories.map((group) => {
-                  const isSelected = pinnedGroupId === group.id;
-                  return (
-                    <button
-                      key={`circle-cat-${group.id}`}
-                      type="button"
-                      onClick={() => {
-                        setPinnedGroupId(group.id);
-                        setHoveredGroupId(null);
-                        setSelectedCategory(group.primaryFilterValue);
-                        setSelectedCompany('all');
-                        document
-                          .getElementById('products-section')
-                          ?.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className="group w-full flex flex-col items-center gap-2.5 text-center cursor-pointer focus:outline-none"
-                    >
-                      <div
-                        className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 p-0.5 transition-all duration-200 shadow-xs ${
-                          isSelected
-                            ? 'border-[#16a34a] ring-4 ring-[#16a34a]/20 scale-105'
-                            : isDarkMode
-                            ? 'border-slate-700 group-hover:border-[#16a34a] bg-[#1e293b]'
-                            : 'border-slate-200 group-hover:border-[#16a34a] bg-slate-50'
-                        }`}
-                      >
-                        <img
-                          src={group.circleImage}
-                          alt={lang === 'ar' ? group.label : group.labelEn}
-                          className="w-full h-full object-cover rounded-full group-hover:scale-105 transition duration-300"
-                        />
-                      </div>
-                      <span
-                        className={`text-xs sm:text-sm font-black leading-tight ${
-                          isSelected ? 'text-[#16a34a]' : ''
-                        }`}
-                      >
-                        {lang === 'ar' ? group.label : group.labelEn}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            <section
-              className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
-                isDarkMode
-                  ? 'bg-[#111827] border-slate-800'
-                  : 'bg-white border-slate-200'
-              }`}
-            >
-              <div
-                className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
-                  isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
-                  <span className="text-xs sm:text-sm font-black">
-                    {lang === 'ar'
-                      ? 'عروض المنتجات والإعلانات المتحركة بالصور — '
-                      : 'Featured Product Carousel & Offers — '}
-                    <span className={brandHighlightClass}>{brandShortName}</span>
-                  </span>
-                </div>
-
-                {isAdminUser && (
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setShowPromoUploader((prev) => !prev)}
-                      className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
-                    >
-                      {showPromoUploader
-                        ? lang === 'ar'
-                          ? 'إغلاق رفع صورة الإعلان'
-                          : 'Close Promo Uploader'
-                        : lang === 'ar'
-                        ? '+ رفع / إضافة صورة إعلان (أدمن)'
-                        : '+ Add Promo Slide (Admin)'}
-                    </button>
-                  </div>
-                )}
-              </div>
-
-              {isAdminUser && showPromoUploader && (
-                <form
-                  onSubmit={handleAddPromoSlide}
-                  className={`rounded-xl border p-4 space-y-3 ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700'
-                      : 'bg-[#f8fafc] border-slate-200'
-                  }`}
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <p className="text-xs sm:text-sm font-black">
-                      {lang === 'ar'
-                        ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
-                        : 'Add or upload a new promo banner slide'}
-                    </p>
-                    {customPromos.length > 0 && (
-                      <span
-                        className={`text-xs font-medium ${
-                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                        }`}
-                      >
-                        {lang === 'ar'
-                          ? `الإعلانات المضافة: ${customPromos.length}`
-                          : `Custom slides: ${customPromos.length}`}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                    <input
-                      type="text"
-                      required
-                      value={promoTitle}
-                      onChange={(e) => setPromoTitle(e.target.value)}
-                      placeholder={
-                        lang === 'ar'
-                          ? 'عنوان العرض أو الإعلان *'
-                          : 'Promo title *'
-                      }
-                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                      }`}
-                    />
-                    <input
-                      type="text"
-                      value={promoBadge}
-                      onChange={(e) => setPromoBadge(e.target.value)}
-                      placeholder={
-                        lang === 'ar'
-                          ? 'شارة العرض (مثال: خصم خاص)'
-                          : 'Badge label'
-                      }
-                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                      }`}
-                    />
-                    <input
-                      type="text"
-                      value={promoImageUrl}
-                      onChange={(e) => setPromoImageUrl(e.target.value)}
-                      placeholder={
-                        lang === 'ar'
-                          ? 'رابط صورة الإعلان (URL)'
-                          : 'Image URL'
-                      }
-                      className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                      }`}
-                    />
-                    <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
-                      <span>
-                        {lang === 'ar'
-                          ? '📁 رفع صورة من الجهاز'
-                          : '📁 Upload Image'}
-                      </span>
-                      <input
-                        type="file"
-                        accept="image/*"
-                        onChange={handlePromoFileChange}
-                        className="hidden"
-                      />
-                    </label>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <input
-                      type="text"
-                      value={promoDesc}
-                      onChange={(e) => setPromoDesc(e.target.value)}
-                      placeholder={
-                        lang === 'ar'
-                          ? 'وصف مختصر للإعلان أو السعر...'
-                          : 'Short promo description...'
-                      }
-                      className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                          : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                      }`}
-                    />
-                    <button
-                      type="submit"
-                      disabled={promoSaving}
-                      className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
-                    >
-                      {promoSaving
-                        ? lang === 'ar'
-                          ? 'جاري النشر...'
-                          : 'Publishing...'
-                        : lang === 'ar'
-                        ? 'نشر صورة الإعلان'
-                        : 'Publish Slide'}
-                    </button>
-                  </div>
-
-                  {promoImageUrl && (
-                    <div className="flex items-center gap-3 pt-1">
-                      <img
-                        src={promoImageUrl}
-                        alt={
-                          lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'
-                        }
-                        className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
-                      />
-                      <span className="text-xs text-[#16a34a] font-bold">
-                        {lang === 'ar'
-                          ? 'معاينة صورة الإعلان جاهزة للنشر'
-                          : 'Promo image preview ready'}
-                      </span>
-                    </div>
-                  )}
-
-                  {promoFeedback && (
-                    <p
-                      className={`text-xs sm:text-sm font-bold ${
-                        promoFeedbackIsError ? 'text-rose-500' : 'text-[#16a34a]'
-                      }`}
-                    >
-                      {promoFeedback}
-                    </p>
-                  )}
-
-                  {customPromos.length > 0 && (
-                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/40">
-                      {customPromos.map((item) => (
-                        <span
-                          key={item.id}
-                          className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-bold ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700 text-slate-200'
-                              : 'bg-white border-slate-200 text-slate-800'
-                          }`}
-                        >
-                          <span>{item.title}</span>
-                          <button
-                            type="button"
-                            onClick={() => handleDeleteCustomPromo(item.id)}
-                            className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
-                            title={lang === 'ar' ? 'حذف العرض' : 'Delete slide'}
-                          >
-                            ×
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  )}
-                </form>
-              )}
-
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
-                <div className="space-y-2.5 max-w-2xl">
-                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
-                    {activeSlide.badge}
-                  </span>
-                  <h2 className="text-xl sm:text-3xl font-black leading-snug">
-                    {activeSlide.title}
-                  </h2>
-                  <p
-                    className={`text-xs sm:text-sm leading-relaxed ${
-                      isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                    }`}
-                  >
-                    {activeSlide.desc}
-                  </p>
-                  <div className="pt-2 flex flex-wrap items-center gap-3">
-                    <a
-                      href={`#${activeSlide.targetId}`}
-                      className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
-                    >
-                      {activeSlide.cta}
-                    </a>
-                    <span
-                      className={`text-xs font-medium ${
-                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                      }`}
-                    >
-                      {lang === 'ar'
-                        ? `القنطرة غرب • الإسماعيلية • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`
-                        : `El Qantara Gharb • Ismailia • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`}
-                    </span>
-                  </div>
-                </div>
-
-                {activeSlide.imageUrl && (
-                  <div
-                    className={`w-full lg:w-72 h-44 rounded-2xl border overflow-hidden shrink-0 flex items-center justify-center ${
-                      isDarkMode
-                        ? 'bg-[#1e293b] border-slate-700'
-                        : 'bg-[#f8fafc] border-slate-200'
-                    }`}
-                  >
-                    <img
-                      src={activeSlide.imageUrl}
-                      alt={activeSlide.title}
-                      className="w-full h-full object-contain p-2 transition-transform duration-500 hover:scale-105"
-                    />
-                  </div>
-                )}
-
-                <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3">
-                  <div className="flex flex-wrap lg:flex-col gap-1.5 max-h-36 overflow-y-auto">
-                    {allAnnouncements.map((item, idx) => (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() => setSlideIndex(idx)}
-                        className={`h-2.5 rounded-full transition-all cursor-pointer ${
-                          idx === safeIndex
-                            ? 'w-7 lg:w-2.5 lg:h-6 bg-[#16a34a]'
-                            : 'w-2.5 h-2.5 bg-slate-400 hover:bg-slate-500'
-                        }`}
-                        aria-label={
-                          lang === 'ar'
-                            ? `عرض الإعلان ${idx + 1}`
-                            : `Slide ${idx + 1}`
-                        }
-                      />
-                    ))}
-                  </div>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlideIndex(
-                          (prev) =>
-                            (prev - 1 + allAnnouncements.length) %
-                            allAnnouncements.length
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      {lang === 'ar' ? 'السابق' : 'Prev'}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setSlideIndex(
-                          (prev) => (prev + 1) % allAnnouncements.length
-                        )
-                      }
-                      className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                      }`}
-                    >
-                      {lang === 'ar' ? 'التالي' : 'Next'}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div
-                className={`flex gap-3 overflow-x-auto pb-2 pt-3 border-t ${
-                  isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                }`}
-              >
-                {allAnnouncements.map((item, idx) => {
-                  const isCurrent = idx === safeIndex;
-                  return (
-                    <button
-                      key={`strip-${item.id}`}
-                      type="button"
-                      onClick={() => setSlideIndex(idx)}
-                      className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
-                        isCurrent
-                          ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
-                          : isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
-                          : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
-                      }`}
-                    >
-                      <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
-                        {item.imageUrl ? (
-                          <img
-                            src={item.imageUrl}
-                            alt={item.title}
-                            className="w-full h-full object-contain"
-                          />
-                        ) : (
-                          <span>
-                            {item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}
-                          </span>
-                        )}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-black truncate">{item.title}</p>
-                        <p className="text-[11px] text-[#16a34a] font-bold truncate">
-                          {item.badge}
-                        </p>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          </>
-        )}
-
-        <section
-          id="products-section"
-          className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs transition-colors ${
-            isDarkMode
-              ? 'bg-[#111827] border-slate-800'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-          <div
-            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4 ${
-              isDarkMode ? 'border-slate-800' : 'border-slate-200'
-            }`}
-          >
-            {!isViewingAllCatalog ? (
-              <div className="flex flex-wrap items-center gap-2.5">
-                {sectionCompanies.length > 0 ? (
-                  sectionCompanies.map((company) => {
-                    const isCompanyActive = selectedCompany === company;
-                    return (
-                      <button
-                        key={company}
-                        type="button"
-                        onClick={() =>
-                          setSelectedCompany((prev) =>
-                            prev === company ? 'all' : company
-                          )
-                        }
-                        className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-black tracking-wide transition cursor-pointer ${
-                          isCompanyActive
-                            ? 'bg-[#16a34a] border-[#16a34a] text-white shadow-xs'
-                            : isDarkMode
-                            ? 'bg-[#1e293b] border-slate-700 text-slate-100 hover:border-[#16a34a]'
-                            : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:border-[#16a34a]'
-                        }`}
-                      >
-                        {company}
-                      </button>
-                    );
-                  })
-                ) : (
-                  <span
-                    className={`text-xs font-bold ${
-                      isDarkMode ? 'text-slate-400' : 'text-slate-500'
-                    }`}
-                  >
-                    {lang === 'ar'
-                      ? 'الشركات المتوفرة في القسم'
-                      : 'Brands in this category'}
-                  </span>
-                )}
-
-                {selectedCompany !== 'all' && (
-                  <button
-                    type="button"
-                    onClick={() => setSelectedCompany('all')}
-                    className="px-3 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black transition cursor-pointer"
-                  >
-                    {lang === 'ar' ? 'الكل' : 'All'}
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div />
-            )}
-
-            <select
-              value={sortBy}
-              onChange={(e) =>
-                setSortBy(
-                  e.target.value as 'default' | 'price_asc' | 'price_desc'
-                )
-              }
-              className={`px-3 py-2 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#16a34a] shrink-0 ${
-                isDarkMode
-                  ? 'bg-[#1e293b] border-slate-700 text-white'
-                  : 'bg-[#f8fafc] border-slate-300 text-slate-900'
-              }`}
-            >
-              <option value="default">
-                {lang === 'ar' ? 'الأكثر صلة' : 'Featured'}
-              </option>
-              <option value="price_asc">
-                {lang === 'ar'
-                  ? 'السعر: من الأقل إلى الأعلى'
-                  : 'Price: Low to High'}
-              </option>
-              <option value="price_desc">
-                {lang === 'ar'
-                  ? 'السعر: من الأعلى إلى الأقل'
-                  : 'Price: High to Low'}
-              </option>
-            </select>
-          </div>
-
-          {loadingProducts ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-              {[1, 2, 3].map((n) => (
-                <div
-                  key={n}
-                  className={`h-80 rounded-xl border animate-pulse p-6 ${
-                    isDarkMode
-                      ? 'bg-slate-800/60 border-slate-700'
-                      : 'bg-slate-100 border-slate-200'
-                  }`}
-                />
-              ))}
-            </div>
-          ) : filteredProducts.length === 0 ? (
-            <div
-              className={`rounded-xl border p-10 text-center space-y-2 ${
-                isDarkMode
-                  ? 'bg-[#1e293b] border-slate-700'
-                  : 'bg-[#f8fafc] border-slate-200'
-              }`}
-            >
-              <p className="text-base font-bold">
-                {lang === 'ar'
-                  ? 'لا توجد منتجات مطابقة للقسم أو البحث الحالي.'
-                  : 'No products match the current category or search query.'}
-              </p>
-              <button
-                type="button"
-                onClick={() => {
-                  setPinnedGroupId('all');
-                  setHoveredGroupId(null);
-                  setSelectedCategory('all');
-                  setSelectedCompany('all');
-                  setSearchQuery('');
-                  setSortBy('default');
-                }}
-                className="px-4 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm cursor-pointer"
-              >
-                {lang === 'ar' ? 'عرض جميع المنتجات' : 'Show All Products'}
-              </button>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
-              {filteredProducts.map((product, index) => {
-                const productReviews = reviews.filter(
-                  (r) => String(r.product_id) === String(product.id)
-                );
-                const avgRating =
-                  productReviews.length > 0
-                    ? (
-                        productReviews.reduce(
-                          (acc, r) => acc + Number(r.rating || 5),
-                          0
-                        ) / productReviews.length
-                      ).toFixed(1)
-                    : null;
-
-                const categoryTitle =
-                  product.category_label ||
-                  CATEGORY_LABELS_MAP[product.category] ||
-                  product.category;
-
-                const warrantyText =
-                  product.warranty_period ||
-                  (lang === 'ar'
-                    ? 'ضمان 14 يوماً ضد عيوب الصناعة'
-                    : '14-day warranty against manufacturing defects');
-                const returnText =
-                  product.return_policy ||
-                  (lang === 'ar'
-                    ? 'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'
-                    : 'Exchange or return within 7 days in original condition');
-
-                const isReviewOpen =
-                  String(activeReviewProductId) === String(product.id);
-
-                const numericPrice = Number(product.price || 0);
-                const hasCompare =
-                  product.compare_at_price &&
-                  Number(product.compare_at_price) > numericPrice;
-                const savingsAmount = hasCompare
-                  ? Number(product.compare_at_price) - numericPrice
-                  : 0;
-                const monthlyInstallment =
-                  numericPrice > 0 ? Math.ceil(numericPrice / 12) : 0;
-
-                return (
-                  <article
-                    key={product.id}
-                    className={`rounded-xl border hover:border-[#16a34a] overflow-hidden flex flex-col justify-between transition shadow-xs ${
-                      isDarkMode
-                        ? 'bg-[#1e293b] border-slate-700'
-                        : 'bg-white border-slate-200'
-                    }`}
-                  >
-                    <div>
-                      <Link
-                        href={`/products/${product.id}`}
-                        className={`h-52 border-b relative flex items-center justify-center overflow-hidden group ${
-                          isDarkMode
-                            ? 'bg-[#0f172a] border-slate-700'
-                            : 'bg-[#f8fafc] border-slate-200'
-                        }`}
-                      >
-                        {product.image_url ? (
-                          <img
-                            src={product.image_url}
-                            alt={product.name}
-                            className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
-                          />
-                        ) : (
-                          <span className="text-xs font-bold text-slate-500">
-                            {lang === 'ar'
-                              ? 'صورة المنتج غير متوفرة'
-                              : 'No image available'}
-                          </span>
-                        )}
-                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#2b2f36] text-white text-xs font-black">
-                          #{index + 1} • {categoryTitle}
-                        </span>
-                        {savingsAmount > 0 && (
-                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#e11d48] text-white text-xs font-black">
-                            {lang === 'ar'
-                              ? `وفر ${savingsAmount.toLocaleString()} ج.م`
-                              : `Save ${savingsAmount.toLocaleString()} EGP`}
-                          </span>
-                        )}
-                      </Link>
-
-                      <div className="p-4 space-y-2.5">
-                        <Link
-                          href={`/products/${product.id}`}
-                          className="block text-sm sm:text-base font-extrabold hover:text-[#16a34a] transition line-clamp-2"
-                        >
-                          {product.name}
-                        </Link>
-
-                        <div className="flex items-center justify-between text-xs gap-2">
-                          <span className="text-amber-500 font-bold">
-                            {avgRating
-                              ? `★ ${avgRating} (${productReviews.length})`
-                              : lang === 'ar'
-                              ? '★ 4.8 (تقييمات العملاء)'
-                              : '★ 4.8 (Customer Reviews)'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setReviewFeedback('');
-                              setReviewIsError(false);
-                              setReviewerName('');
-                              setRating(5);
-                              setComment('');
-                              setActiveReviewProductId(
-                                isReviewOpen ? null : product.id
-                              );
-                            }}
-                            className="text-[#16a34a] hover:underline font-bold cursor-pointer"
-                          >
-                            {isReviewOpen
-                              ? lang === 'ar'
-                                ? 'إغلاق المراجعات'
-                                : 'Close Reviews'
-                              : lang === 'ar'
-                              ? 'المراجعات وإضافة تقييم'
-                              : 'Reviews & Rate'}
-                          </button>
-                        </div>
-
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-lg sm:text-xl font-black">
-                            {numericPrice.toLocaleString()} {currencyLabel}
-                          </span>
-                          {hasCompare && (
-                            <span className="text-xs line-through text-slate-500">
-                              {Number(
-                                product.compare_at_price
-                              ).toLocaleString()}{' '}
-                              {currencyLabel}
-                            </span>
-                          )}
-                        </div>
-
-                        {monthlyInstallment > 0 && (
-                          <p className="text-xs text-[#0284c7] font-bold">
-                            {lang === 'ar'
-                              ? `تقسيط يبدأ من ${monthlyInstallment.toLocaleString()} ج.م / شهر`
-                              : `From ${monthlyInstallment.toLocaleString()} EGP / mo`}
-                          </p>
-                        )}
-
-                        <p
-                          className={`text-xs sm:text-[13px] leading-relaxed line-clamp-2 ${
-                            isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                          }`}
-                        >
-                          {getProductTextSummary(product)}
-                        </p>
-
-                        <div
-                          className={`rounded-lg border p-2.5 space-y-1 text-xs ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700'
-                              : 'bg-[#f8fafc] border-slate-200'
-                          }`}
-                        >
-                          <p className="text-[#16a34a] font-bold">
-                            {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
-                            <span
-                              className={`font-medium ${
-                                isDarkMode
-                                  ? 'text-slate-200'
-                                  : 'text-slate-800'
-                              }`}
-                            >
-                              {warrantyText}
-                            </span>
-                          </p>
-                          <p className="font-bold">
-                            {lang === 'ar' ? 'الاسترجاع:' : 'Returns:'}{' '}
-                            <span
-                              className={`font-medium ${
-                                isDarkMode
-                                  ? 'text-slate-300'
-                                  : 'text-slate-700'
-                              }`}
-                            >
-                              {returnText}
-                            </span>
-                          </p>
-                        </div>
-
-                        {isReviewOpen && (
-                          <div
-                            className={`mt-3 p-3.5 rounded-xl border space-y-3 ${
-                              isDarkMode
-                                ? 'bg-[#0f172a] border-slate-700'
-                                : 'bg-[#f8fafc] border-slate-200'
-                            }`}
-                          >
-                            <div className="space-y-2 max-h-40 overflow-y-auto">
-                              {productReviews.length === 0 ? (
-                                <p className="text-xs text-slate-500">
-                                  {lang === 'ar'
-                                    ? 'كن أول من يقيّم هذا المنتج.'
-                                    : 'Be the first to review this product.'}
-                                </p>
-                              ) : (
-                                productReviews.map((rev) => (
-                                  <div
-                                    key={rev.id}
-                                    className={`p-2 rounded-lg border text-xs space-y-1 ${
-                                      isDarkMode
-                                        ? 'bg-[#1e293b] border-slate-700'
-                                        : 'bg-white border-slate-200'
-                                    }`}
-                                  >
-                                    <div className="flex justify-between font-bold">
-                                      <span>{rev.reviewer_name}</span>
-                                      <span className="text-amber-500">
-                                        {'★'.repeat(
-                                          Math.max(
-                                            1,
-                                            Math.min(
-                                              5,
-                                              Number(rev.rating) || 5
-                                            )
-                                          )
-                                        )}{' '}
-                                        ({rev.rating}/5)
-                                      </span>
-                                    </div>
-                                    <p>{rev.comment}</p>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-
-                            <form
-                              onSubmit={(e) =>
-                                handleReviewSubmit(e, product.id)
-                              }
-                              className="space-y-2 pt-2 border-t border-slate-200/40"
-                            >
-                              <input
-                                type="text"
-                                required
-                                value={reviewerName}
-                                onChange={(e) =>
-                                  setReviewerName(e.target.value)
-                                }
-                                placeholder={
-                                  lang === 'ar' ? 'اسمك' : 'Your name'
-                                }
-                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                  isDarkMode
-                                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                                }`}
-                              />
-                              <select
-                                value={rating}
-                                onChange={(e) =>
-                                  setRating(Number(e.target.value))
-                                }
-                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                  isDarkMode
-                                    ? 'bg-[#1e293b] border-slate-700 text-white'
-                                    : 'bg-white border-slate-300 text-slate-900'
-                                }`}
-                              >
-                                <option value={5}>
-                                  {lang === 'ar'
-                                    ? '5 نجوم — ممتاز'
-                                    : '5 Stars — Excellent'}
-                                </option>
-                                <option value={4}>
-                                  {lang === 'ar'
-                                    ? '4 نجوم — جيد جداً'
-                                    : '4 Stars — Very Good'}
-                                </option>
-                                <option value={3}>
-                                  {lang === 'ar'
-                                    ? '3 نجوم — جيد'
-                                    : '3 Stars — Good'}
-                                </option>
-                                <option value={2}>
-                                  {lang === 'ar'
-                                    ? '2 نجوم — مقبول'
-                                    : '2 Stars — Fair'}
-                                </option>
-                                <option value={1}>
-                                  {lang === 'ar'
-                                    ? 'نجمة واحدة — ضعيف'
-                                    : '1 Star — Poor'}
-                                </option>
-                              </select>
-                              <textarea
-                                rows={2}
-                                required
-                                value={comment}
-                                onChange={(e) => setComment(e.target.value)}
-                                placeholder={
-                                  lang === 'ar'
-                                    ? 'اكتب رأيك في المنتج أو الخدمة...'
-                                    : 'Write your review...'
-                                }
-                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                  isDarkMode
-                                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                                }`}
-                              />
-                              <button
-                                type="submit"
-                                disabled={reviewSubmitting}
-                                className="w-full py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
-                              >
-                                {reviewSubmitting
-                                  ? lang === 'ar'
-                                    ? 'جاري الإرسال...'
-                                    : 'Submitting...'
-                                  : lang === 'ar'
-                                  ? 'إرسال التقييم'
-                                  : 'Submit Review'}
-                              </button>
-                              {reviewFeedback && (
-                                <p
-                                  className={`text-xs font-bold ${
-                                    reviewIsError
-                                      ? 'text-rose-500'
-                                      : 'text-[#16a34a]'
-                                  }`}
-                                >
-                                  {reviewFeedback}
-                                </p>
-                              )}
-                            </form>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-
-                    <div className="p-4 pt-0 grid grid-cols-2 gap-2">
-                      <button
-                        type="button"
-                        onClick={() => addToCart(product)}
-                        className="py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition cursor-pointer"
-                      >
-                        {lang === 'ar' ? 'أضف إلى السلة' : 'Add to Cart'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => buyNowProduct(product)}
-                        className="py-2.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs transition cursor-pointer"
-                      >
-                        {lang === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {hasCartItems && (
+        {soloCartOpen ? (
           <section
             id="cart-section"
-            className={`rounded-2xl border p-6 space-y-5 shadow-xs transition-colors ${
+            className={`rounded-2xl border p-6 sm:p-8 space-y-6 shadow-xs transition-colors ${
               isDarkMode
                 ? 'bg-[#111827] border-slate-800'
                 : 'bg-white border-slate-200'
             }`}
           >
             <div
-              className={`flex flex-wrap justify-between items-center gap-2 border-b pb-3 ${
+              className={`flex flex-wrap justify-between items-center gap-3 border-b pb-4 ${
                 isDarkMode ? 'border-slate-800' : 'border-slate-200'
               }`}
             >
               <div>
-                <h2 className="text-xl sm:text-2xl font-black">
+                <h1 className="text-xl sm:text-2xl font-black">
                   {lang === 'ar'
                     ? 'سلة المشتريات وإتمام الطلب'
                     : 'Shopping Cart & Checkout'}
-                </h2>
+                </h1>
                 <p
                   className={`text-xs sm:text-sm mt-0.5 ${
                     isDarkMode ? 'text-slate-400' : 'text-slate-600'
@@ -3281,138 +2387,197 @@ export default function StoreHomePage() {
                     : 'Fields marked with * are required for order delivery and WhatsApp forwarding'}
                 </p>
               </div>
-              <span className="text-base sm:text-lg font-black text-[#16a34a]">
-                {lang === 'ar'
-                  ? `الإجمالي الفرعي: ${cartTotal.toLocaleString()} ج.م`
-                  : `Subtotal: ${cartTotal.toLocaleString()} EGP`}
-              </span>
-            </div>
 
-            <div className="space-y-2.5">
-              {cart.map((entry) => (
-                <div
-                  key={entry.product.id}
-                  className={`flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border text-xs sm:text-sm ${
+              <div className="flex items-center gap-3">
+                <span className="text-base sm:text-lg font-black text-[#16a34a]">
+                  {lang === 'ar'
+                    ? `الإجمالي الفرعي: ${cartTotal.toLocaleString()} ج.م`
+                    : `Subtotal: ${cartTotal.toLocaleString()} EGP`}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setSoloCartOpen(false)}
+                  className={`px-3.5 py-2 rounded-xl border text-xs font-black transition cursor-pointer ${
                     isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700'
-                      : 'bg-[#f8fafc] border-slate-200'
+                      ? 'bg-[#1e293b] border-slate-700 text-slate-200 hover:bg-slate-700'
+                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
                   }`}
                 >
-                  <div>
-                    <p className="font-bold">{entry.product.name}</p>
-                    <p className="text-[#16a34a] font-bold">
-                      {Number(entry.product.price).toLocaleString()}{' '}
-                      {lang === 'ar' ? 'ج.م للقطعة' : 'EGP each'}
-                    </p>
-                  </div>
-
-                  <div className="flex items-center gap-2">
-                    <button
-                      type="button"
-                      onClick={() => updateCartQuantity(entry.product.id, -1)}
-                      className={`w-8 h-8 rounded-lg border font-black cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white'
-                          : 'bg-white border-slate-300 text-slate-900'
-                      }`}
-                    >
-                      -
-                    </button>
-                    <span className="px-2 font-bold">{entry.quantity}</span>
-                    <button
-                      type="button"
-                      onClick={() => updateCartQuantity(entry.product.id, 1)}
-                      className={`w-8 h-8 rounded-lg border font-black cursor-pointer ${
-                        isDarkMode
-                          ? 'bg-[#0f172a] border-slate-700 text-white'
-                          : 'bg-white border-slate-300 text-slate-900'
-                      }`}
-                    >
-                      +
-                    </button>
-                  </div>
-                </div>
-              ))}
+                  {lang === 'ar' ? 'العودة إلى المتجر' : 'Back to Store'}
+                </button>
+              </div>
             </div>
 
-            <form
-              onSubmit={handleCheckout}
-              className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2"
-            >
-              <input
-                type="text"
-                value={orderName}
-                onChange={(e) => setOrderName(e.target.value)}
-                placeholder={
-                  lang === 'ar'
-                    ? 'اسم العميل (اختياري)'
-                    : 'Customer name (optional)'
-                }
-                className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+            {cart.length === 0 ? (
+              <div
+                className={`rounded-xl border p-10 text-center space-y-3 ${
                   isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                    : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    ? 'bg-[#1e293b] border-slate-700'
+                    : 'bg-[#f8fafc] border-slate-200'
                 }`}
-              />
-              <input
-                type="tel"
-                required
-                value={orderPhone}
-                onChange={(e) => setOrderPhone(e.target.value)}
-                placeholder={
-                  lang === 'ar'
-                    ? 'رقم الهاتف للتواصل والتوصيل *'
-                    : 'Phone number *'
-                }
-                className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                    : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                }`}
-              />
-              <input
-                type="text"
-                required
-                value={orderAddress}
-                onChange={(e) => setOrderAddress(e.target.value)}
-                placeholder={
-                  lang === 'ar' ? 'العنوان بالتفصيل *' : 'Detailed address *'
-                }
-                className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                    : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                }`}
-              />
-              <button
-                type="submit"
-                disabled={orderSubmitting || cart.length === 0}
-                className="py-2.5 px-5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-50 text-white font-black text-xs sm:text-sm transition cursor-pointer"
               >
-                {orderSubmitting
-                  ? lang === 'ar'
-                    ? 'جاري تأكيد الطلب...'
-                    : 'Submitting...'
-                  : lang === 'ar'
-                  ? 'تأكيد الطلب وإرسال للواتساب'
-                  : 'Place Order & Send WhatsApp'}
-              </button>
-              <input
-                type="text"
-                value={orderNotes}
-                onChange={(e) => setOrderNotes(e.target.value)}
-                placeholder={
-                  lang === 'ar'
-                    ? 'ملاحظات إضافية للتوصيل (اختياري)'
-                    : 'Delivery notes (optional)'
-                }
-                className={`sm:col-span-2 lg:col-span-4 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                    : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                }`}
-              />
-            </form>
+                <p className="text-base font-bold">
+                  {lang === 'ar'
+                    ? 'سلة المشتريات فارغة حالياً.'
+                    : 'Your shopping cart is currently empty.'}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setSoloCartOpen(false)}
+                  className="px-5 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                >
+                  {lang === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
+                </button>
+              </div>
+            ) : (
+              <>
+                <div className="space-y-2.5">
+                  {cart.map((entry) => {
+                    const entryImages = getAllProductImages(entry.product);
+                    return (
+                      <div
+                        key={entry.product.id}
+                        className={`flex flex-wrap items-center justify-between gap-3 p-3.5 rounded-xl border text-xs sm:text-sm ${
+                          isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700'
+                            : 'bg-[#f8fafc] border-slate-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          {entryImages[0] && (
+                            <img
+                              src={entryImages[0]}
+                              alt={entry.product.name}
+                              className="w-12 h-12 rounded-lg object-contain bg-white border border-slate-200 p-1 shrink-0"
+                            />
+                          )}
+                          <div>
+                            <p className="font-bold">{entry.product.name}</p>
+                            <p className="text-[#16a34a] font-bold">
+                              {Number(entry.product.price).toLocaleString()}{' '}
+                              {lang === 'ar' ? 'ج.م للقطعة' : 'EGP each'}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateCartQuantity(entry.product.id, -1)
+                            }
+                            className={`w-8 h-8 rounded-lg border font-black cursor-pointer ${
+                              isDarkMode
+                                ? 'bg-[#0f172a] border-slate-700 text-white'
+                                : 'bg-white border-slate-300 text-slate-900'
+                            }`}
+                          >
+                            -
+                          </button>
+                          <span className="px-2 font-bold">
+                            {entry.quantity}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              updateCartQuantity(entry.product.id, 1)
+                            }
+                            className={`w-8 h-8 rounded-lg border font-black cursor-pointer ${
+                              isDarkMode
+                                ? 'bg-[#0f172a] border-slate-700 text-white'
+                                : 'bg-white border-slate-300 text-slate-900'
+                            }`}
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <form
+                  onSubmit={handleCheckout}
+                  className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 pt-2"
+                >
+                  <input
+                    type="text"
+                    value={orderName}
+                    onChange={(e) => setOrderName(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'اسم العميل (اختياري)'
+                        : 'Customer name (optional)'
+                    }
+                    className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                  <input
+                    type="tel"
+                    required
+                    value={orderPhone}
+                    onChange={(e) => setOrderPhone(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'رقم الهاتف للتواصل والتوصيل *'
+                        : 'Phone number *'
+                    }
+                    className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                  <input
+                    type="text"
+                    required
+                    value={orderAddress}
+                    onChange={(e) => setOrderAddress(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'العنوان بالتفصيل *'
+                        : 'Detailed address *'
+                    }
+                    className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                  <button
+                    type="submit"
+                    disabled={orderSubmitting || cart.length === 0}
+                    className="py-2.5 px-5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-50 text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                  >
+                    {orderSubmitting
+                      ? lang === 'ar'
+                        ? 'جاري تأكيد الطلب...'
+                        : 'Submitting...'
+                      : lang === 'ar'
+                      ? 'تأكيد الطلب وإرسال للواتساب'
+                      : 'Place Order & Send WhatsApp'}
+                  </button>
+                  <input
+                    type="text"
+                    value={orderNotes}
+                    onChange={(e) => setOrderNotes(e.target.value)}
+                    placeholder={
+                      lang === 'ar'
+                        ? 'ملاحظات إضافية للتوصيل (اختياري)'
+                        : 'Delivery notes (optional)'
+                    }
+                    className={`sm:col-span-2 lg:col-span-4 px-3.5 py-2 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                    }`}
+                  />
+                </form>
+              </>
+            )}
 
             {orderError && (
               <p className="text-xs sm:text-sm font-bold text-rose-500">
@@ -3427,8 +2592,14 @@ export default function StoreHomePage() {
                     : 'Order placed successfully!'}
                 </p>
                 <p className="text-slate-800">
-                  {lang === 'ar' ? 'كود التتبع الخاص بك:' : 'Tracking code:'}{' '}
-                  <strong>{orderResult.tracking_code}</strong> —{' '}
+                  {orderResult.tracking_code ? (
+                    <>
+                      {lang === 'ar'
+                        ? 'كود التتبع الخاص بك:'
+                        : 'Tracking code:'}{' '}
+                      <strong>{orderResult.tracking_code}</strong> —{' '}
+                    </>
+                  ) : null}
                   {lang === 'ar' ? 'الإجمالي:' : 'Total:'}{' '}
                   {orderResult.total_amount.toLocaleString()} {currencyLabel}
                 </p>
@@ -3447,420 +2618,1585 @@ export default function StoreHomePage() {
               </div>
             )}
           </section>
-        )}
-
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <section
-            id="repair-section"
-            className={`rounded-2xl border p-6 space-y-5 shadow-xs transition-colors ${
-              isDarkMode
-                ? 'bg-[#111827] border-slate-800'
-                : 'bg-white border-slate-200'
-            }`}
-          >
-            <div
-              className={`border-b pb-3 ${
-                isDarkMode ? 'border-slate-800' : 'border-slate-200'
-              }`}
-            >
-              <h2 className="text-xl font-black">
-                {lang === 'ar'
-                  ? 'قسم الصيانة وطلب إصلاح الجهاز'
-                  : 'Maintenance & Device Repair Request'}
-              </h2>
-              <p
-                className={`text-xs sm:text-sm mt-0.5 ${
-                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
-                {lang === 'ar'
-                  ? 'صيانة الهاردوير وتشخيص الأعطال بدقة مع إرسال الطلب للواتساب وتتبعه بكود.'
-                  : 'Precision hardware diagnostics and repairs with WhatsApp forwarding and live tracking.'}
-              </p>
-            </div>
-
-            <form onSubmit={handleRepairSubmit} className="space-y-3.5 pt-1">
-              <div>
-                <label className="block text-xs sm:text-sm font-bold mb-1">
-                  {lang === 'ar' ? 'موديل الجهاز *' : 'Device Model *'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={deviceModel}
-                  onChange={(e) => setDeviceModel(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'مثال: Samsung S23 Ultra أو iPhone 14 Pro'
-                      : 'e.g. Samsung S23 Ultra or iPhone 14 Pro'
-                  }
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+        ) : (
+          <>
+            {isViewingAllCatalog && (
+              <>
+                <section
+                  className={`rounded-2xl border p-4 sm:p-6 shadow-xs space-y-4 transition-colors ${
                     isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      ? 'bg-[#111827] border-slate-800'
+                      : 'bg-white border-slate-200'
                   }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-bold mb-1">
-                  {lang === 'ar' ? 'وصف العطل *' : 'Issue Description *'}
-                </label>
-                <textarea
-                  rows={3}
-                  required
-                  value={issueDescription}
-                  onChange={(e) => setIssueDescription(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'اشرح المشكلة بدقة (فاصل باور، شاشة، شحن، شبكة، حرارة...)'
-                      : 'Describe the issue (no power, screen, charging, network, heating...)'
-                  }
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-bold mb-1">
-                  {lang === 'ar' ? 'رقم هاتف العميل *' : 'Customer Phone *'}
-                </label>
-                <input
-                  type="tel"
-                  required
-                  value={repairPhone}
-                  onChange={(e) => setRepairPhone(e.target.value)}
-                  placeholder="01xxxxxxxxx"
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs sm:text-sm font-bold mb-1">
-                  {lang === 'ar' ? 'العنوان بالتفصيل *' : 'Detailed Address *'}
-                </label>
-                <input
-                  type="text"
-                  required
-                  value={repairAddress}
-                  onChange={(e) => setRepairAddress(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'المحافظة / المدينة / الشارع / علامة مميزة'
-                      : 'Governorate / City / Street / Landmark'
-                  }
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-              </div>
-
-              <button
-                type="submit"
-                disabled={repairSubmitting}
-                className="w-full py-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs sm:text-sm transition cursor-pointer"
-              >
-                {repairSubmitting
-                  ? lang === 'ar'
-                    ? 'جاري تسجيل الطلب...'
-                    : 'Submitting...'
-                  : lang === 'ar'
-                  ? 'إرسال طلب الصيانة للواتساب'
-                  : 'Submit Repair & Send WhatsApp'}
-              </button>
-
-              {repairError && (
-                <p className="text-xs sm:text-sm font-bold text-rose-500">
-                  {repairError}
-                </p>
-              )}
-              {repairResult && (
-                <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-2">
-                  <p className="font-black">
-                    {lang === 'ar'
-                      ? 'تم تسجيل طلب الصيانة بنجاح!'
-                      : 'Repair request submitted successfully!'}
-                  </p>
-                  <p className="text-slate-800">
-                    {lang === 'ar' ? 'كود المتابعة:' : 'Tracking code:'}{' '}
-                    <strong>{repairResult.tracking_code}</strong>
-                  </p>
-                  <a
-                    href={repairResult.whatsapp_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
-                  >
-                    <span>
-                      {lang === 'ar'
-                        ? 'إرسال طلب الصيانة عبر واتساب'
-                        : 'Send Repair Request on WhatsApp'}
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
+                      <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                        {brandShortName}
+                      </span>
+                      <span className="text-[#16a34a]">
+                        {activeSlide.badge}
+                      </span>
                     </span>
-                  </a>
-                </div>
-              )}
-            </form>
+                    <span className="text-xs font-bold text-slate-500">
+                      {safeIndex + 1} / {allAnnouncements.length}
+                    </span>
+                  </div>
 
-            {showRepairSteps && (
-              <div className="space-y-2.5 pt-2 border-t border-slate-200/40">
-                <p className="text-xs sm:text-sm font-black">
-                  {lang === 'ar'
-                    ? 'خطوات تتبع العطل والصيانة:'
-                    : 'Repair & Diagnostics Steps:'}
-                </p>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {REPAIR_STEPS.map((item) => (
-                    <div
-                      key={item.step}
-                      className={`p-3 rounded-xl border space-y-1 ${
+                  <div
+                    className={`w-full h-64 sm:h-80 lg:h-96 rounded-2xl border overflow-hidden relative flex items-center justify-center ${
+                      isDarkMode
+                        ? 'bg-[#0f172a] border-slate-700'
+                        : 'bg-[#f8fafc] border-slate-200'
+                    }`}
+                  >
+                    {activeSlide.imageUrl ? (
+                      <img
+                        src={activeSlide.imageUrl}
+                        alt={activeSlide.title}
+                        className="w-full h-full object-cover transition-transform duration-500"
+                      />
+                    ) : (
+                      <div className="text-center space-y-1.5 p-6">
+                        <p className="text-lg font-black">{brandShortName}</p>
+                        <p className="text-xs sm:text-sm font-bold text-slate-500">
+                          {activeSlide.title}
+                        </p>
+                      </div>
+                    )}
+                    <span className="absolute bottom-3 right-3 px-3 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
+                      {brandShortName}
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
+                    <div className="space-y-1 max-w-2xl">
+                      <h2 className="text-lg sm:text-2xl font-black leading-snug">
+                        {activeSlide.title}
+                      </h2>
+                      <p
+                        className={`text-xs sm:text-sm leading-relaxed ${
+                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        {activeSlide.desc}
+                      </p>
+                    </div>
+
+                    <div className="flex flex-wrap items-center gap-3 shrink-0">
+                      {activeSlide.targetId === 'repair-section' ? (
+                        <button
+                          type="button"
+                          onClick={openRepairSection}
+                          className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer"
+                        >
+                          {activeSlide.cta}
+                        </button>
+                      ) : (
+                        <a
+                          href={`#${activeSlide.targetId}`}
+                          className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                        >
+                          {activeSlide.cta}
+                        </a>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSlideIndex(
+                            (prev) =>
+                              (prev - 1 + allAnnouncements.length) %
+                              allAnnouncements.length
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                          isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                            : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                        }`}
+                      >
+                        {lang === 'ar' ? 'السابق' : 'Prev'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSlideIndex(
+                            (prev) => (prev + 1) % allAnnouncements.length
+                          )
+                        }
+                        className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                          isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                            : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                        }`}
+                      >
+                        {lang === 'ar' ? 'التالي' : 'Next'}
+                      </button>
+                    </div>
+                  </div>
+                </section>
+
+                <section
+                  aria-label={
+                    lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'
+                  }
+                  className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
+                    isDarkMode
+                      ? 'bg-[#111827] border-slate-800'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-4 items-center justify-items-center">
+                    {circleCategories.map((group) => {
+                      const isSelected = pinnedGroupId === group.id;
+                      return (
+                        <button
+                          key={`circle-cat-${group.id}`}
+                          type="button"
+                          onClick={() => {
+                            setPinnedGroupId(group.id);
+                            setHoveredGroupId(null);
+                            setSelectedCategory(group.primaryFilterValue);
+                            setSelectedCompany('all');
+                            document
+                              .getElementById('products-section')
+                              ?.scrollIntoView({ behavior: 'smooth' });
+                          }}
+                          className="group w-full flex flex-col items-center gap-2.5 text-center cursor-pointer focus:outline-none"
+                        >
+                          <div
+                            className={`w-20 h-20 sm:w-24 sm:h-24 rounded-full overflow-hidden border-2 p-0.5 transition-all duration-200 shadow-xs ${
+                              isSelected
+                                ? 'border-[#16a34a] ring-4 ring-[#16a34a]/20 scale-105'
+                                : isDarkMode
+                                ? 'border-slate-700 group-hover:border-[#16a34a] bg-[#1e293b]'
+                                : 'border-slate-200 group-hover:border-[#16a34a] bg-slate-50'
+                            }`}
+                          >
+                            <img
+                              src={group.circleImage}
+                              alt={lang === 'ar' ? group.label : group.labelEn}
+                              className="w-full h-full object-cover rounded-full group-hover:scale-105 transition duration-300"
+                            />
+                          </div>
+                          <span
+                            className={`text-xs sm:text-sm font-black leading-tight ${
+                              isSelected ? 'text-[#16a34a]' : ''
+                            }`}
+                          >
+                            {lang === 'ar' ? group.label : group.labelEn}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                <section
+                  className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
+                    isDarkMode
+                      ? 'bg-[#111827] border-slate-800'
+                      : 'bg-white border-slate-200'
+                  }`}
+                >
+                  <div
+                    className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
+                      <span className="text-xs sm:text-sm font-black">
+                        {lang === 'ar'
+                          ? 'عروض المنتجات والإعلانات المتحركة بالصور — '
+                          : 'Featured Product Carousel & Offers — '}
+                        <span className={brandHighlightClass}>
+                          {brandShortName}
+                        </span>
+                      </span>
+                    </div>
+
+                    {isAdminUser && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setShowPromoUploader((prev) => !prev)
+                          }
+                          className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
+                        >
+                          {showPromoUploader
+                            ? lang === 'ar'
+                              ? 'إغلاق رفع صورة الإعلان'
+                              : 'Close Promo Uploader'
+                            : lang === 'ar'
+                            ? '+ رفع / إضافة صورة إعلان (أدمن)'
+                            : '+ Add Promo Slide (Admin)'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isAdminUser && showPromoUploader && (
+                    <form
+                      onSubmit={handleAddPromoSlide}
+                      className={`rounded-xl border p-4 space-y-3 ${
                         isDarkMode
                           ? 'bg-[#1e293b] border-slate-700'
                           : 'bg-[#f8fafc] border-slate-200'
                       }`}
                     >
-                      <span className="text-xs font-black text-[#16a34a]">
-                        {lang === 'ar'
-                          ? `الخطوة ${item.step}`
-                          : `Step ${item.step}`}
-                      </span>
-                      <h3 className="text-xs sm:text-sm font-black">
-                        {lang === 'ar' ? item.title : item.titleEn}
-                      </h3>
-                      <p
-                        className={`text-xs leading-relaxed ${
-                          isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                        }`}
-                      >
-                        {lang === 'ar' ? item.detail : item.detailEn}
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </section>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs sm:text-sm font-black">
+                          {lang === 'ar'
+                            ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
+                            : 'Add or upload a new promo banner slide'}
+                        </p>
+                        {customPromos.length > 0 && (
+                          <span
+                            className={`text-xs font-medium ${
+                              isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                            }`}
+                          >
+                            {lang === 'ar'
+                              ? `الإعلانات المضافة: ${customPromos.length}`
+                              : `Custom slides: ${customPromos.length}`}
+                          </span>
+                        )}
+                      </div>
 
-          <section
-            id="tracking-section"
-            className={`rounded-2xl border p-6 space-y-5 shadow-xs transition-colors ${
-              isDarkMode
-                ? 'bg-[#111827] border-slate-800'
-                : 'bg-white border-slate-200'
-            }`}
-          >
-            <div
-              className={`border-b pb-3 ${
-                isDarkMode ? 'border-slate-800' : 'border-slate-200'
-              }`}
-            >
-              <h2 className="text-xl font-black">
-                {lang === 'ar' ? 'تتبع حالة الطلب' : 'Track Order or Repair'}
-              </h2>
-              <p
-                className={`text-xs sm:text-sm mt-0.5 ${
-                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
-                {lang === 'ar'
-                  ? 'أدخل كود التتبع لمتابعة طلب صيانة أو طلب شراء منتجات عبر المراحل المعتمدة.'
-                  : 'Enter your tracking code to check order or repair progress.'}
-              </p>
-            </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <input
+                          type="text"
+                          required
+                          value={promoTitle}
+                          onChange={(e) => setPromoTitle(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'عنوان العرض أو الإعلان *'
+                              : 'Promo title *'
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={promoBadge}
+                          onChange={(e) => setPromoBadge(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'شارة العرض (مثال: خصم خاص)'
+                              : 'Badge label'
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+                        <input
+                          type="text"
+                          value={promoImageUrl}
+                          onChange={(e) => setPromoImageUrl(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'رابط صورة الإعلان (URL)'
+                              : 'Image URL'
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+                        <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
+                          <span>
+                            {lang === 'ar'
+                              ? '📁 رفع صورة من الجهاز'
+                              : '📁 Upload Image'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePromoFileChange}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
 
-            <form onSubmit={handleTrackSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs sm:text-sm font-bold mb-1">
-                  {lang === 'ar' ? 'كود التتبع' : 'Tracking Code'}
-                </label>
-                <input
-                  type="text"
-                  value={trackCode}
-                  onChange={(e) => setTrackCode(e.target.value)}
-                  placeholder={
-                    lang === 'ar'
-                      ? 'مثال: REP-123456 أو ORD-123456'
-                      : 'e.g. REP-123456 or ORD-123456'
-                  }
-                  className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                    isDarkMode
-                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                      : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                  }`}
-                />
-              </div>
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <input
+                          type="text"
+                          value={promoDesc}
+                          onChange={(e) => setPromoDesc(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'وصف مختصر للإعلان أو السعر...'
+                              : 'Short promo description...'
+                          }
+                          className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+                        <button
+                          type="submit"
+                          disabled={promoSaving}
+                          className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                        >
+                          {promoSaving
+                            ? lang === 'ar'
+                              ? 'جاري النشر...'
+                              : 'Publishing...'
+                            : lang === 'ar'
+                            ? 'نشر صورة الإعلان'
+                            : 'Publish Slide'}
+                        </button>
+                      </div>
 
-              <button
-                type="submit"
-                disabled={trackingLoading}
-                className="w-full py-3 rounded-xl bg-[#2b2f36] hover:bg-slate-800 text-white font-black text-xs sm:text-sm transition cursor-pointer"
-              >
-                {trackingLoading
-                  ? lang === 'ar'
-                    ? 'جاري البحث...'
-                    : 'Searching...'
-                  : lang === 'ar'
-                  ? 'استعلام عن الحالة'
-                  : 'Check Status'}
-              </button>
-            </form>
+                      {promoImageUrl && (
+                        <div className="flex items-center gap-3 pt-1">
+                          <img
+                            src={promoImageUrl}
+                            alt={
+                              lang === 'ar'
+                                ? 'معاينة الإعلان'
+                                : 'Promo preview'
+                            }
+                            className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
+                          />
+                          <span className="text-xs text-[#16a34a] font-bold">
+                            {lang === 'ar'
+                              ? 'معاينة صورة الإعلان جاهزة للنشر'
+                              : 'Promo image preview ready'}
+                          </span>
+                        </div>
+                      )}
 
-            {trackError && (
-              <p className="text-xs sm:text-sm font-bold text-rose-500">
-                {trackError}
-              </p>
-            )}
-
-            {trackedItem && (
-              <div
-                className={`p-4 rounded-xl border space-y-3.5 ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700'
-                    : 'bg-[#f8fafc] border-slate-200'
-                }`}
-              >
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <div>
-                    <span className="text-xs font-bold text-[#16a34a]">
-                      {trackedItem.tracking_code}
-                    </span>
-                    <h3 className="text-base font-black">{trackedItem.title}</h3>
-                  </div>
-                  <span className="px-3 py-1 rounded-lg bg-amber-100 border border-amber-300 text-xs font-black text-amber-950">
-                    {trackedItem.status}
-                  </span>
-                </div>
-
-                {trackedItem.subtitle && (
-                  <p className="text-xs">{trackedItem.subtitle}</p>
-                )}
-
-                {typeof trackedItem.amount === 'number' && (
-                  <p className="text-xs font-bold text-[#16a34a]">
-                    {lang === 'ar' ? 'قيمة الطلب:' : 'Order Amount:'}{' '}
-                    {trackedItem.amount.toLocaleString()} {currencyLabel}
-                  </p>
-                )}
-
-                <div className="space-y-2 pt-1">
-                  <p className="text-xs font-bold">
-                    {lang === 'ar' ? 'مراحل حالة الطلب:' : 'Status Stages:'}
-                  </p>
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                    {TRACKING_STAGES.map((stageObj, idx) => {
-                      const currentIdx = getStageIndex(trackedItem.status);
-                      const completed = idx <= currentIdx;
-                      const current = idx === currentIdx;
-                      return (
-                        <div
-                          key={stageObj.ar}
-                          className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${
-                            current
-                              ? 'bg-amber-50 border-amber-400 text-amber-950'
-                              : completed
-                              ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
-                              : 'bg-white border-slate-200 text-slate-500'
+                      {promoFeedback && (
+                        <p
+                          className={`text-xs sm:text-sm font-bold ${
+                            promoFeedbackIsError
+                              ? 'text-rose-500'
+                              : 'text-[#16a34a]'
                           }`}
                         >
-                          <span>{lang === 'ar' ? stageObj.ar : stageObj.en}</span>
-                          <span>{completed ? '✓' : '•'}</span>
+                          {promoFeedback}
+                        </p>
+                      )}
+
+                      {customPromos.length > 0 && (
+                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/40">
+                          {customPromos.map((item) => (
+                            <span
+                              key={item.id}
+                              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-bold ${
+                                isDarkMode
+                                  ? 'bg-[#0f172a] border-slate-700 text-slate-200'
+                                  : 'bg-white border-slate-200 text-slate-800'
+                              }`}
+                            >
+                              <span>{item.title}</span>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  handleDeleteCustomPromo(item.id)
+                                }
+                                className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
+                                title={
+                                  lang === 'ar' ? 'حذف العرض' : 'Delete slide'
+                                }
+                              >
+                                ×
+                              </button>
+                            </span>
+                          ))}
                         </div>
+                      )}
+                    </form>
+                  )}
+
+                  <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 transition-all duration-500">
+                    <div className="space-y-2.5 max-w-2xl">
+                      <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-extrabold">
+                        {activeSlide.badge}
+                      </span>
+                      <h2 className="text-xl sm:text-3xl font-black leading-snug">
+                        {activeSlide.title}
+                      </h2>
+                      <p
+                        className={`text-xs sm:text-sm leading-relaxed ${
+                          isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                        }`}
+                      >
+                        {activeSlide.desc}
+                      </p>
+                      <div className="pt-2 flex flex-wrap items-center gap-3">
+                        {activeSlide.targetId === 'repair-section' ? (
+                          <button
+                            type="button"
+                            onClick={openRepairSection}
+                            className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer"
+                          >
+                            {activeSlide.cta}
+                          </button>
+                        ) : (
+                          <a
+                            href={`#${activeSlide.targetId}`}
+                            className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                          >
+                            {activeSlide.cta}
+                          </a>
+                        )}
+                        <span
+                          className={`text-xs font-medium ${
+                            isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                          }`}
+                        >
+                          {lang === 'ar'
+                            ? `القنطرة غرب • الإسماعيلية • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`
+                            : `El Qantara Gharb • Ismailia • ${STORE_PHONE_PRIMARY} / ${STORE_PHONE_SECONDARY}`}
+                        </span>
+                      </div>
+                    </div>
+
+                    {activeSlide.imageUrl && (
+                      <div
+                        className={`w-full lg:w-72 h-44 rounded-2xl border overflow-hidden shrink-0 flex items-center justify-center ${
+                          isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700'
+                            : 'bg-[#f8fafc] border-slate-200'
+                        }`}
+                      >
+                        <img
+                          src={activeSlide.imageUrl}
+                          alt={activeSlide.title}
+                          className="w-full h-full object-contain p-2 transition-transform duration-500 hover:scale-105"
+                        />
+                      </div>
+                    )}
+
+                    <div className="flex lg:flex-col items-center justify-between lg:justify-center gap-3">
+                      <div className="flex flex-wrap lg:flex-col gap-1.5 max-h-36 overflow-y-auto">
+                        {allAnnouncements.map((item, idx) => (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => setSlideIndex(idx)}
+                            className={`h-2.5 rounded-full transition-all cursor-pointer ${
+                              idx === safeIndex
+                                ? 'w-7 lg:w-2.5 lg:h-6 bg-[#16a34a]'
+                                : 'w-2.5 h-2.5 bg-slate-400 hover:bg-slate-500'
+                            }`}
+                            aria-label={
+                              lang === 'ar'
+                                ? `عرض الإعلان ${idx + 1}`
+                                : `Slide ${idx + 1}`
+                            }
+                          />
+                        ))}
+                      </div>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSlideIndex(
+                              (prev) =>
+                                (prev - 1 + allAnnouncements.length) %
+                                allAnnouncements.length
+                            )
+                          }
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                            isDarkMode
+                              ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                              : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                          }`}
+                        >
+                          {lang === 'ar' ? 'السابق' : 'Prev'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setSlideIndex(
+                              (prev) => (prev + 1) % allAnnouncements.length
+                            )
+                          }
+                          className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
+                            isDarkMode
+                              ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
+                              : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                          }`}
+                        >
+                          {lang === 'ar' ? 'التالي' : 'Next'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div
+                    className={`flex gap-3 overflow-x-auto pb-2 pt-3 border-t ${
+                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
+                    }`}
+                  >
+                    {allAnnouncements.map((item, idx) => {
+                      const isCurrent = idx === safeIndex;
+                      return (
+                        <button
+                          key={`strip-${item.id}`}
+                          type="button"
+                          onClick={() => setSlideIndex(idx)}
+                          className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
+                            isCurrent
+                              ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
+                              : isDarkMode
+                              ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
+                              : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
+                          }`}
+                        >
+                          <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
+                            {item.imageUrl ? (
+                              <img
+                                src={item.imageUrl}
+                                alt={item.title}
+                                className="w-full h-full object-contain"
+                              />
+                            ) : (
+                              <span>
+                                {item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}
+                              </span>
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="text-xs font-black truncate">
+                              {item.title}
+                            </p>
+                            <p className="text-[11px] text-[#16a34a] font-bold truncate">
+                              {item.badge}
+                            </p>
+                          </div>
+                        </button>
                       );
                     })}
                   </div>
-                </div>
-              </div>
+                </section>
+              </>
             )}
-          </section>
-        </div>
 
-        <section className="rounded-2xl bg-gradient-to-l from-[#0284c7] to-[#0369a1] text-white p-6 space-y-4 shadow-xs">
-          <div>
-            <h2 className="text-lg sm:text-xl font-black">
-              {lang === 'ar'
-                ? 'توصيل سريع لحد باب البيت'
-                : 'Fast Doorstep Delivery'}
-            </h2>
-            <p className="text-xs sm:text-sm text-sky-100 mt-0.5 flex flex-wrap items-center gap-1.5">
-              <span>
-                {lang === 'ar'
-                  ? 'خيارات دفع آمنة ودعم عملاء مخصص لـ'
-                  : 'Safe payment options and dedicated support for'}
-              </span>
-              <span className="text-black bg-white px-2 py-0.5 rounded font-black">
-                {brandShortName}
-              </span>
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-[13px]">
-            <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">
-                {lang === 'ar' ? 'نوصلك في أي مكان' : 'Local & Regional Delivery'}
-              </p>
-              <p className="text-sky-100 mt-1">
-                {lang === 'ar'
-                  ? 'توصيل داخل القنطرة غرب ومحافظة الإسماعيلية'
-                  : 'Delivery across El Qantara Gharb and Ismailia Governorate'}
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">
-                {lang === 'ar' ? 'فحص وضمان واضح' : 'Clear Warranty & Inspection'}
-              </p>
-              <p className="text-sky-100 mt-1">
-                {lang === 'ar'
-                  ? 'ضمان وسياسة استرجاع واضحة لكل منتج'
-                  : 'Transparent warranty and return policy on every product'}
-              </p>
-            </div>
-            <div className="p-4 rounded-xl bg-white/10 border border-white/15">
-              <p className="font-black text-sm">
-                {lang === 'ar'
-                  ? 'صيانة هاردوير متخصصة'
-                  : 'Specialized Hardware Repair'}
-              </p>
-              <p className="text-sky-100 mt-1">
-                {lang === 'ar'
-                  ? 'تشخيص دقيق وتتبع مباشر بكود متابعة'
-                  : 'Accurate fault diagnosis with live tracking code'}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section
-          className={`rounded-2xl border p-5 space-y-4 shadow-xs transition-colors ${
-            isDarkMode
-              ? 'bg-[#111827] border-slate-800'
-              : 'bg-white border-slate-200'
-          }`}
-        >
-          <h2 className="text-center text-base sm:text-lg font-black">
-            {lang === 'ar' ? 'أفضل الماركات' : 'Top Brands'}
-          </h2>
-          <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm font-black tracking-wide">
-            {FEATURED_BRANDS.map((brand) => (
-              <span
-                key={brand}
-                className={`px-3.5 py-1.5 rounded-lg border transition ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-slate-200'
-                    : 'bg-[#f8fafc] border-slate-200 text-slate-600 hover:text-slate-900'
+            <section
+              id="products-section"
+              className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs transition-colors ${
+                isDarkMode
+                  ? 'bg-[#111827] border-slate-800'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <div
+                className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4 ${
+                  isDarkMode ? 'border-slate-800' : 'border-slate-200'
                 }`}
               >
-                {brand}
-              </span>
-            ))}
-          </div>
-        </section>
+                {!isViewingAllCatalog ? (
+                  <div className="flex flex-wrap items-center gap-2.5">
+                    {sectionCompanies.length > 0 ? (
+                      sectionCompanies.map((company) => {
+                        const isCompanyActive = selectedCompany === company;
+                        return (
+                          <button
+                            key={company}
+                            type="button"
+                            onClick={() =>
+                              setSelectedCompany((prev) =>
+                                prev === company ? 'all' : company
+                              )
+                            }
+                            className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-black tracking-wide transition cursor-pointer ${
+                              isCompanyActive
+                                ? 'bg-[#16a34a] border-[#16a34a] text-white shadow-xs'
+                                : isDarkMode
+                                ? 'bg-[#1e293b] border-slate-700 text-slate-100 hover:border-[#16a34a]'
+                                : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:border-[#16a34a]'
+                            }`}
+                          >
+                            {company}
+                          </button>
+                        );
+                      })
+                    ) : (
+                      <span
+                        className={`text-xs font-bold ${
+                          isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                        }`}
+                      >
+                        {lang === 'ar'
+                          ? 'الشركات المتوفرة في القسم'
+                          : 'Brands in this category'}
+                      </span>
+                    )}
+
+                    {selectedCompany !== 'all' && (
+                      <button
+                        type="button"
+                        onClick={() => setSelectedCompany('all')}
+                        className="px-3 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black transition cursor-pointer"
+                      >
+                        {lang === 'ar' ? 'الكل' : 'All'}
+                      </button>
+                    )}
+                  </div>
+                ) : (
+                  <div />
+                )}
+
+                <select
+                  value={sortBy}
+                  onChange={(e) =>
+                    setSortBy(
+                      e.target.value as 'default' | 'price_asc' | 'price_desc'
+                    )
+                  }
+                  className={`px-3 py-2 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#16a34a] shrink-0 ${
+                    isDarkMode
+                      ? 'bg-[#1e293b] border-slate-700 text-white'
+                      : 'bg-[#f8fafc] border-slate-300 text-slate-900'
+                  }`}
+                >
+                  <option value="default">
+                    {lang === 'ar' ? 'الأكثر صلة' : 'Featured'}
+                  </option>
+                  <option value="price_asc">
+                    {lang === 'ar'
+                      ? 'السعر: من الأقل إلى الأعلى'
+                      : 'Price: Low to High'}
+                  </option>
+                  <option value="price_desc">
+                    {lang === 'ar'
+                      ? 'السعر: من الأعلى إلى الأقل'
+                      : 'Price: High to Low'}
+                  </option>
+                </select>
+              </div>
+
+              {loadingProducts ? (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+                  {[1, 2, 3].map((n) => (
+                    <div
+                      key={n}
+                      className={`h-80 rounded-xl border animate-pulse p-6 ${
+                        isDarkMode
+                          ? 'bg-slate-800/60 border-slate-700'
+                          : 'bg-slate-100 border-slate-200'
+                      }`}
+                    />
+                  ))}
+                </div>
+              ) : filteredProducts.length === 0 ? (
+                <div
+                  className={`rounded-xl border p-10 text-center space-y-2 ${
+                    isDarkMode
+                      ? 'bg-[#1e293b] border-slate-700'
+                      : 'bg-[#f8fafc] border-slate-200'
+                  }`}
+                >
+                  <p className="text-base font-bold">
+                    {lang === 'ar'
+                      ? 'لا توجد منتجات مطابقة للقسم أو البحث الحالي.'
+                      : 'No products match the current category or search query.'}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPinnedGroupId('all');
+                      setHoveredGroupId(null);
+                      setSelectedCategory('all');
+                      setSelectedCompany('all');
+                      setSearchQuery('');
+                      setSortBy('default');
+                    }}
+                    className="px-4 py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm cursor-pointer"
+                  >
+                    {lang === 'ar' ? 'عرض جميع المنتجات' : 'Show All Products'}
+                  </button>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                  {filteredProducts.map((product, index) => {
+                    const productKey = String(product.id);
+                    const productImages = getAllProductImages(product);
+                    const activeImgIdx =
+                      productImages.length > 0
+                        ? (cardImageIndexes[productKey] ?? 0) %
+                          productImages.length
+                        : 0;
+                    const currentCardImage = productImages[activeImgIdx] || null;
+
+                    const productReviews = reviews.filter(
+                      (r) => String(r.product_id) === productKey
+                    );
+                    const avgRating =
+                      productReviews.length > 0
+                        ? (
+                            productReviews.reduce(
+                              (acc, r) => acc + Number(r.rating || 5),
+                              0
+                            ) / productReviews.length
+                          ).toFixed(1)
+                        : null;
+
+                    const categoryTitle =
+                      product.category_label ||
+                      CATEGORY_LABELS_MAP[product.category] ||
+                      product.category;
+
+                    const warrantyText =
+                      product.warranty_period ||
+                      (lang === 'ar'
+                        ? 'ضمان 14 يوماً ضد عيوب الصناعة'
+                        : '14-day warranty against manufacturing defects');
+                    const returnText =
+                      product.return_policy ||
+                      (lang === 'ar'
+                        ? 'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'
+                        : 'Exchange or return within 7 days in original condition');
+
+                    const isReviewOpen =
+                      String(activeReviewProductId) === productKey;
+
+                    const numericPrice = Number(product.price || 0);
+                    const hasCompare =
+                      product.compare_at_price &&
+                      Number(product.compare_at_price) > numericPrice;
+                    const savingsAmount = hasCompare
+                      ? Number(product.compare_at_price) - numericPrice
+                      : 0;
+                    const monthlyInstallment =
+                      numericPrice > 0 ? Math.ceil(numericPrice / 12) : 0;
+
+                    return (
+                      <article
+                        key={product.id}
+                        className={`rounded-xl border hover:border-[#16a34a] overflow-hidden flex flex-col justify-between transition shadow-xs ${
+                          isDarkMode
+                            ? 'bg-[#1e293b] border-slate-700'
+                            : 'bg-white border-slate-200'
+                        }`}
+                      >
+                        <div>
+                          <div
+                            className={`border-b ${
+                              isDarkMode
+                                ? 'bg-[#0f172a] border-slate-700'
+                                : 'bg-[#f8fafc] border-slate-200'
+                            }`}
+                          >
+                            <Link
+                              href={`/products/${product.id}`}
+                              className="h-52 relative flex items-center justify-center overflow-hidden group"
+                            >
+                              {currentCardImage ? (
+                                <img
+                                  src={currentCardImage}
+                                  alt={product.name}
+                                  className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
+                                />
+                              ) : (
+                                <span className="text-xs font-bold text-slate-500">
+                                  {lang === 'ar'
+                                    ? 'صورة المنتج غير متوفرة'
+                                    : 'No image available'}
+                                </span>
+                              )}
+                              <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#2b2f36] text-white text-xs font-black">
+                                #{index + 1} • {categoryTitle}
+                              </span>
+                              {savingsAmount > 0 && (
+                                <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#e11d48] text-white text-xs font-black">
+                                  {lang === 'ar'
+                                    ? `وفر ${savingsAmount.toLocaleString()} ج.م`
+                                    : `Save ${savingsAmount.toLocaleString()} EGP`}
+                                </span>
+                              )}
+                              {productImages.length > 1 && (
+                                <span className="absolute bottom-2 left-2 px-2 py-0.5 rounded-md bg-black/75 text-white text-[11px] font-bold">
+                                  {activeImgIdx + 1}/{productImages.length}
+                                </span>
+                              )}
+                            </Link>
+
+                            {productImages.length > 1 && (
+                              <div className="px-3 pb-2.5 flex items-center gap-1.5 overflow-x-auto">
+                                {productImages.map((imgUrl, imgIdx) => {
+                                  const isThumbSelected = imgIdx === activeImgIdx;
+                                  return (
+                                    <button
+                                      key={`${productKey}-img-${imgIdx}`}
+                                      type="button"
+                                      onClick={() =>
+                                        setCardImageIndexes((prev) => ({
+                                          ...prev,
+                                          [productKey]: imgIdx,
+                                        }))
+                                      }
+                                      className={`w-10 h-10 rounded-lg border overflow-hidden shrink-0 bg-white p-0.5 cursor-pointer transition ${
+                                        isThumbSelected
+                                          ? 'border-[#16a34a] ring-2 ring-[#16a34a]/30'
+                                          : 'border-slate-300 opacity-75 hover:opacity-100'
+                                      }`}
+                                      aria-label={
+                                        lang === 'ar'
+                                          ? `صورة ${imgIdx + 1}`
+                                          : `Image ${imgIdx + 1}`
+                                      }
+                                    >
+                                      <img
+                                        src={imgUrl}
+                                        alt={`${product.name} ${imgIdx + 1}`}
+                                        className="w-full h-full object-contain"
+                                      />
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            )}
+                          </div>
+
+                          <div className="p-4 space-y-2.5">
+                            <Link
+                              href={`/products/${product.id}`}
+                              className="block text-sm sm:text-base font-extrabold hover:text-[#16a34a] transition line-clamp-2"
+                            >
+                              {product.name}
+                            </Link>
+
+                            <div className="flex items-center justify-between text-xs gap-2">
+                              <span className="text-amber-500 font-bold">
+                                {avgRating
+                                  ? `★ ${avgRating} (${productReviews.length})`
+                                  : lang === 'ar'
+                                  ? '★ 4.8 (تقييمات العملاء)'
+                                  : '★ 4.8 (Customer Reviews)'}
+                              </span>
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setReviewFeedback('');
+                                  setReviewIsError(false);
+                                  setReviewerName('');
+                                  setRating(5);
+                                  setComment('');
+                                  setActiveReviewProductId(
+                                    isReviewOpen ? null : product.id
+                                  );
+                                }}
+                                className="text-[#16a34a] hover:underline font-bold cursor-pointer"
+                              >
+                                {isReviewOpen
+                                  ? lang === 'ar'
+                                    ? 'إغلاق المراجعات'
+                                    : 'Close Reviews'
+                                  : lang === 'ar'
+                                  ? 'المراجعات وإضافة تقييم'
+                                  : 'Reviews & Rate'}
+                              </button>
+                            </div>
+
+                            <div className="flex items-baseline gap-2">
+                              <span className="text-lg sm:text-xl font-black">
+                                {numericPrice.toLocaleString()} {currencyLabel}
+                              </span>
+                              {hasCompare && (
+                                <span className="text-xs line-through text-slate-500">
+                                  {Number(
+                                    product.compare_at_price
+                                  ).toLocaleString()}{' '}
+                                  {currencyLabel}
+                                </span>
+                              )}
+                            </div>
+
+                            {monthlyInstallment > 0 && (
+                              <p className="text-xs text-[#0284c7] font-bold">
+                                {lang === 'ar'
+                                  ? `تقسيط يبدأ من ${monthlyInstallment.toLocaleString()} ج.م / شهر`
+                                  : `From ${monthlyInstallment.toLocaleString()} EGP / mo`}
+                              </p>
+                            )}
+
+                            <p
+                              className={`text-xs sm:text-[13px] leading-relaxed line-clamp-2 ${
+                                isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                              }`}
+                            >
+                              {getProductTextSummary(product)}
+                            </p>
+
+                            <div
+                              className={`rounded-lg border p-2.5 space-y-1 text-xs ${
+                                isDarkMode
+                                  ? 'bg-[#0f172a] border-slate-700'
+                                  : 'bg-[#f8fafc] border-slate-200'
+                              }`}
+                            >
+                              <p className="text-[#16a34a] font-bold">
+                                {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
+                                <span
+                                  className={`font-medium ${
+                                    isDarkMode
+                                      ? 'text-slate-200'
+                                      : 'text-slate-800'
+                                  }`}
+                                >
+                                  {warrantyText}
+                                </span>
+                              </p>
+                              <p className="font-bold">
+                                {lang === 'ar' ? 'الاسترجاع:' : 'Returns:'}{' '}
+                                <span
+                                  className={`font-medium ${
+                                    isDarkMode
+                                      ? 'text-slate-300'
+                                      : 'text-slate-700'
+                                  }`}
+                                >
+                                  {returnText}
+                                </span>
+                              </p>
+                            </div>
+
+                            {isReviewOpen && (
+                              <div
+                                className={`mt-3 p-3.5 rounded-xl border space-y-3 ${
+                                  isDarkMode
+                                    ? 'bg-[#0f172a] border-slate-700'
+                                    : 'bg-[#f8fafc] border-slate-200'
+                                }`}
+                              >
+                                <div className="space-y-2 max-h-40 overflow-y-auto">
+                                  {productReviews.length === 0 ? (
+                                    <p className="text-xs text-slate-500">
+                                      {lang === 'ar'
+                                        ? 'كن أول من يقيّم هذا المنتج.'
+                                        : 'Be the first to review this product.'}
+                                    </p>
+                                  ) : (
+                                    productReviews.map((rev) => (
+                                      <div
+                                        key={rev.id}
+                                        className={`p-2 rounded-lg border text-xs space-y-1 ${
+                                          isDarkMode
+                                            ? 'bg-[#1e293b] border-slate-700'
+                                            : 'bg-white border-slate-200'
+                                        }`}
+                                      >
+                                        <div className="flex justify-between font-bold">
+                                          <span>{rev.reviewer_name}</span>
+                                          <span className="text-amber-500">
+                                            {'★'.repeat(
+                                              Math.max(
+                                                1,
+                                                Math.min(
+                                                  5,
+                                                  Number(rev.rating) || 5
+                                                )
+                                              )
+                                            )}{' '}
+                                            ({rev.rating}/5)
+                                          </span>
+                                        </div>
+                                        <p>{rev.comment}</p>
+                                      </div>
+                                    ))
+                                  )}
+                                </div>
+
+                                <form
+                                  onSubmit={(e) =>
+                                    handleReviewSubmit(e, product.id)
+                                  }
+                                  className="space-y-2 pt-2 border-t border-slate-200/40"
+                                >
+                                  <input
+                                    type="text"
+                                    required
+                                    value={reviewerName}
+                                    onChange={(e) =>
+                                      setReviewerName(e.target.value)
+                                    }
+                                    placeholder={
+                                      lang === 'ar' ? 'اسمك' : 'Your name'
+                                    }
+                                    className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                      isDarkMode
+                                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                                        : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                                    }`}
+                                  />
+                                  <select
+                                    value={rating}
+                                    onChange={(e) =>
+                                      setRating(Number(e.target.value))
+                                    }
+                                    className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                      isDarkMode
+                                        ? 'bg-[#1e293b] border-slate-700 text-white'
+                                        : 'bg-white border-slate-300 text-slate-900'
+                                    }`}
+                                  >
+                                    <option value={5}>
+                                      {lang === 'ar'
+                                        ? '5 نجوم — ممتاز'
+                                        : '5 Stars — Excellent'}
+                                    </option>
+                                    <option value={4}>
+                                      {lang === 'ar'
+                                        ? '4 نجوم — جيد جداً'
+                                        : '4 Stars — Very Good'}
+                                    </option>
+                                    <option value={3}>
+                                      {lang === 'ar'
+                                        ? '3 نجوم — جيد'
+                                        : '3 Stars — Good'}
+                                    </option>
+                                    <option value={2}>
+                                      {lang === 'ar'
+                                        ? '2 نجوم — مقبول'
+                                        : '2 Stars — Fair'}
+                                    </option>
+                                    <option value={1}>
+                                      {lang === 'ar'
+                                        ? 'نجمة واحدة — ضعيف'
+                                        : '1 Star — Poor'}
+                                    </option>
+                                  </select>
+                                  <textarea
+                                    rows={2}
+                                    required
+                                    value={comment}
+                                    onChange={(e) => setComment(e.target.value)}
+                                    placeholder={
+                                      lang === 'ar'
+                                        ? 'اكتب رأيك في المنتج أو الخدمة...'
+                                        : 'Write your review...'
+                                    }
+                                    className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                      isDarkMode
+                                        ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                                        : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                                    }`}
+                                  />
+                                  <button
+                                    type="submit"
+                                    disabled={reviewSubmitting}
+                                    className="w-full py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
+                                  >
+                                    {reviewSubmitting
+                                      ? lang === 'ar'
+                                        ? 'جاري الإرسال...'
+                                        : 'Submitting...'
+                                      : lang === 'ar'
+                                      ? 'إرسال التقييم'
+                                      : 'Submit Review'}
+                                  </button>
+                                  {reviewFeedback && (
+                                    <p
+                                      className={`text-xs font-bold ${
+                                        reviewIsError
+                                          ? 'text-rose-500'
+                                          : 'text-[#16a34a]'
+                                      }`}
+                                    >
+                                      {reviewFeedback}
+                                    </p>
+                                  )}
+                                </form>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <div className="p-4 pt-0 grid grid-cols-2 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => addToCart(product, false)}
+                            className="py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition cursor-pointer"
+                          >
+                            {lang === 'ar' ? 'أضف إلى السلة' : 'Add to Cart'}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => addToCart(product, true)}
+                            className="py-2.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs transition cursor-pointer"
+                          >
+                            {lang === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
+                          </button>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {repairSectionOpen && (
+              <section
+                id="repair-section"
+                className={`rounded-2xl border p-6 space-y-5 shadow-xs transition-colors ${
+                  isDarkMode
+                    ? 'bg-[#111827] border-slate-800'
+                    : 'bg-white border-slate-200'
+                }`}
+              >
+                <div
+                  className={`flex items-start justify-between gap-3 border-b pb-3 ${
+                    isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <h2 className="text-xl font-black">
+                      {lang === 'ar'
+                        ? 'قسم الصيانة وطلب إصلاح الجهاز'
+                        : 'Maintenance & Device Repair Request'}
+                    </h2>
+                    <p
+                      className={`text-xs sm:text-sm mt-0.5 ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      {lang === 'ar'
+                        ? 'صيانة الهاردوير وتشخيص الأعطال بدقة مع إرسال الطلب للواتساب وتتبعه بكود.'
+                        : 'Precision hardware diagnostics and repairs with WhatsApp forwarding and live tracking.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRepairSectionOpen(false)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-black transition cursor-pointer shrink-0 ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-slate-200 hover:bg-slate-700'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    {lang === 'ar' ? 'إغلاق' : 'Close'}
+                  </button>
+                </div>
+
+                <form onSubmit={handleRepairSubmit} className="space-y-3.5 pt-1">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold mb-1">
+                      {lang === 'ar' ? 'موديل الجهاز *' : 'Device Model *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={deviceModel}
+                      onChange={(e) => setDeviceModel(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'مثال: Samsung S23 Ultra أو iPhone 14 Pro'
+                          : 'e.g. Samsung S23 Ultra or iPhone 14 Pro'
+                      }
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold mb-1">
+                      {lang === 'ar' ? 'وصف العطل *' : 'Issue Description *'}
+                    </label>
+                    <textarea
+                      rows={3}
+                      required
+                      value={issueDescription}
+                      onChange={(e) => setIssueDescription(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'اشرح المشكلة بدقة (فاصل باور، شاشة، شحن، شبكة، حرارة...)'
+                          : 'Describe the issue (no power, screen, charging, network, heating...)'
+                      }
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold mb-1">
+                      {lang === 'ar' ? 'رقم هاتف العميل *' : 'Customer Phone *'}
+                    </label>
+                    <input
+                      type="tel"
+                      required
+                      value={repairPhone}
+                      onChange={(e) => setRepairPhone(e.target.value)}
+                      placeholder="01xxxxxxxxx"
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold mb-1">
+                      {lang === 'ar'
+                        ? 'العنوان بالتفصيل *'
+                        : 'Detailed Address *'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={repairAddress}
+                      onChange={(e) => setRepairAddress(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'المحافظة / المدينة / الشارع / علامة مميزة'
+                          : 'Governorate / City / Street / Landmark'
+                      }
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={repairSubmitting}
+                    className="w-full py-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                  >
+                    {repairSubmitting
+                      ? lang === 'ar'
+                        ? 'جاري تسجيل الطلب...'
+                        : 'Submitting...'
+                      : lang === 'ar'
+                      ? 'إرسال طلب الصيانة للواتساب'
+                      : 'Submit Repair & Send WhatsApp'}
+                  </button>
+
+                  {repairError && (
+                    <p className="text-xs sm:text-sm font-bold text-rose-500">
+                      {repairError}
+                    </p>
+                  )}
+                  {repairResult && (
+                    <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-300 text-xs sm:text-sm text-emerald-950 space-y-2">
+                      <p className="font-black">
+                        {lang === 'ar'
+                          ? 'تم تسجيل طلب الصيانة بنجاح!'
+                          : 'Repair request submitted successfully!'}
+                      </p>
+                      <p className="text-slate-800">
+                        {lang === 'ar' ? 'كود المتابعة:' : 'Tracking code:'}{' '}
+                        <strong>{repairResult.tracking_code}</strong>
+                      </p>
+                      <a
+                        href={repairResult.whatsapp_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition"
+                      >
+                        <span>
+                          {lang === 'ar'
+                            ? 'إرسال طلب الصيانة عبر واتساب'
+                            : 'Send Repair Request on WhatsApp'}
+                        </span>
+                      </a>
+                    </div>
+                  )}
+                </form>
+
+                {showRepairSteps && (
+                  <div className="space-y-2.5 pt-2 border-t border-slate-200/40">
+                    <p className="text-xs sm:text-sm font-black">
+                      {lang === 'ar'
+                        ? 'خطوات تتبع العطل والصيانة:'
+                        : 'Repair & Diagnostics Steps:'}
+                    </p>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                      {REPAIR_STEPS.map((item) => (
+                        <div
+                          key={item.step}
+                          className={`p-3 rounded-xl border space-y-1 ${
+                            isDarkMode
+                              ? 'bg-[#1e293b] border-slate-700'
+                              : 'bg-[#f8fafc] border-slate-200'
+                          }`}
+                        >
+                          <span className="text-xs font-black text-[#16a34a]">
+                            {lang === 'ar'
+                              ? `الخطوة ${item.step}`
+                              : `Step ${item.step}`}
+                          </span>
+                          <h3 className="text-xs sm:text-sm font-black">
+                            {lang === 'ar' ? item.title : item.titleEn}
+                          </h3>
+                          <p
+                            className={`text-xs leading-relaxed ${
+                              isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                            }`}
+                          >
+                            {lang === 'ar' ? item.detail : item.detailEn}
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            {hasTrackingCode && trackingSectionVisible && (
+              <section
+                id="tracking-section"
+                className={`rounded-2xl border p-6 space-y-5 shadow-xs transition-colors ${
+                  isDarkMode
+                    ? 'bg-[#111827] border-slate-800'
+                    : 'bg-white border-slate-200'
+                }`}
+              >
+                <div
+                  className={`flex items-start justify-between gap-3 border-b pb-3 ${
+                    isDarkMode ? 'border-slate-800' : 'border-slate-200'
+                  }`}
+                >
+                  <div>
+                    <h2 className="text-xl font-black">
+                      {lang === 'ar'
+                        ? 'تتبع حالة الطلب'
+                        : 'Track Order or Repair'}
+                    </h2>
+                    <p
+                      className={`text-xs sm:text-sm mt-0.5 ${
+                        isDarkMode ? 'text-slate-400' : 'text-slate-600'
+                      }`}
+                    >
+                      {lang === 'ar'
+                        ? 'أدخل كود التتبع لمتابعة طلب صيانة أو طلب شراء منتجات عبر المراحل المعتمدة.'
+                        : 'Enter your tracking code to check order or repair progress.'}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setTrackingSectionVisible(false)}
+                    className={`px-3 py-1.5 rounded-lg border text-xs font-black transition cursor-pointer shrink-0 ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-slate-200 hover:bg-slate-700'
+                        : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
+                    }`}
+                  >
+                    {lang === 'ar' ? 'إغلاق' : 'Close'}
+                  </button>
+                </div>
+
+                <form onSubmit={handleTrackSubmit} className="space-y-4">
+                  <div>
+                    <label className="block text-xs sm:text-sm font-bold mb-1">
+                      {lang === 'ar' ? 'كود التتبع' : 'Tracking Code'}
+                    </label>
+                    <input
+                      type="text"
+                      value={trackCode}
+                      onChange={(e) => setTrackCode(e.target.value)}
+                      placeholder={
+                        lang === 'ar'
+                          ? 'مثال: REP-123456 أو ORD-123456'
+                          : 'e.g. REP-123456 or ORD-123456'
+                      }
+                      className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
+                      }`}
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    disabled={trackingLoading}
+                    className="w-full py-3 rounded-xl bg-[#2b2f36] hover:bg-slate-800 text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                  >
+                    {trackingLoading
+                      ? lang === 'ar'
+                        ? 'جاري البحث...'
+                        : 'Searching...'
+                      : lang === 'ar'
+                      ? 'استعلام عن الحالة'
+                      : 'Check Status'}
+                  </button>
+                </form>
+
+                {trackError && (
+                  <p className="text-xs sm:text-sm font-bold text-rose-500">
+                    {trackError}
+                  </p>
+                )}
+
+                {trackedItem && (
+                  <div
+                    className={`p-4 rounded-xl border space-y-3.5 ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700'
+                        : 'bg-[#f8fafc] border-slate-200'
+                    }`}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div>
+                        <span className="text-xs font-bold text-[#16a34a]">
+                          {trackedItem.tracking_code}
+                        </span>
+                        <h3 className="text-base font-black">
+                          {trackedItem.title}
+                        </h3>
+                      </div>
+                      <span className="px-3 py-1 rounded-lg bg-amber-100 border border-amber-300 text-xs font-black text-amber-950">
+                        {trackedItem.status}
+                      </span>
+                    </div>
+
+                    {trackedItem.subtitle && (
+                      <p className="text-xs">{trackedItem.subtitle}</p>
+                    )}
+
+                    {typeof trackedItem.amount === 'number' && (
+                      <p className="text-xs font-bold text-[#16a34a]">
+                        {lang === 'ar' ? 'قيمة الطلب:' : 'Order Amount:'}{' '}
+                        {trackedItem.amount.toLocaleString()} {currencyLabel}
+                      </p>
+                    )}
+
+                    <div className="space-y-2 pt-1">
+                      <p className="text-xs font-bold">
+                        {lang === 'ar'
+                          ? 'مراحل حالة الطلب:'
+                          : 'Status Stages:'}
+                      </p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        {TRACKING_STAGES.map((stageObj, idx) => {
+                          const currentIdx = getStageIndex(trackedItem.status);
+                          const completed = idx <= currentIdx;
+                          const current = idx === currentIdx;
+                          return (
+                            <div
+                              key={stageObj.ar}
+                              className={`p-2.5 rounded-lg border text-xs font-bold flex items-center justify-between ${
+                                current
+                                  ? 'bg-amber-50 border-amber-400 text-amber-950'
+                                  : completed
+                                  ? 'bg-emerald-50 border-emerald-300 text-emerald-900'
+                                  : 'bg-white border-slate-200 text-slate-500'
+                              }`}
+                            >
+                              <span>
+                                {lang === 'ar' ? stageObj.ar : stageObj.en}
+                              </span>
+                              <span>{completed ? '✓' : '•'}</span>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </section>
+            )}
+
+            <section className="rounded-2xl bg-gradient-to-l from-[#0284c7] to-[#0369a1] text-white p-6 space-y-4 shadow-xs">
+              <div>
+                <h2 className="text-lg sm:text-xl font-black">
+                  {lang === 'ar'
+                    ? 'توصيل سريع لحد باب البيت'
+                    : 'Fast Doorstep Delivery'}
+                </h2>
+                <p className="text-xs sm:text-sm text-sky-100 mt-0.5 flex flex-wrap items-center gap-1.5">
+                  <span>
+                    {lang === 'ar'
+                      ? 'خيارات دفع آمنة ودعم عملاء مخصص لـ'
+                      : 'Safe payment options and dedicated support for'}
+                  </span>
+                  <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                    {brandShortName}
+                  </span>
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 text-xs sm:text-[13px]">
+                <div className="p-4 rounded-xl bg-white/10 border border-white/15">
+                  <p className="font-black text-sm">
+                    {lang === 'ar'
+                      ? 'نوصلك في أي مكان'
+                      : 'Local & Regional Delivery'}
+                  </p>
+                  <p className="text-sky-100 mt-1">
+                    {lang === 'ar'
+                      ? 'توصيل داخل القنطرة غرب ومحافظة الإسماعيلية'
+                      : 'Delivery across El Qantara Gharb and Ismailia Governorate'}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-white/10 border border-white/15">
+                  <p className="font-black text-sm">
+                    {lang === 'ar'
+                      ? 'فحص وضمان واضح'
+                      : 'Clear Warranty & Inspection'}
+                  </p>
+                  <p className="text-sky-100 mt-1">
+                    {lang === 'ar'
+                      ? 'ضمان وسياسة استرجاع واضحة لكل منتج'
+                      : 'Transparent warranty and return policy on every product'}
+                  </p>
+                </div>
+                <div className="p-4 rounded-xl bg-white/10 border border-white/15">
+                  <p className="font-black text-sm">
+                    {lang === 'ar'
+                      ? 'صيانة هاردوير متخصصة'
+                      : 'Specialized Hardware Repair'}
+                  </p>
+                  <p className="text-sky-100 mt-1">
+                    {lang === 'ar'
+                      ? 'تشخيص دقيق وتتبع مباشر بكود متابعة'
+                      : 'Accurate fault diagnosis with live tracking code'}
+                  </p>
+                </div>
+              </div>
+            </section>
+
+            <section
+              className={`rounded-2xl border p-5 space-y-4 shadow-xs transition-colors ${
+                isDarkMode
+                  ? 'bg-[#111827] border-slate-800'
+                  : 'bg-white border-slate-200'
+              }`}
+            >
+              <h2 className="text-center text-base sm:text-lg font-black">
+                {lang === 'ar' ? 'أفضل الماركات' : 'Top Brands'}
+              </h2>
+              <div className="flex flex-wrap items-center justify-center gap-4 sm:gap-7 text-xs sm:text-sm font-black tracking-wide">
+                {FEATURED_BRANDS.map((brand) => (
+                  <span
+                    key={brand}
+                    className={`px-3.5 py-1.5 rounded-lg border transition ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700 text-slate-200'
+                        : 'bg-[#f8fafc] border-slate-200 text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {brand}
+                  </span>
+                ))}
+              </div>
+            </section>
+          </>
+        )}
       </main>
 
       <div className="fixed bottom-4 left-4 z-40 flex items-center gap-2">
@@ -3893,7 +4229,7 @@ export default function StoreHomePage() {
       </div>
 
       <footer className="mt-10 bg-[#2b2f36] text-slate-200 rounded-t-3xl">
-        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 text-xs sm:text-[13px]">
+        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-xs sm:text-[13px]">
           <div className="space-y-2">
             <p className="text-base font-black text-white flex flex-wrap items-center gap-1.5">
               <span className="text-black bg-white px-2 py-0.5 rounded font-black">
@@ -3941,31 +4277,6 @@ export default function StoreHomePage() {
 
           <div className="space-y-2">
             <p className="font-black text-white">
-              {lang === 'ar' ? 'خدماتنا' : 'Services'}
-            </p>
-            <ul className="space-y-1.5 text-slate-300">
-              <li>
-                <a href="#repair-section" className="hover:text-[#4ade80]">
-                  {lang === 'ar' ? 'طلب صيانة هاردوير' : 'Hardware Repair Request'}
-                </a>
-              </li>
-              <li>
-                <a href="#tracking-section" className="hover:text-[#4ade80]">
-                  {lang === 'ar' ? 'تتبع حالة الطلب' : 'Track Order Status'}
-                </a>
-              </li>
-              {isAdminUser && (
-                <li>
-                  <Link href="/admin" className="hover:text-[#4ade80]">
-                    {lang === 'ar' ? 'لوحة الإدارة' : 'Admin Dashboard'}
-                  </Link>
-                </li>
-              )}
-            </ul>
-          </div>
-
-          <div className="space-y-2">
-            <p className="font-black text-white">
               {lang === 'ar' ? 'التواصل السريع' : 'Quick Contact'}
             </p>
             <p className="text-slate-300 leading-relaxed">
@@ -3973,6 +4284,13 @@ export default function StoreHomePage() {
                 ? 'البطل للتوصيل المنزلي داخل القنطرة غرب ومحافظة الإسماعيلية.'
                 : 'Elbatal Home Delivery across El Qantara Gharb and Ismailia.'}
             </p>
+            {isAdminUser && (
+              <p>
+                <Link href="/admin" className="hover:text-[#4ade80] font-bold">
+                  {lang === 'ar' ? 'لوحة الإدارة' : 'Admin Dashboard'}
+                </Link>
+              </p>
+            )}
           </div>
         </div>
 
