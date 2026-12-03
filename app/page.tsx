@@ -3,6 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
+import { ElbatalStoreLogo } from '@/components/ElbatalStoreLogo';
 
 interface ProductRecord {
   id: number | string;
@@ -106,13 +107,27 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     circleImage:
       'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_phones',
-    matchCategories: ['phones', 'phones_new', 'phones_used', 'الهواتف', 'هواتف وأجهزة', 'اجهزه'],
+    matchCategories: [
+      'phones',
+      'phones_new',
+      'phones_used',
+      'الهواتف',
+      'هواتف وأجهزة',
+      'اجهزه',
+    ],
     subCategories: [
       {
         value: 'group_phones',
         label: 'كل الهواتف',
         labelEn: 'All Phones',
-        matchCategories: ['phones', 'phones_new', 'phones_used', 'الهواتف', 'هواتف وأجهزة', 'اجهزه'],
+        matchCategories: [
+          'phones',
+          'phones_new',
+          'phones_used',
+          'الهواتف',
+          'هواتف وأجهزة',
+          'اجهزه',
+        ],
       },
       {
         value: 'phones_new',
@@ -278,13 +293,23 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
     circleImage:
       'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=240&q=80',
     primaryFilterValue: 'group_audio',
-    matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers', 'الصوتيات'],
+    matchCategories: [
+      'audio_handsfree',
+      'audio_airpods',
+      'audio_speakers',
+      'الصوتيات',
+    ],
     subCategories: [
       {
         value: 'group_audio',
         label: 'كل الصوتيات',
         labelEn: 'All Audio',
-        matchCategories: ['audio_handsfree', 'audio_airpods', 'audio_speakers', 'الصوتيات'],
+        matchCategories: [
+          'audio_handsfree',
+          'audio_airpods',
+          'audio_speakers',
+          'الصوتيات',
+        ],
       },
       {
         value: 'audio_handsfree',
@@ -674,7 +699,8 @@ function extractBrandFromProductName(name: string): string | null {
     const regex = new RegExp(`(^|[^A-Z0-9])${token.toUpperCase()}([^A-Z0-9]|$)`);
     if (regex.test(upper)) {
       if (token.toUpperCase() === 'IPHONE') return 'APPLE';
-      if (token.toUpperCase() === 'REDMI' || token.toUpperCase() === 'POCO') return 'XIAOMI';
+      if (token.toUpperCase() === 'REDMI' || token.toUpperCase() === 'POCO')
+        return 'XIAOMI';
       if (token.toUpperCase() === 'PLAYSTATION') return 'SONY';
       if (token.toUpperCase() === 'TECHNO') return 'TECNO';
       return token.toUpperCase();
@@ -695,7 +721,11 @@ function extractBrandFromProductName(name: string): string | null {
 function normalizeAdminAds(rawList: unknown[]): PromoSlide[] {
   return rawList
     .filter((entry): entry is Record<string, unknown> =>
-      Boolean(entry && typeof entry === 'object' && (entry as { active?: unknown }).active !== false)
+      Boolean(
+        entry &&
+          typeof entry === 'object' &&
+          (entry as { active?: unknown }).active !== false
+      )
     )
     .map((entry, idx) => {
       const img =
@@ -703,8 +733,7 @@ function normalizeAdminAds(rawList: unknown[]): PromoSlide[] {
         (typeof entry.image_url === 'string' && entry.image_url.trim()) ||
         null;
       const titleText =
-        (typeof entry.title === 'string' && entry.title.trim()) ||
-        'البطل ستور';
+        (typeof entry.title === 'string' && entry.title.trim()) || 'البطل ستور';
       const descText =
         (typeof entry.desc === 'string' && entry.desc.trim()) ||
         (typeof entry.description === 'string' && entry.description.trim()) ||
@@ -733,7 +762,8 @@ function normalizeAdminAds(rawList: unknown[]): PromoSlide[] {
 function getStageIndex(status?: string | null): number {
   const normalized = (status || '').trim();
   const exactIndex = TRACKING_STAGES.findIndex(
-    (s) => s.ar === normalized || s.en.toLowerCase() === normalized.toLowerCase()
+    (s) =>
+      s.ar === normalized || s.en.toLowerCase() === normalized.toLowerCase()
   );
   if (exactIndex !== -1) return exactIndex;
 
@@ -796,22 +826,20 @@ function matchesSelectedCategory(
   return cleanCat === selectedValue;
 }
 
-function StoreTitleBadge({ lang }: { lang: UiLang }) {
-  const storeName = lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE';
-
+function StoreTitleBadge({
+  lang,
+  isDarkMode = false,
+}: {
+  lang: UiLang;
+  isDarkMode?: boolean;
+}) {
   return (
-    <div className="inline-flex items-center gap-2 shrink-0">
-      <div className="leading-tight">
-        <span className="block text-lg sm:text-2xl font-black text-black dark:text-white">
-          {storeName}
-        </span>
-        <span className="block text-[11px] font-bold text-[#16a34a]">
-          {lang === 'ar'
-            ? 'القنطرة غرب • الإسماعيلية'
-            : 'El Qantara Gharb • Ismailia'}
-        </span>
-      </div>
-    </div>
+    <ElbatalStoreLogo
+      lang={lang}
+      isDarkMode={isDarkMode}
+      size="md"
+      showSubtitle={true}
+    />
   );
 }
 
@@ -1363,10 +1391,14 @@ export default function StoreHomePage() {
     });
 
     if (sortBy === 'price_asc') {
-      return [...base].sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
+      return [...base].sort(
+        (a, b) => Number(a.price || 0) - Number(b.price || 0)
+      );
     }
     if (sortBy === 'price_desc') {
-      return [...base].sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
+      return [...base].sort(
+        (a, b) => Number(b.price || 0) - Number(a.price || 0)
+      );
     }
     return base;
   }, [categoryMatchedProducts, selectedCompany, sortBy]);
@@ -1885,7 +1917,7 @@ export default function StoreHomePage() {
         }`}
       >
         <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
-          <StoreTitleBadge lang={lang} />
+          <StoreTitleBadge lang={lang} isDarkMode={isDarkMode} />
 
           <div
             className={`flex-1 min-w-[230px] max-w-xl flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
@@ -2188,7 +2220,9 @@ export default function StoreHomePage() {
               <div className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 flex flex-col justify-between shadow-xs">
                 <div className="space-y-2">
                   <span className="inline-block px-3 py-1 rounded-full bg-white/15 text-xs font-black">
-                    {lang === 'ar' ? 'صيانة وتوصيل سريع' : 'Repair & Fast Delivery'}
+                    {lang === 'ar'
+                      ? 'صيانة وتوصيل سريع'
+                      : 'Repair & Fast Delivery'}
                   </span>
                   <h3 className="text-lg font-black leading-snug">
                     {lang === 'ar'
@@ -2219,7 +2253,9 @@ export default function StoreHomePage() {
             </section>
 
             <section
-              aria-label={lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'}
+              aria-label={
+                lang === 'ar' ? 'أقسام المتجر الدائرية' : 'Store Categories'
+              }
               className={`rounded-2xl border p-4 sm:p-5 shadow-xs transition-colors ${
                 isDarkMode
                   ? 'bg-[#111827] border-slate-800'
@@ -2378,7 +2414,9 @@ export default function StoreHomePage() {
                       value={promoImageUrl}
                       onChange={(e) => setPromoImageUrl(e.target.value)}
                       placeholder={
-                        lang === 'ar' ? 'رابط صورة الإعلان (URL)' : 'Image URL'
+                        lang === 'ar'
+                          ? 'رابط صورة الإعلان (URL)'
+                          : 'Image URL'
                       }
                       className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                         isDarkMode
@@ -2388,7 +2426,9 @@ export default function StoreHomePage() {
                     />
                     <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
                       <span>
-                        {lang === 'ar' ? '📁 رفع صورة من الجهاز' : '📁 Upload Image'}
+                        {lang === 'ar'
+                          ? '📁 رفع صورة من الجهاز'
+                          : '📁 Upload Image'}
                       </span>
                       <input
                         type="file"
@@ -2434,7 +2474,9 @@ export default function StoreHomePage() {
                     <div className="flex items-center gap-3 pt-1">
                       <img
                         src={promoImageUrl}
-                        alt={lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'}
+                        alt={
+                          lang === 'ar' ? 'معاينة الإعلان' : 'Promo preview'
+                        }
                         className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
                       />
                       <span className="text-xs text-[#16a34a] font-bold">
@@ -3229,7 +3271,9 @@ export default function StoreHomePage() {
                 value={orderName}
                 onChange={(e) => setOrderName(e.target.value)}
                 placeholder={
-                  lang === 'ar' ? 'اسم العميل (اختياري)' : 'Customer name (optional)'
+                  lang === 'ar'
+                    ? 'اسم العميل (اختياري)'
+                    : 'Customer name (optional)'
                 }
                 className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
                   isDarkMode
@@ -3487,7 +3531,9 @@ export default function StoreHomePage() {
                       }`}
                     >
                       <span className="text-xs font-black text-[#16a34a]">
-                        {lang === 'ar' ? `الخطوة ${item.step}` : `Step ${item.step}`}
+                        {lang === 'ar'
+                          ? `الخطوة ${item.step}`
+                          : `Step ${item.step}`}
                       </span>
                       <h3 className="text-xs sm:text-sm font-black">
                         {lang === 'ar' ? item.title : item.titleEn}

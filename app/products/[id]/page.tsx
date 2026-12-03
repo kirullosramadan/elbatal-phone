@@ -4,6 +4,7 @@ import React, { Suspense, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { ElbatalStoreLogo } from '@/components/ElbatalStoreLogo';
 
 interface ProductRecord {
   id: number | string;
@@ -544,11 +545,12 @@ function ProductDetailsContent() {
       }`}
     >
       <div className="max-w-7xl mx-auto px-4 py-3 flex flex-wrap lg:flex-nowrap items-center justify-between gap-3">
-        <Link href="/" className="inline-flex items-center shrink-0">
-          <span className="text-lg sm:text-2xl font-black text-[#16a34a] leading-tight">
-            {brandName}
-          </span>
-        </Link>
+        <ElbatalStoreLogo
+          lang={lang}
+          isDarkMode={isDarkMode}
+          size="md"
+          showSubtitle={true}
+        />
 
         <form
           onSubmit={handleSearchSubmit}
@@ -1220,7 +1222,6 @@ function ProductDetailsContent() {
           </div>
         </section>
 
-        {/* 1) أولاً: قسم أيقونات الأقسام (دوائر بالصور) */}
         <section
           aria-label={lang === 'ar' ? 'أقسام المتجر' : 'Store Categories'}
           className={`rounded-2xl border p-4 sm:p-5 shadow-xs ${cardSurface}`}
@@ -1292,7 +1293,6 @@ function ProductDetailsContent() {
           </div>
         </section>
 
-        {/* 2) ثانياً وأسفل الأيقونات مباشرة: منتجات نفس القسم */}
         {sameCategoryProducts.length > 0 && (
           <section className="space-y-4">
             <div className="flex items-center justify-between gap-3">
