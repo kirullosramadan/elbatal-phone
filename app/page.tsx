@@ -2638,11 +2638,7 @@ export default function StoreHomePage() {
                   </span>
                 </h2>
 
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {lang === 'ar'
-                    ? 'احسب قيمة هاتفك المستعمل بدقة بناءً على سعر الجديد: 70% إلى 75% للحالات الممتازة والنظيفة، و50% إلى 55% للحالات الأقل.'
-                    : 'Estimate your used phone value accurately from new price: 70%–75% for clean/excellent condition and 50%–55% for lower conditions.'}
-                </p>
+                
               </div>
 
               <button
