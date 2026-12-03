@@ -549,7 +549,7 @@ function ProductDetailsContent() {
           lang={lang}
           isDarkMode={isDarkMode}
           size="md"
-          showSubtitle={true}
+          showSubtitle={false}
         />
 
         <form

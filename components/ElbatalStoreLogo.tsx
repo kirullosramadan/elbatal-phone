@@ -20,17 +20,17 @@ export function ElbatalStoreLogo({
 }: ElbatalStoreLogoProps) {
   const shieldDims =
     size === 'sm'
-      ? 'w-8 h-9'
+      ? 'w-9 h-10'
       : size === 'lg'
-      ? 'w-11 h-12'
-      : 'w-9 h-10 sm:w-10 sm:h-11';
+      ? 'w-12 h-14'
+      : 'w-10 h-11 sm:w-11 sm:h-12';
 
   const titleClasses =
     size === 'sm'
-      ? 'text-base sm:text-lg'
+      ? 'text-lg sm:text-xl'
       : size === 'lg'
-      ? 'text-xl sm:text-2xl'
-      : 'text-lg sm:text-2xl';
+      ? 'text-2xl sm:text-3xl'
+      : 'text-xl sm:text-2xl md:text-[26px]';
 
   const firstWord = lang === 'ar' ? 'البطل' : 'ELBATAL';
   const secondWord = lang === 'ar' ? 'ستور' : 'STORE';
