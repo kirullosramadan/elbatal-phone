@@ -502,48 +502,6 @@ const MAIN_CATEGORY_GROUPS: MainCategoryGroup[] = [
   },
 ];
 
-const QUICK_SUB_TABS: { value: string; label: string; labelEn: string; icon: string }[] = [
-  { value: 'all', label: 'الكل', labelEn: 'All', icon: '🏪' },
-  { value: 'group_phones', label: 'الهواتف', labelEn: 'Phones', icon: '📱' },
-  {
-    value: 'group_chargers_cables',
-    label: 'شواحن وكابلات',
-    labelEn: 'Chargers & Cables',
-    icon: '🔌',
-  },
-  {
-    value: 'chargers_cables_plug',
-    label: 'رأس شاحن (Plug)',
-    labelEn: 'Plug / Head',
-    icon: '🔋',
-  },
-  {
-    value: 'group_mobile_accessories',
-    label: 'الإكسسوارات',
-    labelEn: 'Accessories',
-    icon: '🛡️',
-  },
-  { value: 'group_audio', label: 'الصوتيات', labelEn: 'Audio', icon: '🎧' },
-  {
-    value: 'group_home_appliances',
-    label: 'الأجهزة المنزلية',
-    labelEn: 'Home Appliances',
-    icon: '🏠',
-  },
-  {
-    value: 'group_computer_laptop',
-    label: 'كمبيوتر ولاب توب',
-    labelEn: 'Computer & Laptop',
-    icon: '💻',
-  },
-  {
-    value: 'group_gaming',
-    label: 'ألعاب وإكسسوارات',
-    labelEn: 'Gaming & Gear',
-    icon: '🎮',
-  },
-];
-
 const CATEGORY_LABELS_MAP: Record<string, string> = {
   phones: 'هواتف ذكية',
   phones_new: 'هواتف ذكية — جديدة',
@@ -670,6 +628,70 @@ const FEATURED_BRANDS = [
   'HUAWEI',
   'LENOVO',
 ];
+
+const KNOWN_BRAND_TOKENS = [
+  'SAMSUNG',
+  'APPLE',
+  'IPHONE',
+  'XIAOMI',
+  'REDMI',
+  'POCO',
+  'REALME',
+  'OPPO',
+  'HONOR',
+  'INFINIX',
+  'ANKER',
+  'JOYROOM',
+  'HUAWEI',
+  'LENOVO',
+  'DELL',
+  'HP',
+  'ASUS',
+  'ACER',
+  'SONY',
+  'PLAYSTATION',
+  'JBL',
+  'ORAIMO',
+  'BOYA',
+  'TECHNO',
+  'TECNO',
+  'VIVO',
+  'ITEl',
+  'ITEL',
+  'BASEUS',
+  'UGREEN',
+  'TORNADO',
+  'FRESH',
+  'TOSHIBA',
+  'LG',
+];
+
+function extractBrandFromProductName(name: string): string | null {
+  const clean = String(name || '').trim();
+  if (!clean) return null;
+  const upper = clean.toUpperCase();
+
+  for (const token of KNOWN_BRAND_TOKENS) {
+    const regex = new RegExp(`(^|[^A-Z0-9])${token.toUpperCase()}([^A-Z0-9]|$)`);
+    if (regex.test(upper)) {
+      if (token.toUpperCase() === 'IPHONE') return 'APPLE';
+      if (token.toUpperCase() === 'REDMI' || token.toUpperCase() === 'POCO') return 'XIAOMI';
+      if (token.toUpperCase() === 'PLAYSTATION') return 'SONY';
+      if (token.toUpperCase() === 'TECHNO') return 'TECNO';
+      return token.toUpperCase();
+    }
+  }
+
+  const words = clean.split(/\s+/).filter(Boolean);
+  for (const word of words) {
+    const asciiWord = word.replace(/[^A-Za-z0-9+&-]/g, '');
+    if (asciiWord.length >= 2) {
+      return asciiWord.toUpperCase();
+    }
+  }
+
+  return words[0] || null;
+}
 
 function normalizeAdminAds(rawList: unknown[]): PromoSlide[] {
   return rawList
@@ -806,6 +828,7 @@ export default function StoreHomePage() {
   const [loadingProducts, setLoadingProducts] = useState(true);
 
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [selectedCompany, setSelectedCompany] = useState<string>('all');
   const [pinnedGroupId, setPinnedGroupId] = useState<string>('all');
   const [hoveredGroupId, setHoveredGroupId] = useState<string | null>(null);
 
@@ -1286,15 +1309,8 @@ export default function StoreHomePage() {
     );
   }, [hoveredGroupId, pinnedGroupId]);
 
-  const pinnedMainGroup = useMemo(
-    () =>
-      MAIN_CATEGORY_GROUPS.find((g) => g.id === pinnedGroupId) ||
-      MAIN_CATEGORY_GROUPS[0],
-    [pinnedGroupId]
-  );
-
-  const filteredProducts = useMemo(() => {
-    const base = products.filter((item) => {
+  const categoryMatchedProducts = useMemo(() => {
+    return products.filter((item) => {
       if (!item) return false;
       const matchesCategory = matchesSelectedCategory(
         item.category,
@@ -1316,6 +1332,36 @@ export default function StoreHomePage() {
         mappedCatLabel.includes(q);
       return matchesCategory && matchesSearch;
     });
+  }, [products, selectedCategory, searchQuery]);
+
+  const sectionCompanies = useMemo(() => {
+    const seen = new Set<string>();
+    const list: string[] = [];
+    for (const item of categoryMatchedProducts) {
+      const brand = extractBrandFromProductName(item.name);
+      if (brand && !seen.has(brand)) {
+        seen.add(brand);
+        list.push(brand);
+      }
+    }
+    return list;
+  }, [categoryMatchedProducts]);
+
+  useEffect(() => {
+    if (
+      selectedCompany !== 'all' &&
+      !sectionCompanies.includes(selectedCompany)
+    ) {
+      setSelectedCompany('all');
+    }
+  }, [selectedCompany, sectionCompanies]);
+
+  const filteredProducts = useMemo(() => {
+    const base = categoryMatchedProducts.filter((item) => {
+      if (selectedCompany === 'all') return true;
+      const itemBrand = extractBrandFromProductName(item.name);
+      return itemBrand === selectedCompany;
+    });
 
     if (sortBy === 'price_asc') {
       return [...base].sort((a, b) => Number(a.price || 0) - Number(b.price || 0));
@@ -1324,7 +1370,7 @@ export default function StoreHomePage() {
       return [...base].sort((a, b) => Number(b.price || 0) - Number(a.price || 0));
     }
     return base;
-  }, [products, selectedCategory, searchQuery, sortBy]);
+  }, [categoryMatchedProducts, selectedCompany, sortBy]);
 
   const addToCart = (product: ProductRecord) => {
     setOrderResult(null);
@@ -1958,6 +2004,7 @@ export default function StoreHomePage() {
                     setPinnedGroupId(group.id);
                     setHoveredGroupId(null);
                     setSelectedCategory(group.primaryFilterValue);
+                    setSelectedCompany('all');
                   }}
                   className={`shrink-0 px-3.5 py-1.5 rounded-lg font-bold transition cursor-pointer ${
                     isPinned
@@ -2006,6 +2053,7 @@ export default function StoreHomePage() {
                         setPinnedGroupId(displayedSubGroup.id);
                         setHoveredGroupId(null);
                         setSelectedCategory(sub.value);
+                        setSelectedCompany('all');
                       }}
                       className={`shrink-0 px-3 py-1 rounded-lg font-bold transition cursor-pointer ${
                         isSubActive
@@ -2237,6 +2285,7 @@ export default function StoreHomePage() {
                         setPinnedGroupId(group.id);
                         setHoveredGroupId(null);
                         setSelectedCategory(group.primaryFilterValue);
+                        setSelectedCompany('all');
                         document
                           .getElementById('products-section')
                           ?.scrollIntoView({ behavior: 'smooth' });
@@ -2644,79 +2693,85 @@ export default function StoreHomePage() {
           }`}
         >
           <div
-            className={`flex flex-col md:flex-row md:items-center justify-between gap-3 border-b pb-4 ${
+            className={`flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b pb-4 ${
               isDarkMode ? 'border-slate-800' : 'border-slate-200'
             }`}
           >
-            <div>
-              <h2 className="text-xl sm:text-2xl font-black flex flex-wrap items-center gap-2">
-                <span>
-                  {pinnedMainGroup.icon}{' '}
-                  {lang === 'ar' ? pinnedMainGroup.label : pinnedMainGroup.labelEn} —
+            <div className="flex flex-wrap items-center gap-2.5">
+              {sectionCompanies.length > 0 ? (
+                sectionCompanies.map((company) => {
+                  const isCompanyActive = selectedCompany === company;
+                  return (
+                    <button
+                      key={company}
+                      type="button"
+                      onClick={() =>
+                        setSelectedCompany((prev) =>
+                          prev === company ? 'all' : company
+                        )
+                      }
+                      className={`px-4 py-2 rounded-lg border text-xs sm:text-sm font-black tracking-wide transition cursor-pointer ${
+                        isCompanyActive
+                          ? 'bg-[#16a34a] border-[#16a34a] text-white shadow-xs'
+                          : isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700 text-slate-100 hover:border-[#16a34a]'
+                          : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:border-[#16a34a]'
+                      }`}
+                    >
+                      {company}
+                    </button>
+                  );
+                })
+              ) : (
+                <span
+                  className={`text-xs font-bold ${
+                    isDarkMode ? 'text-slate-400' : 'text-slate-500'
+                  }`}
+                >
+                  {lang === 'ar'
+                    ? 'الشركات المتوفرة في القسم'
+                    : 'Brands in this category'}
                 </span>
-                <span className={brandHighlightClass}>{brandShortName}</span>
-              </h2>
-              <p
-                className={`text-xs sm:text-sm mt-0.5 ${
-                  isDarkMode ? 'text-slate-400' : 'text-slate-600'
-                }`}
-              >
+              )}
+
+              {selectedCompany !== 'all' && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedCompany('all')}
+                  className="px-3 py-2 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white text-xs font-black transition cursor-pointer"
+                >
+                  {lang === 'ar' ? 'الكل' : 'All'}
+                </button>
+              )}
+            </div>
+
+            <select
+              value={sortBy}
+              onChange={(e) =>
+                setSortBy(
+                  e.target.value as 'default' | 'price_asc' | 'price_desc'
+                )
+              }
+              className={`px-3 py-2 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#16a34a] shrink-0 ${
+                isDarkMode
+                  ? 'bg-[#1e293b] border-slate-700 text-white'
+                  : 'bg-[#f8fafc] border-slate-300 text-slate-900'
+              }`}
+            >
+              <option value="default">
+                {lang === 'ar' ? 'الأكثر صلة' : 'Featured'}
+              </option>
+              <option value="price_asc">
                 {lang === 'ar'
-                  ? 'كل منتج مرفق بفترة الضمان وسياسة الاسترجاع ومراجعات العملاء'
-                  : 'Every product includes warranty info, return policy, and customer reviews'}
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2">
-              {QUICK_SUB_TABS.map((tab) => {
-                const active = selectedCategory === tab.value;
-                return (
-                  <button
-                    key={tab.value}
-                    type="button"
-                    onClick={() => setSelectedCategory(tab.value)}
-                    className={`px-3 py-1.5 rounded-lg text-xs font-bold transition cursor-pointer inline-flex items-center gap-1.5 ${
-                      active
-                        ? 'bg-[#16a34a] text-white font-black'
-                        : isDarkMode
-                        ? 'bg-[#1e293b] text-slate-200 border border-slate-700 hover:bg-slate-700'
-                        : 'bg-[#f8fafc] text-slate-800 border border-slate-200 hover:bg-slate-100'
-                    }`}
-                  >
-                    <span>{tab.icon}</span>
-                    <span>{lang === 'ar' ? tab.label : tab.labelEn}</span>
-                  </button>
-                );
-              })}
-
-              <select
-                value={sortBy}
-                onChange={(e) =>
-                  setSortBy(
-                    e.target.value as 'default' | 'price_asc' | 'price_desc'
-                  )
-                }
-                className={`px-3 py-1.5 rounded-lg border text-xs font-bold focus:outline-none focus:border-[#16a34a] ${
-                  isDarkMode
-                    ? 'bg-[#1e293b] border-slate-700 text-white'
-                    : 'bg-[#f8fafc] border-slate-300 text-slate-900'
-                }`}
-              >
-                <option value="default">
-                  {lang === 'ar' ? 'الأكثر صلة' : 'Featured'}
-                </option>
-                <option value="price_asc">
-                  {lang === 'ar'
-                    ? 'السعر: من الأقل إلى الأعلى'
-                    : 'Price: Low to High'}
-                </option>
-                <option value="price_desc">
-                  {lang === 'ar'
-                    ? 'السعر: من الأعلى إلى الأقل'
-                    : 'Price: High to Low'}
-                </option>
-              </select>
-            </div>
+                  ? 'السعر: من الأقل إلى الأعلى'
+                  : 'Price: Low to High'}
+              </option>
+              <option value="price_desc">
+                {lang === 'ar'
+                  ? 'السعر: من الأعلى إلى الأقل'
+                  : 'Price: High to Low'}
+              </option>
+            </select>
           </div>
 
           {loadingProducts ? (
@@ -2751,6 +2806,7 @@ export default function StoreHomePage() {
                   setPinnedGroupId('all');
                   setHoveredGroupId(null);
                   setSelectedCategory('all');
+                  setSelectedCompany('all');
                   setSearchQuery('');
                   setSortBy('default');
                 }}
@@ -2760,404 +2816,366 @@ export default function StoreHomePage() {
               </button>
             </div>
           ) : (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
-              <div className="lg:col-span-9 grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {filteredProducts.map((product, index) => {
-                  const productReviews = reviews.filter(
-                    (r) => String(r.product_id) === String(product.id)
-                  );
-                  const avgRating =
-                    productReviews.length > 0
-                      ? (
-                          productReviews.reduce(
-                            (acc, r) => acc + Number(r.rating || 5),
-                            0
-                          ) / productReviews.length
-                        ).toFixed(1)
-                      : null;
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+              {filteredProducts.map((product, index) => {
+                const productReviews = reviews.filter(
+                  (r) => String(r.product_id) === String(product.id)
+                );
+                const avgRating =
+                  productReviews.length > 0
+                    ? (
+                        productReviews.reduce(
+                          (acc, r) => acc + Number(r.rating || 5),
+                          0
+                        ) / productReviews.length
+                      ).toFixed(1)
+                    : null;
 
-                  const categoryTitle =
-                    product.category_label ||
-                    CATEGORY_LABELS_MAP[product.category] ||
-                    product.category;
+                const categoryTitle =
+                  product.category_label ||
+                  CATEGORY_LABELS_MAP[product.category] ||
+                  product.category;
 
-                  const warrantyText =
-                    product.warranty_period ||
-                    (lang === 'ar'
-                      ? 'ضمان 14 يوماً ضد عيوب الصناعة'
-                      : '14-day warranty against manufacturing defects');
-                  const returnText =
-                    product.return_policy ||
-                    (lang === 'ar'
-                      ? 'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'
-                      : 'Exchange or return within 7 days in original condition');
+                const warrantyText =
+                  product.warranty_period ||
+                  (lang === 'ar'
+                    ? 'ضمان 14 يوماً ضد عيوب الصناعة'
+                    : '14-day warranty against manufacturing defects');
+                const returnText =
+                  product.return_policy ||
+                  (lang === 'ar'
+                    ? 'الاستبدال أو الاسترجاع خلال 7 أيام بالحالة الأصلية'
+                    : 'Exchange or return within 7 days in original condition');
 
-                  const isReviewOpen =
-                    String(activeReviewProductId) === String(product.id);
+                const isReviewOpen =
+                  String(activeReviewProductId) === String(product.id);
 
-                  const numericPrice = Number(product.price || 0);
-                  const hasCompare =
-                    product.compare_at_price &&
-                    Number(product.compare_at_price) > numericPrice;
-                  const savingsAmount = hasCompare
-                    ? Number(product.compare_at_price) - numericPrice
-                    : 0;
-                  const monthlyInstallment =
-                    numericPrice > 0 ? Math.ceil(numericPrice / 12) : 0;
+                const numericPrice = Number(product.price || 0);
+                const hasCompare =
+                  product.compare_at_price &&
+                  Number(product.compare_at_price) > numericPrice;
+                const savingsAmount = hasCompare
+                  ? Number(product.compare_at_price) - numericPrice
+                  : 0;
+                const monthlyInstallment =
+                  numericPrice > 0 ? Math.ceil(numericPrice / 12) : 0;
 
-                  return (
-                    <article
-                      key={product.id}
-                      className={`rounded-xl border hover:border-[#16a34a] overflow-hidden flex flex-col justify-between transition shadow-xs ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700'
-                          : 'bg-white border-slate-200'
-                      }`}
-                    >
-                      <div>
+                return (
+                  <article
+                    key={product.id}
+                    className={`rounded-xl border hover:border-[#16a34a] overflow-hidden flex flex-col justify-between transition shadow-xs ${
+                      isDarkMode
+                        ? 'bg-[#1e293b] border-slate-700'
+                        : 'bg-white border-slate-200'
+                    }`}
+                  >
+                    <div>
+                      <Link
+                        href={`/products/${product.id}`}
+                        className={`h-52 border-b relative flex items-center justify-center overflow-hidden group ${
+                          isDarkMode
+                            ? 'bg-[#0f172a] border-slate-700'
+                            : 'bg-[#f8fafc] border-slate-200'
+                        }`}
+                      >
+                        {product.image_url ? (
+                          <img
+                            src={product.image_url}
+                            alt={product.name}
+                            className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
+                          />
+                        ) : (
+                          <span className="text-xs font-bold text-slate-500">
+                            {lang === 'ar'
+                              ? 'صورة المنتج غير متوفرة'
+                              : 'No image available'}
+                          </span>
+                        )}
+                        <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#2b2f36] text-white text-xs font-black">
+                          #{index + 1} • {categoryTitle}
+                        </span>
+                        {savingsAmount > 0 && (
+                          <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#e11d48] text-white text-xs font-black">
+                            {lang === 'ar'
+                              ? `وفر ${savingsAmount.toLocaleString()} ج.م`
+                              : `Save ${savingsAmount.toLocaleString()} EGP`}
+                          </span>
+                        )}
+                      </Link>
+
+                      <div className="p-4 space-y-2.5">
                         <Link
                           href={`/products/${product.id}`}
-                          className={`h-52 border-b relative flex items-center justify-center overflow-hidden group ${
+                          className="block text-sm sm:text-base font-extrabold hover:text-[#16a34a] transition line-clamp-2"
+                        >
+                          {product.name}
+                        </Link>
+
+                        <div className="flex items-center justify-between text-xs gap-2">
+                          <span className="text-amber-500 font-bold">
+                            {avgRating
+                              ? `★ ${avgRating} (${productReviews.length})`
+                              : lang === 'ar'
+                              ? '★ 4.8 (تقييمات العملاء)'
+                              : '★ 4.8 (Customer Reviews)'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReviewFeedback('');
+                              setReviewIsError(false);
+                              setReviewerName('');
+                              setRating(5);
+                              setComment('');
+                              setActiveReviewProductId(
+                                isReviewOpen ? null : product.id
+                              );
+                            }}
+                            className="text-[#16a34a] hover:underline font-bold cursor-pointer"
+                          >
+                            {isReviewOpen
+                              ? lang === 'ar'
+                                ? 'إغلاق المراجعات'
+                                : 'Close Reviews'
+                              : lang === 'ar'
+                              ? 'المراجعات وإضافة تقييم'
+                              : 'Reviews & Rate'}
+                          </button>
+                        </div>
+
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-lg sm:text-xl font-black">
+                            {numericPrice.toLocaleString()} {currencyLabel}
+                          </span>
+                          {hasCompare && (
+                            <span className="text-xs line-through text-slate-500">
+                              {Number(
+                                product.compare_at_price
+                              ).toLocaleString()}{' '}
+                              {currencyLabel}
+                            </span>
+                          )}
+                        </div>
+
+                        {monthlyInstallment > 0 && (
+                          <p className="text-xs text-[#0284c7] font-bold">
+                            {lang === 'ar'
+                              ? `تقسيط يبدأ من ${monthlyInstallment.toLocaleString()} ج.م / شهر`
+                              : `From ${monthlyInstallment.toLocaleString()} EGP / mo`}
+                          </p>
+                        )}
+
+                        <p
+                          className={`text-xs sm:text-[13px] leading-relaxed line-clamp-2 ${
+                            isDarkMode ? 'text-slate-300' : 'text-slate-700'
+                          }`}
+                        >
+                          {product.description}
+                        </p>
+
+                        <div
+                          className={`rounded-lg border p-2.5 space-y-1 text-xs ${
                             isDarkMode
                               ? 'bg-[#0f172a] border-slate-700'
                               : 'bg-[#f8fafc] border-slate-200'
                           }`}
                         >
-                          {product.image_url ? (
-                            <img
-                              src={product.image_url}
-                              alt={product.name}
-                              className="w-full h-full object-contain p-3 group-hover:scale-105 transition duration-300"
-                            />
-                          ) : (
-                            <span className="text-xs font-bold text-slate-500">
-                              {lang === 'ar'
-                                ? 'صورة المنتج غير متوفرة'
-                                : 'No image available'}
-                            </span>
-                          )}
-                          <span className="absolute top-2.5 right-2.5 px-2.5 py-0.5 rounded-md bg-[#2b2f36] text-white text-xs font-black">
-                            #{index + 1} • {categoryTitle}
-                          </span>
-                          {savingsAmount > 0 && (
-                            <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-[#e11d48] text-white text-xs font-black">
-                              {lang === 'ar'
-                                ? `وفر ${savingsAmount.toLocaleString()} ج.م`
-                                : `Save ${savingsAmount.toLocaleString()} EGP`}
-                            </span>
-                          )}
-                        </Link>
-
-                        <div className="p-4 space-y-2.5">
-                          <Link
-                            href={`/products/${product.id}`}
-                            className="block text-sm sm:text-base font-extrabold hover:text-[#16a34a] transition line-clamp-2"
-                          >
-                            {product.name}
-                          </Link>
-
-                          <div className="flex items-center justify-between text-xs gap-2">
-                            <span className="text-amber-500 font-bold">
-                              {avgRating
-                                ? `★ ${avgRating} (${productReviews.length})`
-                                : lang === 'ar'
-                                ? '★ 4.8 (تقييمات العملاء)'
-                                : '★ 4.8 (Customer Reviews)'}
-                            </span>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setReviewFeedback('');
-                                setReviewIsError(false);
-                                setReviewerName('');
-                                setRating(5);
-                                setComment('');
-                                setActiveReviewProductId(
-                                  isReviewOpen ? null : product.id
-                                );
-                              }}
-                              className="text-[#16a34a] hover:underline font-bold cursor-pointer"
+                          <p className="text-[#16a34a] font-bold">
+                            {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
+                            <span
+                              className={`font-medium ${
+                                isDarkMode
+                                  ? 'text-slate-200'
+                                  : 'text-slate-800'
+                              }`}
                             >
-                              {isReviewOpen
-                                ? lang === 'ar'
-                                  ? 'إغلاق المراجعات'
-                                  : 'Close Reviews'
-                                : lang === 'ar'
-                                ? 'المراجعات وإضافة تقييم'
-                                : 'Reviews & Rate'}
-                            </button>
-                          </div>
-
-                          <div className="flex items-baseline gap-2">
-                            <span className="text-lg sm:text-xl font-black">
-                              {numericPrice.toLocaleString()} {currencyLabel}
+                              {warrantyText}
                             </span>
-                            {hasCompare && (
-                              <span className="text-xs line-through text-slate-500">
-                                {Number(
-                                  product.compare_at_price
-                                ).toLocaleString()}{' '}
-                                {currencyLabel}
-                              </span>
-                            )}
-                          </div>
-
-                          {monthlyInstallment > 0 && (
-                            <p className="text-xs text-[#0284c7] font-bold">
-                              {lang === 'ar'
-                                ? `تقسيط يبدأ من ${monthlyInstallment.toLocaleString()} ج.م / شهر`
-                                : `From ${monthlyInstallment.toLocaleString()} EGP / mo`}
-                            </p>
-                          )}
-
-                          <p
-                            className={`text-xs sm:text-[13px] leading-relaxed line-clamp-2 ${
-                              isDarkMode ? 'text-slate-300' : 'text-slate-700'
-                            }`}
-                          >
-                            {product.description}
                           </p>
+                          <p className="font-bold">
+                            {lang === 'ar' ? 'الاسترجاع:' : 'Returns:'}{' '}
+                            <span
+                              className={`font-medium ${
+                                isDarkMode
+                                  ? 'text-slate-300'
+                                  : 'text-slate-700'
+                              }`}
+                            >
+                              {returnText}
+                            </span>
+                          </p>
+                        </div>
 
+                        {isReviewOpen && (
                           <div
-                            className={`rounded-lg border p-2.5 space-y-1 text-xs ${
+                            className={`mt-3 p-3.5 rounded-xl border space-y-3 ${
                               isDarkMode
                                 ? 'bg-[#0f172a] border-slate-700'
                                 : 'bg-[#f8fafc] border-slate-200'
                             }`}
                           >
-                            <p className="text-[#16a34a] font-bold">
-                              {lang === 'ar' ? 'الضمان:' : 'Warranty:'}{' '}
-                              <span
-                                className={`font-medium ${
-                                  isDarkMode
-                                    ? 'text-slate-200'
-                                    : 'text-slate-800'
-                                }`}
-                              >
-                                {warrantyText}
-                              </span>
-                            </p>
-                            <p className="font-bold">
-                              {lang === 'ar' ? 'الاسترجاع:' : 'Returns:'}{' '}
-                              <span
-                                className={`font-medium ${
-                                  isDarkMode
-                                    ? 'text-slate-300'
-                                    : 'text-slate-700'
-                                }`}
-                              >
-                                {returnText}
-                              </span>
-                            </p>
-                          </div>
-
-                          {isReviewOpen && (
-                            <div
-                              className={`mt-3 p-3.5 rounded-xl border space-y-3 ${
-                                isDarkMode
-                                  ? 'bg-[#0f172a] border-slate-700'
-                                  : 'bg-[#f8fafc] border-slate-200'
-                              }`}
-                            >
-                              <div className="space-y-2 max-h-40 overflow-y-auto">
-                                {productReviews.length === 0 ? (
-                                  <p className="text-xs text-slate-500">
-                                    {lang === 'ar'
-                                      ? 'كن أول من يقيّم هذا المنتج.'
-                                      : 'Be the first to review this product.'}
-                                  </p>
-                                ) : (
-                                  productReviews.map((rev) => (
-                                    <div
-                                      key={rev.id}
-                                      className={`p-2 rounded-lg border text-xs space-y-1 ${
-                                        isDarkMode
-                                          ? 'bg-[#1e293b] border-slate-700'
-                                          : 'bg-white border-slate-200'
-                                      }`}
-                                    >
-                                      <div className="flex justify-between font-bold">
-                                        <span>{rev.reviewer_name}</span>
-                                        <span className="text-amber-500">
-                                          {'★'.repeat(
-                                            Math.max(
-                                              1,
-                                              Math.min(
-                                                5,
-                                                Number(rev.rating) || 5
-                                              )
-                                            )
-                                          )}{' '}
-                                          ({rev.rating}/5)
-                                        </span>
-                                      </div>
-                                      <p>{rev.comment}</p>
-                                    </div>
-                                  ))
-                                )}
-                              </div>
-
-                              <form
-                                onSubmit={(e) =>
-                                  handleReviewSubmit(e, product.id)
-                                }
-                                className="space-y-2 pt-2 border-t border-slate-200/40"
-                              >
-                                <input
-                                  type="text"
-                                  required
-                                  value={reviewerName}
-                                  onChange={(e) =>
-                                    setReviewerName(e.target.value)
-                                  }
-                                  placeholder={
-                                    lang === 'ar' ? 'اسمك' : 'Your name'
-                                  }
-                                  className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                    isDarkMode
-                                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                                  }`}
-                                />
-                                <select
-                                  value={rating}
-                                  onChange={(e) =>
-                                    setRating(Number(e.target.value))
-                                  }
-                                  className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                    isDarkMode
-                                      ? 'bg-[#1e293b] border-slate-700 text-white'
-                                      : 'bg-white border-slate-300 text-slate-900'
-                                  }`}
-                                >
-                                  <option value={5}>
-                                    {lang === 'ar'
-                                      ? '5 نجوم — ممتاز'
-                                      : '5 Stars — Excellent'}
-                                  </option>
-                                  <option value={4}>
-                                    {lang === 'ar'
-                                      ? '4 نجوم — جيد جداً'
-                                      : '4 Stars — Very Good'}
-                                  </option>
-                                  <option value={3}>
-                                    {lang === 'ar'
-                                      ? '3 نجوم — جيد'
-                                      : '3 Stars — Good'}
-                                  </option>
-                                  <option value={2}>
-                                    {lang === 'ar'
-                                      ? '2 نجوم — مقبول'
-                                      : '2 Stars — Fair'}
-                                  </option>
-                                  <option value={1}>
-                                    {lang === 'ar'
-                                      ? 'نجمة واحدة — ضعيف'
-                                      : '1 Star — Poor'}
-                                  </option>
-                                </select>
-                                <textarea
-                                  rows={2}
-                                  required
-                                  value={comment}
-                                  onChange={(e) => setComment(e.target.value)}
-                                  placeholder={
-                                    lang === 'ar'
-                                      ? 'اكتب رأيك في المنتج أو الخدمة...'
-                                      : 'Write your review...'
-                                  }
-                                  className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
-                                    isDarkMode
-                                      ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                      : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                                  }`}
-                                />
-                                <button
-                                  type="submit"
-                                  disabled={reviewSubmitting}
-                                  className="w-full py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
-                                >
-                                  {reviewSubmitting
-                                    ? lang === 'ar'
-                                      ? 'جاري الإرسال...'
-                                      : 'Submitting...'
-                                    : lang === 'ar'
-                                    ? 'إرسال التقييم'
-                                    : 'Submit Review'}
-                                </button>
-                                {reviewFeedback && (
-                                  <p
-                                    className={`text-xs font-bold ${
-                                      reviewIsError
-                                        ? 'text-rose-500'
-                                        : 'text-[#16a34a]'
+                            <div className="space-y-2 max-h-40 overflow-y-auto">
+                              {productReviews.length === 0 ? (
+                                <p className="text-xs text-slate-500">
+                                  {lang === 'ar'
+                                    ? 'كن أول من يقيّم هذا المنتج.'
+                                    : 'Be the first to review this product.'}
+                                </p>
+                              ) : (
+                                productReviews.map((rev) => (
+                                  <div
+                                    key={rev.id}
+                                    className={`p-2 rounded-lg border text-xs space-y-1 ${
+                                      isDarkMode
+                                        ? 'bg-[#1e293b] border-slate-700'
+                                        : 'bg-white border-slate-200'
                                     }`}
                                   >
-                                    {reviewFeedback}
-                                  </p>
-                                )}
-                              </form>
+                                    <div className="flex justify-between font-bold">
+                                      <span>{rev.reviewer_name}</span>
+                                      <span className="text-amber-500">
+                                        {'★'.repeat(
+                                          Math.max(
+                                            1,
+                                            Math.min(
+                                              5,
+                                              Number(rev.rating) || 5
+                                            )
+                                          )
+                                        )}{' '}
+                                        ({rev.rating}/5)
+                                      </span>
+                                    </div>
+                                    <p>{rev.comment}</p>
+                                  </div>
+                                ))
+                              )}
                             </div>
-                          )}
-                        </div>
-                      </div>
 
-                      <div className="p-4 pt-0 grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => addToCart(product)}
-                          className="py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition cursor-pointer"
-                        >
-                          {lang === 'ar' ? 'أضف إلى السلة' : 'Add to Cart'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => buyNowProduct(product)}
-                          className="py-2.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs transition cursor-pointer"
-                        >
-                          {lang === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
-                        </button>
+                            <form
+                              onSubmit={(e) =>
+                                handleReviewSubmit(e, product.id)
+                              }
+                              className="space-y-2 pt-2 border-t border-slate-200/40"
+                            >
+                              <input
+                                type="text"
+                                required
+                                value={reviewerName}
+                                onChange={(e) =>
+                                  setReviewerName(e.target.value)
+                                }
+                                placeholder={
+                                  lang === 'ar' ? 'اسمك' : 'Your name'
+                                }
+                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                  isDarkMode
+                                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                                    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                                }`}
+                              />
+                              <select
+                                value={rating}
+                                onChange={(e) =>
+                                  setRating(Number(e.target.value))
+                                }
+                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                  isDarkMode
+                                    ? 'bg-[#1e293b] border-slate-700 text-white'
+                                    : 'bg-white border-slate-300 text-slate-900'
+                                }`}
+                              >
+                                <option value={5}>
+                                  {lang === 'ar'
+                                    ? '5 نجوم — ممتاز'
+                                    : '5 Stars — Excellent'}
+                                </option>
+                                <option value={4}>
+                                  {lang === 'ar'
+                                    ? '4 نجوم — جيد جداً'
+                                    : '4 Stars — Very Good'}
+                                </option>
+                                <option value={3}>
+                                  {lang === 'ar'
+                                    ? '3 نجوم — جيد'
+                                    : '3 Stars — Good'}
+                                </option>
+                                <option value={2}>
+                                  {lang === 'ar'
+                                    ? '2 نجوم — مقبول'
+                                    : '2 Stars — Fair'}
+                                </option>
+                                <option value={1}>
+                                  {lang === 'ar'
+                                    ? 'نجمة واحدة — ضعيف'
+                                    : '1 Star — Poor'}
+                                </option>
+                              </select>
+                              <textarea
+                                rows={2}
+                                required
+                                value={comment}
+                                onChange={(e) => setComment(e.target.value)}
+                                placeholder={
+                                  lang === 'ar'
+                                    ? 'اكتب رأيك في المنتج أو الخدمة...'
+                                    : 'Write your review...'
+                                }
+                                className={`w-full px-3 py-1.5 rounded-lg border text-xs focus:outline-none focus:border-[#16a34a] ${
+                                  isDarkMode
+                                    ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
+                                    : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                                }`}
+                              />
+                              <button
+                                type="submit"
+                                disabled={reviewSubmitting}
+                                className="w-full py-2 rounded-lg bg-[#16a34a] hover:bg-[#15803d] disabled:opacity-60 text-white font-black text-xs transition cursor-pointer"
+                              >
+                                {reviewSubmitting
+                                  ? lang === 'ar'
+                                    ? 'جاري الإرسال...'
+                                    : 'Submitting...'
+                                  : lang === 'ar'
+                                  ? 'إرسال التقييم'
+                                  : 'Submit Review'}
+                              </button>
+                              {reviewFeedback && (
+                                <p
+                                  className={`text-xs font-bold ${
+                                    reviewIsError
+                                      ? 'text-rose-500'
+                                      : 'text-[#16a34a]'
+                                  }`}
+                                >
+                                  {reviewFeedback}
+                                </p>
+                              )}
+                            </form>
+                          </div>
+                        )}
                       </div>
-                    </article>
-                  );
-                })}
-              </div>
+                    </div>
 
-              <aside className="lg:col-span-3 rounded-2xl bg-gradient-to-b from-[#0284c7] to-[#0369a1] text-white p-5 space-y-4 shadow-xs">
-                <span className="inline-block px-3 py-1 rounded-full bg-white text-black text-xs font-black">
-                  {lang === 'ar'
-                    ? `حماية وضمان ${brandShortName}`
-                    : `${brandShortName} Protection`}
-                </span>
-                <h3 className="text-lg font-black leading-snug">
-                  {lang === 'ar'
-                    ? 'فحص شامل وصيانة هاردوير معتمدة لكل جهاز'
-                    : 'Full Inspection & Certified Hardware Repair'}
-                </h3>
-                <p className="text-xs sm:text-[13px] text-sky-100 leading-relaxed">
-                  {lang === 'ar'
-                    ? 'احصل على تجربة شراء آمنة وتوصيل سريع داخل القنطرة غرب ومحافظة الإسماعيلية مع متابعة فورية لحالة طلبك أو صيانتك.'
-                    : 'Enjoy safe shopping, fast delivery across El Qantara Gharb and Ismailia, and live order or repair tracking.'}
-                </p>
-                <div className="space-y-2 pt-1 text-xs font-medium">
-                  <div className="p-2.5 rounded-xl bg-white/10">
-                    {lang === 'ar'
-                      ? '✓ ضمان واضح على المنتجات حسب الفئة'
-                      : '✓ Clear warranty by category'}
-                  </div>
-                  <div className="p-2.5 rounded-xl bg-white/10">
-                    {lang === 'ar'
-                      ? '✓ تشخيص دقيق للأعطال وتتبع بكود فوري'
-                      : '✓ Accurate fault diagnosis & instant code tracking'}
-                  </div>
-                </div>
-                <a
-                  href="#repair-section"
-                  className="block text-center py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition"
-                >
-                  {lang === 'ar' ? 'اطلب صيانة الآن' : 'Request Repair'}
-                </a>
-              </aside>
+                    <div className="p-4 pt-0 grid grid-cols-2 gap-2">
+                      <button
+                        type="button"
+                        onClick={() => addToCart(product)}
+                        className="py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs transition cursor-pointer"
+                      >
+                        {lang === 'ar' ? 'أضف إلى السلة' : 'Add to Cart'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => buyNowProduct(product)}
+                        className="py-2.5 rounded-lg bg-[#ea580c] hover:bg-[#c2410c] text-white font-bold text-xs transition cursor-pointer"
+                      >
+                        {lang === 'ar' ? 'اشترِ الآن' : 'Buy Now'}
+                      </button>
+                    </div>
+                  </article>
+                );
+              })}
             </div>
           )}
         </section>
