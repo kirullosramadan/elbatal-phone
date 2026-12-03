@@ -648,36 +648,47 @@ const CATEGORY_LABELS_MAP: Record<string, string> = {
 const ANNOUNCEMENTS: PromoSlide[] = [
   {
     id: 'promo-1',
-    badge: 'عرض خاص • البطل ستور',
-    title: 'أحدث الهواتف الذكية الجديدة والمستعملة بضمان وفحص شامل',
-    desc: 'تشكيلة مختارة من الهواتف والشواحن والكابلات والإكسسوارات والصوتيات والأجهزة المنزلية والكمبيوتر والألعاب مع توضيح الضمان والاسترجاع.',
+    badge: 'البطل ستور',
+    title: 'هواتف ذكية وشواحن وإكسسوارات أصلية',
+    desc: 'تشكيلة متنوعة بفحص وضمان واضح.',
     cta: 'تصفح العروض',
     targetId: 'products-section',
     imageUrl:
       'https://images.unsplash.com/photo-1592750475338-74b7b21085ab?auto=format&fit=crop&w=1200&q=85',
-    tag: 'هواتف وعروض',
+    tag: 'هواتف',
   },
   {
     id: 'promo-2',
-    badge: 'صيانة هاردوير متخصصة',
-    title: 'تشخيص دقيق وفحص حراري وحقن فولتية ولحام دقيق للموبايل',
-    desc: 'سجّل طلب الصيانة إلكترونياً واحصل على كود تتبع لمتابعة حالة جهازك خطوة بخطوة.',
-    cta: 'اطلب صيانة الآن',
+    badge: 'صيانة هاردوير',
+    title: 'فحص حراري وتشخيص أعطال الهواتف',
+    desc: 'متابعة حالة جهازك بكود تتبع مباشر.',
+    cta: 'اطلب صيانة',
     targetId: 'repair-section',
     imageUrl:
       'https://images.unsplash.com/photo-1581092921461-eab62e97a780?auto=format&fit=crop&w=1200&q=85',
-    tag: 'صيانة احترافية',
+    tag: 'صيانة',
   },
   {
     id: 'promo-3',
-    badge: 'البطل للتوصيل المنزلي',
-    title: 'توصيل سريع داخل القنطرة غرب ومحافظة الإسماعيلية',
-    desc: 'اطلب منتجاتك مباشرة من السلة وتابع حالة الطلب لحظة بلحظة عبر كود التتبع الخاص بك.',
+    badge: 'توصيل سريع',
+    title: 'توصيل داخل القنطرة غرب والإسماعيلية',
+    desc: 'اطلب الآن واستلم حتى باب المنزل.',
     cta: 'تصفح المنتجات',
     targetId: 'products-section',
     imageUrl:
       'https://images.unsplash.com/photo-1526738549149-8e07eca6c147?auto=format&fit=crop&w=1200&q=85',
-    tag: 'توصيل سريع',
+    tag: 'توصيل',
+  },
+  {
+    id: 'promo-4',
+    badge: 'صوتيات وألعاب',
+    title: 'إيربودز وسماعات وأجهزة ألعاب',
+    desc: 'خيارات متعددة للاستخدام اليومي والألعاب.',
+    cta: 'اكتشف المزيد',
+    targetId: 'products-section',
+    imageUrl:
+      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=1200&q=85',
+    tag: 'صوتيات',
   },
 ];
 
@@ -915,7 +926,7 @@ function matchesSelectedCategory(
   return cleanCat === selectedValue;
 }
 
-function getAiConditionMultiplierRange(condition: AiPhoneCondition): {
+function getAiConditionRange(condition: AiPhoneCondition): {
   minFactor: number;
   maxFactor: number;
   labelAr: string;
@@ -928,38 +939,38 @@ function getAiConditionMultiplierRange(condition: AiPhoneCondition): {
       return {
         minFactor: 0.72,
         maxFactor: 0.75,
-        labelAr: 'ممتازة (72% - 75%)',
-        labelEn: 'Excellent (72% - 75%)',
-        noteAr: 'بدون خدوش أو كسور، بطارية قوية، وجميع الوظائف تعمل بكفاءة عالية.',
-        noteEn: 'No scratches or cracks, strong battery, all functions working.',
+        labelAr: 'ممتازة بدون خدوش',
+        labelEn: 'Excellent, No Scratches',
+        noteAr: 'حالة نظيفة جداً وجميع الوظائف تعمل بكفاءة.',
+        noteEn: 'Very clean condition with all functions working smoothly.',
       };
     case 'good':
       return {
         minFactor: 0.7,
         maxFactor: 0.72,
-        labelAr: 'جيدة جداً بحالة نظيفة (70% - 72%)',
-        labelEn: 'Very Good Clean (70% - 72%)',
-        noteAr: 'آثار استخدام خفيفة جداً، شاشة سليمة، وأداء مستقر.',
-        noteEn: 'Minimal wear marks, intact screen, stable performance.',
+        labelAr: 'نظيفة جداً / استخدام خفيف',
+        labelEn: 'Very Good / Light Use',
+        noteAr: 'آثار استخدام بسيطة جداً وشاشة سليمة.',
+        noteEn: 'Minimal wear signs with an intact screen.',
       };
     case 'fair':
       return {
         minFactor: 0.53,
         maxFactor: 0.55,
-        labelAr: 'متوسطة / استهلاك واضح (53% - 55%)',
-        labelEn: 'Fair / Noticeable Wear (53% - 55%)',
-        noteAr: 'آثار استخدام واضحة أو ضعف نسبي في البطارية مع سلامة الوظائف الأساسية.',
-        noteEn: 'Noticeable wear or weaker battery while core functions work.',
+        labelAr: 'متوسطة / استهلاك ظاهر',
+        labelEn: 'Fair / Noticeable Wear',
+        noteAr: 'آثار استخدام واضحة أو ضعف بطارية نسبي مع عمل الوظائف الأساسية.',
+        noteEn: 'Noticeable wear or moderate battery wear with core features working.',
       };
     case 'needs_repair':
     default:
       return {
         minFactor: 0.5,
         maxFactor: 0.53,
-        labelAr: 'تحتاج صيانة أو عطل جزئي (50% - 53%)',
-        labelEn: 'Needs Repair / Partial Fault (50% - 53%)',
-        noteAr: 'وجود عطل يحتاج صيانة أو استبدال قطعة، ويُحسم التقدير النهائي بعد الفحص.',
-        noteEn: 'Requires repair or part replacement; final quote confirmed after inspection.',
+        labelAr: 'تحتاج صيانة أو فحص',
+        labelEn: 'Needs Repair or Inspection',
+        noteAr: 'يتم تحديد السعر النهائي بدقة بعد الفحص الفني المباشر.',
+        noteEn: 'Final estimate is confirmed after hands-on technical inspection.',
       };
   }
 }
@@ -1007,18 +1018,21 @@ export default function StoreHomePage() {
   );
   const [slideIndex, setSlideIndex] = useState(0);
 
-  // حالة خدمة تقييم الهواتف بالذكاء الاصطناعي
+  // شريط خدمة تقييم الهواتف بالذكاء الاصطناعي (مخفي افتراضياً حتى الضغط)
+  const [aiBarOpen, setAiBarOpen] = useState(false);
   const [aiSelectedProductId, setAiSelectedProductId] = useState<string>('');
   const [aiCustomModelName, setAiCustomModelName] = useState<string>('');
   const [aiCustomNewPrice, setAiCustomNewPrice] = useState<string>('');
   const [aiCondition, setAiCondition] =
     useState<AiPhoneCondition>('excellent');
+  const [aiSpecsSummary, setAiSpecsSummary] = useState<string>('');
   const [aiHasBoxAndCharger, setAiHasBoxAndCharger] = useState<boolean>(true);
   const [aiHasReceipt, setAiHasReceipt] = useState<boolean>(true);
   const [aiEvaluated, setAiEvaluated] = useState<boolean>(false);
 
   const [customPromos, setCustomPromos] = useState<PromoSlide[]>([]);
   const [showPromoUploader, setShowPromoUploader] = useState(false);
+  const [editingPromoId, setEditingPromoId] = useState<string | null>(null);
   const [promoTitle, setPromoTitle] = useState('');
   const [promoDesc, setPromoDesc] = useState('');
   const [promoBadge, setPromoBadge] = useState('عرض حصري • البطل ستور');
@@ -1355,31 +1369,11 @@ export default function StoreHomePage() {
     };
   }, []);
 
-  // بنرات الصور الإعلانية فقط في المنطقة المباشرة أسفل الهيدر
-  const headerBannerSlides = useMemo<PromoSlide[]>(() => {
-    const aiBanner: PromoSlide = {
-      id: 'ai-evaluator-banner',
-      badge:
-        lang === 'ar'
-          ? 'خدمة جديدة بالذكاء الاصطناعي • مقيم الهواتف'
-          : 'NEW AI SERVICE • PHONE EVALUATOR',
-      title:
-        lang === 'ar'
-          ? 'قيّم هاتفك المستعمل فوراً بالذكاء الاصطناعي واكتشف السعر العادل'
-          : 'Instantly Value Your Used Phone with AI & Get a Fair Price',
-      desc:
-        lang === 'ar'
-          ? 'اختر موديل هاتفك وحالته لتحصل على تقييم فوري ودقيق مبني على أسعار الجديد (70%–75% للحالات الممتازة و50%–55% للحالات الأقل).'
-          : 'Pick your phone model and condition for instant AI valuation based on new prices (70%–75% for great condition, 50%–55% for lower conditions).',
-      cta: lang === 'ar' ? 'ابدأ تقييم هاتفك بالـ AI' : 'Evaluate Your Phone Now',
-      targetId: 'ai-phone-evaluator-section',
-      imageUrl:
-        'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1200&q=85',
-      tag: lang === 'ar' ? 'مقيم AI' : 'AI Eval',
-    };
-
-    return [aiBanner, ...customPromos, ...ANNOUNCEMENTS];
-  }, [customPromos, lang]);
+  // شبكة الصور الإعلانية فقط (مرجع نون): الصور المرفوعة من الإدارة أولاً ثم صور الإعلانات الافتراضية
+  const adNetworkSlides = useMemo<PromoSlide[]>(() => {
+    const merged = [...customPromos, ...ANNOUNCEMENTS];
+    return merged.filter((s) => Boolean(s.imageUrl));
+  }, [customPromos]);
 
   // هواتف قاعدة البيانات المتاحة للتقييم بالذكاء الاصطناعي
   const evaluablePhones = useMemo(() => {
@@ -1426,7 +1420,7 @@ export default function StoreHomePage() {
       aiCustomModelName.trim() ||
       (lang === 'ar' ? 'هاتف ذكي' : 'Smartphone');
 
-    const condConfig = getAiConditionMultiplierRange(aiCondition);
+    const condConfig = getAiConditionRange(aiCondition);
     let minFactor = condConfig.minFactor;
     let maxFactor = condConfig.maxFactor;
 
@@ -1452,8 +1446,6 @@ export default function StoreHomePage() {
       estimatedMin,
       estimatedMax,
       condConfig,
-      minPct: Math.round(minFactor * 100),
-      maxPct: Math.round(maxFactor * 100),
     };
   }, [
     evaluablePhones,
@@ -1508,12 +1500,12 @@ export default function StoreHomePage() {
   }, [supabase]);
 
   useEffect(() => {
-    const len = headerBannerSlides.length || 1;
+    const len = adNetworkSlides.length || 1;
     const timer = setInterval(() => {
       setSlideIndex((prev) => (prev + 1) % len);
-    }, 4800);
+    }, 5200);
     return () => clearInterval(timer);
-  }, [headerBannerSlides.length]);
+  }, [adNetworkSlides.length]);
 
   const handlePromoFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -1525,8 +1517,8 @@ export default function StoreHomePage() {
       setPromoFeedbackIsError(true);
       setPromoFeedback(
         lang === 'ar'
-          ? 'حجم الصورة كبير جداً (الحد الأقصى 1.5 ميجابايت). استخدم صورة أصغر أو رابطاً مباشراً.'
-          : 'Image size exceeds 1.5MB. Please use a smaller image or direct URL.'
+          ? 'حجم الصورة كبير جداً (الحد الأقصى 1.5 ميجابايت). اختر صورة أصغر من الجهاز.'
+          : 'Image size exceeds 1.5MB. Please choose a smaller image file.'
       );
       e.target.value = '';
       return;
@@ -1541,23 +1533,105 @@ export default function StoreHomePage() {
     reader.readAsDataURL(file);
   };
 
+  const resetPromoForm = () => {
+    setEditingPromoId(null);
+    setPromoTitle('');
+    setPromoDesc('');
+    setPromoBadge('عرض حصري • البطل ستور');
+    setPromoImageUrl('');
+  };
+
+  const handleStartEditPromo = (slide: PromoSlide) => {
+    setShowPromoUploader(true);
+    setEditingPromoId(slide.id);
+    setPromoTitle(slide.title);
+    setPromoBadge(slide.badge);
+    setPromoDesc(slide.desc);
+    setPromoImageUrl(slide.imageUrl || '');
+    setPromoFeedback('');
+    setPromoFeedbackIsError(false);
+  };
+
+  const handleMoveCustomPromo = (id: string, direction: 'up' | 'down') => {
+    const idx = customPromos.findIndex((item) => item.id === id);
+    if (idx === -1) return;
+    const targetIdx = direction === 'up' ? idx - 1 : idx + 1;
+    if (targetIdx < 0 || targetIdx >= customPromos.length) return;
+
+    const updated = [...customPromos];
+    const [moved] = updated.splice(idx, 1);
+    updated.splice(targetIdx, 0, moved);
+    setCustomPromos(updated);
+
+    try {
+      localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
+      localStorage.setItem(ADS_SYNC_STORAGE_KEY, JSON.stringify(updated));
+    } catch {
+      // تجاهل أخطاء التخزين المحلي
+    }
+  };
+
   const handleAddPromoSlide = async (e: React.FormEvent) => {
     e.preventDefault();
     setPromoFeedback('');
     setPromoFeedbackIsError(false);
 
-    if (!promoTitle.trim()) {
+    if (!promoImageUrl.trim()) {
       setPromoFeedbackIsError(true);
       setPromoFeedback(
         lang === 'ar'
-          ? 'يرجى كتابة عنوان العرض أو الإعلان.'
-          : 'Please enter a promo title.'
+          ? 'يرجى اختيار ملف صورة من الجهاز أولاً.'
+          : 'Please choose an image file from your device first.'
       );
       return;
     }
 
     setPromoSaving(true);
     try {
+      const resolvedTitle =
+        promoTitle.trim() ||
+        (lang === 'ar' ? 'إعلان البطل ستور' : 'ELBATAL STORE Ad');
+
+      if (editingPromoId) {
+        const updated = customPromos.map((item) =>
+          item.id === editingPromoId
+            ? {
+                ...item,
+                badge:
+                  promoBadge.trim() ||
+                  (lang === 'ar'
+                    ? 'عرض حصري • البطل ستور'
+                    : 'Exclusive Offer • ELBATAL STORE'),
+                title: resolvedTitle,
+                desc:
+                  promoDesc.trim() ||
+                  (lang === 'ar'
+                    ? 'إعلان من البطل ستور'
+                    : 'ELBATAL STORE promotional banner'),
+                imageUrl: promoImageUrl.trim(),
+                isCustom: true,
+              }
+            : item
+        );
+        setCustomPromos(updated);
+        try {
+          localStorage.setItem(
+            CUSTOM_PROMOS_STORAGE_KEY,
+            JSON.stringify(updated)
+          );
+          localStorage.setItem(ADS_SYNC_STORAGE_KEY, JSON.stringify(updated));
+        } catch {
+          // تجاهل
+        }
+        resetPromoForm();
+        setPromoFeedback(
+          lang === 'ar'
+            ? 'تم تعديل الصورة الإعلانية بنجاح.'
+            : 'Ad banner updated successfully.'
+        );
+        return;
+      }
+
       const newSlide: PromoSlide = {
         id: `custom-${Date.now()}`,
         badge:
@@ -1565,16 +1639,16 @@ export default function StoreHomePage() {
           (lang === 'ar'
             ? 'عرض جديد • البطل ستور'
             : 'New Offer • ELBATAL STORE'),
-        title: promoTitle.trim(),
+        title: resolvedTitle,
         desc:
           promoDesc.trim() ||
           (lang === 'ar'
-            ? 'عرض ترويجي جديد من البطل ستور — تواصل معنا أو اطلب الآن.'
-            : 'New promotional offer from ELBATAL STORE.'),
+            ? 'إعلان من البطل ستور'
+            : 'ELBATAL STORE promotional banner'),
         cta: lang === 'ar' ? 'اكتشف العرض' : 'Explore Offer',
         targetId: promoTargetId || 'products-section',
-        imageUrl: promoImageUrl.trim() || null,
-        tag: lang === 'ar' ? 'عرض الأدمن' : 'Admin Offer',
+        imageUrl: promoImageUrl.trim(),
+        tag: lang === 'ar' ? 'إعلان' : 'Ad',
         isCustom: true,
       };
 
@@ -1591,7 +1665,7 @@ export default function StoreHomePage() {
         setPromoFeedbackIsError(true);
         setPromoFeedback(
           lang === 'ar'
-            ? 'تمت إضافة العرض مؤقتاً لكن تعذر حفظه في التخزين المحلي لصغر المساحة.'
+            ? 'تمت إضافة الصورة مؤقتاً لكن مساحة التخزين المحلي ممتلئة.'
             : 'Added temporarily; local storage quota reached.'
         );
       }
@@ -1610,13 +1684,11 @@ export default function StoreHomePage() {
       }
 
       setSlideIndex(0);
-      setPromoTitle('');
-      setPromoDesc('');
-      setPromoImageUrl('');
+      resetPromoForm();
       setPromoFeedback(
         lang === 'ar'
-          ? 'تمت إضافة صورة العرض إلى الشريط المتحرك بنجاح!'
-          : 'Promo slide added to the carousel!'
+          ? 'تمت إضافة الصورة الإعلانية إلى الشبكة بنجاح.'
+          : 'Ad banner image added to the grid successfully.'
       );
     } finally {
       setPromoSaving(false);
@@ -1626,6 +1698,9 @@ export default function StoreHomePage() {
   const handleDeleteCustomPromo = (id: string) => {
     const updated = customPromos.filter((item) => item.id !== id);
     setCustomPromos(updated);
+    if (editingPromoId === id) {
+      resetPromoForm();
+    }
     setSlideIndex(0);
     try {
       localStorage.setItem(CUSTOM_PROMOS_STORAGE_KEY, JSON.stringify(updated));
@@ -2246,10 +2321,6 @@ export default function StoreHomePage() {
     }
   };
 
-  const safeIndex =
-    headerBannerSlides.length > 0 ? slideIndex % headerBannerSlides.length : 0;
-  const activeSlide = headerBannerSlides[safeIndex] || ANNOUNCEMENTS[0];
-
   const isViewingAllCatalog =
     selectedCategory === 'all' &&
     pinnedGroupId === 'all' &&
@@ -2271,14 +2342,12 @@ export default function StoreHomePage() {
   const aiWhatsAppMessage = [
     '🤖 *تقييم هاتف بالذكاء الاصطناعي — البطل ستور*',
     `📱 الموديل: *${aiValuationResult.modelLabel}*`,
-    aiValuationResult.baseNewPrice > 0
-      ? `🏷️ سعر الجديد المرجعي: ${aiValuationResult.baseNewPrice.toLocaleString()} ${currencyLabel}`
-      : null,
     `📊 الحالة: ${
       lang === 'ar'
         ? aiValuationResult.condConfig.labelAr
         : aiValuationResult.condConfig.labelEn
     }`,
+    aiSpecsSummary.trim() ? `⚙️ المواصفات: ${aiSpecsSummary.trim()}` : null,
     `📦 الكرتونة والشاحن: ${
       aiHasBoxAndCharger
         ? lang === 'ar'
@@ -2307,24 +2376,24 @@ export default function StoreHomePage() {
   return (
     <div
       dir={lang === 'ar' ? 'rtl' : 'ltr'}
-      className={`min-h-screen antialiased transition-colors duration-200 ${
+      className={`min-h-screen w-full antialiased transition-colors duration-200 ${
         isDarkMode
           ? 'bg-[#0b1120] text-slate-100'
           : 'bg-[#f5f7fa] text-[#111827]'
       }`}
     >
       <header
-        className={`sticky top-0 z-30 border-b shadow-xs transition-colors ${
+        className={`sticky top-0 z-30 w-full border-b shadow-xs transition-colors ${
           isDarkMode
             ? 'bg-[#111827] border-slate-800 text-slate-100'
             : 'bg-white border-slate-200 text-[#111827]'
         }`}
       >
-        <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-4">
+        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-4">
           <StoreTitleBadge lang={lang} isDarkMode={isDarkMode} />
 
           <div
-            className={`flex-1 min-w-[230px] max-w-xl flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
+            className={`flex-1 min-w-[230px] max-w-2xl flex rounded-xl overflow-hidden border focus-within:border-[#16a34a] focus-within:ring-2 focus-within:ring-[#16a34a]/20 ${
               isDarkMode
                 ? 'bg-[#1e293b] border-slate-700'
                 : 'bg-[#f8fafc] border-slate-300'
@@ -2444,7 +2513,7 @@ export default function StoreHomePage() {
           onMouseLeave={() => setHoveredGroupId(null)}
           className="bg-[#2b2f36] text-white border-t border-slate-700/60"
         >
-          <div className="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto text-xs sm:text-sm">
+          <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5 flex items-center gap-2 overflow-x-auto text-xs sm:text-sm">
             {MAIN_CATEGORY_GROUPS.map((group) => {
               const isPinned = pinnedGroupId === group.id;
               const isHovered = hoveredGroupId === group.id;
@@ -2494,7 +2563,7 @@ export default function StoreHomePage() {
 
           {displayedSubGroup.subCategories.length > 0 && (
             <div className="bg-[#1f2329] border-t border-white/10">
-              <div className="max-w-7xl mx-auto px-4 py-2 flex items-center gap-2 overflow-x-auto text-xs">
+              <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-2 flex items-center gap-2 overflow-x-auto text-xs">
                 <span className="shrink-0 font-black text-[#4ade80] mx-1">
                   {displayedSubGroup.icon}{' '}
                   {lang === 'ar'
@@ -2528,13 +2597,261 @@ export default function StoreHomePage() {
             </div>
           )}
         </div>
+
+        {/* شريط خدمة تقييم الهواتف بالذكاء الاصطناعي أسفل الهيدر مباشرة (مخفي حتى الضغط) */}
+        <div className="bg-gradient-to-l from-emerald-950 via-[#111827] to-[#0f172a] text-white border-t border-emerald-500/30">
+          <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <button
+                type="button"
+                onClick={() => setAiBarOpen((prev) => !prev)}
+                aria-expanded={aiBarOpen}
+                className="flex-1 text-start flex items-center justify-between gap-3 py-1 px-2 rounded-xl hover:bg-white/5 transition cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-2 text-xs sm:text-sm font-black text-[#4ade80]">
+                  <span>🤖</span>
+                  <span>
+                    {lang === 'ar'
+                      ? 'اعرف سعر هاتفك المستعمل فوراً بالذكاء الاصطناعي'
+                      : 'Know Your Used Phone Price Instantly with AI'}
+                  </span>
+                </span>
+                <span className="text-xs font-black px-3 py-1 rounded-lg bg-[#16a34a] text-white shrink-0">
+                  {aiBarOpen
+                    ? lang === 'ar'
+                      ? 'إخفاء ▲'
+                      : 'Hide ▲'
+                    : lang === 'ar'
+                    ? 'افتح التقييم ▼'
+                    : 'Open Evaluator ▼'}
+                </span>
+              </button>
+            </div>
+
+            {aiBarOpen && (
+              <div className="mt-3 pt-3 border-t border-emerald-500/25 grid grid-cols-1 lg:grid-cols-3 gap-4">
+                <div className="lg:col-span-2 space-y-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1">
+                        {lang === 'ar' ? 'موديل الجهاز' : 'Device Model'}
+                      </label>
+                      <select
+                        value={aiSelectedProductId}
+                        onChange={(e) => {
+                          setAiSelectedProductId(e.target.value);
+                          setAiEvaluated(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-[#1e293b] border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-[#16a34a]"
+                      >
+                        <option value="">
+                          {lang === 'ar'
+                            ? 'إدخال موديل وسعر جديد يدوياً'
+                            : 'Enter model & new price manually'}
+                        </option>
+                        {evaluablePhones.map((phone) => (
+                          <option
+                            key={`ai-bar-phone-${phone.id}`}
+                            value={String(phone.id)}
+                          >
+                            {phone.name} ({Number(phone.price).toLocaleString()}{' '}
+                            {currencyLabel})
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1">
+                        {lang === 'ar' ? 'حالة الجهاز' : 'Device Condition'}
+                      </label>
+                      <select
+                        value={aiCondition}
+                        onChange={(e) => {
+                          setAiCondition(e.target.value as AiPhoneCondition);
+                          setAiEvaluated(false);
+                        }}
+                        className="w-full px-3 py-2 rounded-xl bg-[#1e293b] border border-slate-700 text-white text-xs sm:text-sm focus:outline-none focus:border-[#16a34a]"
+                      >
+                        <option value="excellent">
+                          {lang === 'ar'
+                            ? 'ممتازة بدون خدوش'
+                            : 'Excellent, No Scratches'}
+                        </option>
+                        <option value="good">
+                          {lang === 'ar'
+                            ? 'نظيفة جداً / استخدام خفيف'
+                            : 'Very Good / Light Use'}
+                        </option>
+                        <option value="fair">
+                          {lang === 'ar'
+                            ? 'متوسطة / استهلاك ظاهر'
+                            : 'Fair / Noticeable Wear'}
+                        </option>
+                        <option value="needs_repair">
+                          {lang === 'ar'
+                            ? 'تحتاج صيانة أو فحص'
+                            : 'Needs Repair or Inspection'}
+                        </option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-bold text-slate-300 mb-1">
+                        {lang === 'ar'
+                          ? 'المواصفات الأساسية'
+                          : 'Key Specs'}
+                      </label>
+                      <input
+                        type="text"
+                        value={aiSpecsSummary}
+                        onChange={(e) => {
+                          setAiSpecsSummary(e.target.value);
+                          setAiEvaluated(false);
+                        }}
+                        placeholder={
+                          lang === 'ar'
+                            ? 'مثال: 256 جيجا، رام 8، بطارية 95%'
+                            : 'e.g. 256GB, 8GB RAM, 95% battery'
+                        }
+                        className="w-full px-3 py-2 rounded-xl bg-[#1e293b] border border-slate-700 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-[#16a34a]"
+                      />
+                    </div>
+                  </div>
+
+                  {!aiSelectedProductId && (
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <input
+                        type="text"
+                        value={aiCustomModelName}
+                        onChange={(e) => {
+                          setAiCustomModelName(e.target.value);
+                          setAiEvaluated(false);
+                        }}
+                        placeholder={
+                          lang === 'ar'
+                            ? 'اكتب اسم وموديل الهاتف'
+                            : 'Enter phone brand & model'
+                        }
+                        className="px-3 py-2 rounded-xl bg-[#1e293b] border border-slate-700 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-[#16a34a]"
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        value={aiCustomNewPrice}
+                        onChange={(e) => {
+                          setAiCustomNewPrice(e.target.value);
+                          setAiEvaluated(false);
+                        }}
+                        placeholder={
+                          lang === 'ar'
+                            ? `سعر الجهاز الجديد (${currencyLabel})`
+                            : `New price (${currencyLabel})`
+                        }
+                        className="px-3 py-2 rounded-xl bg-[#1e293b] border border-slate-700 text-white placeholder:text-slate-400 text-xs sm:text-sm focus:outline-none focus:border-[#16a34a]"
+                      />
+                    </div>
+                  )}
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                    <div className="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-200">
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={aiHasBoxAndCharger}
+                          onChange={(e) => {
+                            setAiHasBoxAndCharger(e.target.checked);
+                            setAiEvaluated(false);
+                          }}
+                          className="accent-[#16a34a] w-4 h-4"
+                        />
+                        <span>
+                          {lang === 'ar'
+                            ? 'الكرتونة والشاحن متوفران'
+                            : 'Box & charger included'}
+                        </span>
+                      </label>
+
+                      <label className="inline-flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={aiHasReceipt}
+                          onChange={(e) => {
+                            setAiHasReceipt(e.target.checked);
+                            setAiEvaluated(false);
+                          }}
+                          className="accent-[#16a34a] w-4 h-4"
+                        />
+                        <span>
+                          {lang === 'ar'
+                            ? 'فاتورة الشراء متوفرة'
+                            : 'Receipt available'}
+                        </span>
+                      </label>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => setAiEvaluated(true)}
+                      className="px-5 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                    >
+                      {lang === 'ar'
+                        ? 'تقييم هاتفك الآن'
+                        : 'Evaluate Your Phone Now'}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="rounded-xl bg-[#1e293b] border border-slate-700 p-4 flex flex-col justify-between gap-3">
+                  <div className="space-y-1">
+                    <p className="text-xs font-black text-[#4ade80]">
+                      {lang === 'ar' ? 'نتيجة التقييم' : 'Valuation Result'}
+                    </p>
+                    <p className="text-sm font-black text-white">
+                      {aiValuationResult.modelLabel}
+                    </p>
+                    {aiEvaluated && aiValuationResult.estimatedMax > 0 ? (
+                      <p className="text-lg sm:text-xl font-black text-[#4ade80]">
+                        {aiValuationResult.estimatedMin.toLocaleString()} –{' '}
+                        {aiValuationResult.estimatedMax.toLocaleString()}{' '}
+                        {currencyLabel}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-slate-300">
+                        {lang === 'ar'
+                          ? 'اختر الهاتف والحالة ثم اضغط "تقييم هاتفك الآن" لإظهار النتيجة.'
+                          : 'Select phone & condition, then click "Evaluate Your Phone Now".'}
+                      </p>
+                    )}
+                    <p className="text-[11px] text-slate-300">
+                      {lang === 'ar'
+                        ? aiValuationResult.condConfig.noteAr
+                        : aiValuationResult.condConfig.noteEn}
+                    </p>
+                  </div>
+
+                  <a
+                    href={buildWhatsAppUrl(aiWhatsAppMessage)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs text-center transition"
+                  >
+                    {lang === 'ar'
+                      ? 'إرسال التقييم عبر واتساب'
+                      : 'Send Valuation via WhatsApp'}
+                  </a>
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-6 space-y-8">
+      <main className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-5 space-y-6">
         {soloCartOpen ? (
           <section
             id="cart-section"
-            className={`rounded-2xl border p-6 sm:p-8 space-y-6 shadow-xs transition-colors ${
+            className={`rounded-2xl border p-5 sm:p-8 space-y-6 shadow-xs transition-colors ${
               isDarkMode
                 ? 'bg-[#111827] border-slate-800'
                 : 'bg-white border-slate-200'
@@ -2796,211 +3113,367 @@ export default function StoreHomePage() {
           <>
             {isViewingAllCatalog && (
               <>
-                {/* منطقة البنرات الإعلانية فقط أسفل الهيدر مباشرة مع بانر مميز لخدمة تقييم الهواتف بالذكاء الاصطناعي */}
+                {/* قسم إعلاني متعدد الصور (مرجع نون) للصور الإعلانية فقط + تحكم كامل من لوحة الإدارة */}
                 <section
                   aria-label={
                     lang === 'ar'
-                      ? 'بنرات الصور الإعلانية وتقييم الهواتف بالذكاء الاصطناعي'
-                      : 'Promotional Image Banners & AI Phone Evaluation'
+                      ? 'شبكة الصور الإعلانية'
+                      : 'Promotional Ad Images Grid'
                   }
-                  className="space-y-4"
+                  className={`rounded-2xl border p-4 sm:p-6 shadow-xs space-y-4 transition-colors ${
+                    isDarkMode
+                      ? 'bg-[#111827] border-slate-800'
+                      : 'bg-white border-slate-200'
+                  }`}
                 >
-                  {/* بانر إعلاني مميز لخدمة تقييم الهواتف بالذكاء الاصطناعي لجذب انتباه المستخدمين فور الدخول */}
-                  <div className="rounded-2xl bg-gradient-to-l from-emerald-950 via-[#111827] to-[#0f172a] text-white border border-emerald-500/40 p-5 sm:p-6 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-                    <div className="space-y-2 max-w-3xl">
-                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#16a34a]/20 border border-[#4ade80]/40 text-xs font-black text-[#4ade80]">
-                        <span>🤖</span>
-                        <span>
-                          {lang === 'ar'
-                            ? 'جديد • خدمة تقييم الهواتف بالذكاء الاصطناعي'
-                            : 'NEW • AI Phone Valuation Service'}
-                        </span>
-                      </div>
-                      <h1 className="text-xl sm:text-2xl lg:text-3xl font-black leading-snug">
-                        {lang === 'ar'
-                          ? 'اعرف السعر التقديري لهاتفك المستعمل فوراً بالذكاء الاصطناعي'
-                          : 'Get an Instant AI Valuation for Your Used Phone'}
-                      </h1>
-                      <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                        {lang === 'ar'
-                          ? 'احسب قيمة هاتفك المستعمل بدقة بناءً على سعر الجديد: 70% إلى 75% للحالات الممتازة والنظيفة، و50% إلى 55% للحالات الأقل.'
-                          : 'Estimate your used phone value based on new prices: 70%–75% for clean/excellent condition and 50%–55% for lower conditions.'}
-                      </p>
-                    </div>
-
-                    <div className="flex flex-wrap items-center gap-3 shrink-0">
-                      <a
-                        href="#ai-phone-evaluator-section"
-                        className="px-5 py-3 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-sm transition"
-                      >
-                        {lang === 'ar'
-                          ? 'قيّم هاتفك الآن'
-                          : 'Evaluate Your Phone'}
-                      </a>
-                    </div>
-                  </div>
-
-                  {/* كاروسيل بنرات الصور الإعلانية فقط */}
                   <div
-                    className={`rounded-2xl border p-4 sm:p-6 shadow-xs space-y-4 transition-colors ${
-                      isDarkMode
-                        ? 'bg-[#111827] border-slate-800'
-                        : 'bg-white border-slate-200'
+                    className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
+                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
                     }`}
                   >
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-xs font-extrabold">
-                        <span className="text-black bg-white px-2 py-0.5 rounded font-black">
+                    <div className="flex items-center gap-2">
+                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a]" />
+                      <span className="text-xs sm:text-sm font-black">
+                        {lang === 'ar'
+                          ? 'إعلانات وعروض — '
+                          : 'Promo Banners — '}
+                        <span className={brandHighlightClass}>
                           {brandShortName}
                         </span>
-                        <span className="text-[#16a34a]">
-                          {activeSlide.badge}
-                        </span>
-                      </span>
-                      <span className="text-xs font-bold text-slate-500">
-                        {safeIndex + 1} / {headerBannerSlides.length}
                       </span>
                     </div>
 
+                    {isAdminUser && (
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            if (showPromoUploader) {
+                              resetPromoForm();
+                              setShowPromoUploader(false);
+                            } else {
+                              resetPromoForm();
+                              setShowPromoUploader(true);
+                            }
+                          }}
+                          className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
+                        >
+                          {showPromoUploader
+                            ? lang === 'ar'
+                              ? 'إغلاق إدارة الصور الإعلانية'
+                              : 'Close Ad Manager'
+                            : lang === 'ar'
+                            ? '+ إضافة / إدارة الصور الإعلانية'
+                            : '+ Add / Manage Ad Images'}
+                        </button>
+                      </div>
+                    )}
+                  </div>
+
+                  {isAdminUser && showPromoUploader && (
+                    <form
+                      onSubmit={handleAddPromoSlide}
+                      className={`rounded-xl border p-4 space-y-3 ${
+                        isDarkMode
+                          ? 'bg-[#1e293b] border-slate-700'
+                          : 'bg-[#f8fafc] border-slate-200'
+                      }`}
+                    >
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs sm:text-sm font-black">
+                          {editingPromoId
+                            ? lang === 'ar'
+                              ? 'تعديل صورة إعلانية من الجهاز'
+                              : 'Edit Ad Banner Image'
+                            : lang === 'ar'
+                            ? 'رفع صورة إعلانية جديدة مباشرة من الجهاز'
+                            : 'Upload a New Ad Banner Image from Device'}
+                        </p>
+                        {customPromos.length > 0 && (
+                          <span
+                            className={`text-xs font-medium ${
+                              isDarkMode ? 'text-slate-300' : 'text-slate-600'
+                            }`}
+                          >
+                            {lang === 'ar'
+                              ? `صور الإعلانات المضافة: ${customPromos.length}`
+                              : `Custom ad images: ${customPromos.length}`}
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+                        <label className="px-3 py-2.5 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
+                          <span>
+                            {lang === 'ar'
+                              ? '📁 اختر ملف صورة من الجهاز *'
+                              : '📁 Choose Image File *'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={handlePromoFileChange}
+                            className="hidden"
+                          />
+                        </label>
+
+                        <input
+                          type="text"
+                          value={promoTitle}
+                          onChange={(e) => setPromoTitle(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'عنوان مختصر للإعلان (اختياري)'
+                              : 'Short ad label (optional)'
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+
+                        <input
+                          type="text"
+                          value={promoBadge}
+                          onChange={(e) => setPromoBadge(e.target.value)}
+                          placeholder={
+                            lang === 'ar'
+                              ? 'شارة الإعلان (اختياري)'
+                              : 'Badge label (optional)'
+                          }
+                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
+                            isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
+                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
+                          }`}
+                        />
+
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="submit"
+                            disabled={promoSaving}
+                            className="flex-1 py-2.5 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
+                          >
+                            {promoSaving
+                              ? lang === 'ar'
+                                ? 'جاري الحفظ...'
+                                : 'Saving...'
+                              : editingPromoId
+                              ? lang === 'ar'
+                                ? 'حفظ التعديل'
+                                : 'Save Changes'
+                              : lang === 'ar'
+                              ? 'إضافة الصورة الإعلانية'
+                              : 'Add Ad Image'}
+                          </button>
+                          {editingPromoId && (
+                            <button
+                              type="button"
+                              onClick={resetPromoForm}
+                              className="py-2.5 px-3 rounded-lg bg-slate-600 text-white font-bold text-xs cursor-pointer"
+                            >
+                              {lang === 'ar' ? 'إلغاء' : 'Cancel'}
+                            </button>
+                          )}
+                        </div>
+                      </div>
+
+                      {promoImageUrl && (
+                        <div className="flex items-center gap-3 pt-1">
+                          <img
+                            src={promoImageUrl}
+                            alt={
+                              lang === 'ar'
+                                ? 'معاينة الصورة الإعلانية'
+                                : 'Ad image preview'
+                            }
+                            className="w-24 h-16 rounded-xl object-cover border border-slate-300 bg-white"
+                          />
+                          <span className="text-xs text-[#16a34a] font-bold">
+                            {lang === 'ar'
+                              ? 'تم تحميل صورة الإعلان من الجهاز بنجاح.'
+                              : 'Ad image loaded from device.'}
+                          </span>
+                        </div>
+                      )}
+
+                      {promoFeedback && (
+                        <p
+                          className={`text-xs sm:text-sm font-bold ${
+                            promoFeedbackIsError
+                              ? 'text-rose-500'
+                              : 'text-[#16a34a]'
+                          }`}
+                        >
+                          {promoFeedback}
+                        </p>
+                      )}
+
+                      {customPromos.length > 0 && (
+                        <div className="space-y-2 pt-2 border-t border-slate-200/40">
+                          <p className="text-xs font-black">
+                            {lang === 'ar'
+                              ? 'ترتيب وتعديل وحذف الصور الإعلانية المضافة:'
+                              : 'Reorder, edit, or remove custom ad images:'}
+                          </p>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+                            {customPromos.map((item, idx) => (
+                              <div
+                                key={item.id}
+                                className={`flex items-center justify-between gap-2 p-2 rounded-xl border text-xs ${
+                                  isDarkMode
+                                    ? 'bg-[#0f172a] border-slate-700 text-slate-200'
+                                    : 'bg-white border-slate-200 text-slate-800'
+                                }`}
+                              >
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {item.imageUrl && (
+                                    <img
+                                      src={item.imageUrl}
+                                      alt={item.title}
+                                      className="w-12 h-9 rounded-md object-cover shrink-0 border border-slate-200"
+                                    />
+                                  )}
+                                  <span className="font-bold truncate">
+                                    #{idx + 1} {item.title}
+                                  </span>
+                                </div>
+                                <div className="flex items-center gap-1 shrink-0">
+                                  <button
+                                    type="button"
+                                    disabled={idx === 0}
+                                    onClick={() =>
+                                      handleMoveCustomPromo(item.id, 'up')
+                                    }
+                                    className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-900 disabled:opacity-35 font-black cursor-pointer"
+                                    title={lang === 'ar' ? 'للأعلى' : 'Move up'}
+                                  >
+                                    ↑
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={idx === customPromos.length - 1}
+                                    onClick={() =>
+                                      handleMoveCustomPromo(item.id, 'down')
+                                    }
+                                    className="px-1.5 py-0.5 rounded bg-slate-200 text-slate-900 disabled:opacity-35 font-black cursor-pointer"
+                                    title={
+                                      lang === 'ar' ? 'للأسفل' : 'Move down'
+                                    }
+                                  >
+                                    ↓
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleStartEditPromo(item)}
+                                    className="px-2 py-0.5 rounded bg-sky-600 text-white font-bold cursor-pointer"
+                                  >
+                                    {lang === 'ar' ? 'تعديل' : 'Edit'}
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      handleDeleteCustomPromo(item.id)
+                                    }
+                                    className="px-2 py-0.5 rounded bg-rose-600 text-white font-black cursor-pointer"
+                                  >
+                                    ×
+                                  </button>
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </form>
+                  )}
+
+                  {/* شبكة إعلانية متعددة الصور (مرجع نون) للصور الإعلانية فقط */}
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5">
                     <div
-                      className={`w-full h-64 sm:h-80 lg:h-96 rounded-2xl border overflow-hidden relative flex items-center justify-center ${
+                      className={`lg:col-span-7 h-56 sm:h-72 lg:h-80 rounded-2xl border overflow-hidden relative ${
                         isDarkMode
                           ? 'bg-[#0f172a] border-slate-700'
                           : 'bg-[#f8fafc] border-slate-200'
                       }`}
                     >
-                      {activeSlide.imageUrl ? (
+                      {adNetworkSlides[
+                        slideIndex % Math.max(1, adNetworkSlides.length)
+                      ]?.imageUrl && (
                         <img
-                          src={activeSlide.imageUrl}
-                          alt={activeSlide.title}
-                          className="w-full h-full object-cover transition-transform duration-500"
+                          src={
+                            adNetworkSlides[
+                              slideIndex % Math.max(1, adNetworkSlides.length)
+                            ].imageUrl!
+                          }
+                          alt={
+                            adNetworkSlides[
+                              slideIndex % Math.max(1, adNetworkSlides.length)
+                            ].title
+                          }
+                          className="w-full h-full object-cover transition duration-500"
                         />
-                      ) : (
-                        <div className="text-center space-y-1.5 p-6">
-                          <p className="text-lg font-black">{brandShortName}</p>
-                          <p className="text-xs sm:text-sm font-bold text-slate-500">
-                            {activeSlide.title}
-                          </p>
-                        </div>
                       )}
                       <span className="absolute bottom-3 right-3 px-3 py-1 rounded-md bg-white text-black border border-slate-200 text-xs font-black shadow-xs">
                         {brandShortName}
                       </span>
-                    </div>
-
-                    <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pt-1">
-                      <div className="space-y-1 max-w-2xl">
-                        <h2 className="text-lg sm:text-2xl font-black leading-snug">
-                          {activeSlide.title}
-                        </h2>
-                        <p
-                          className={`text-xs sm:text-sm leading-relaxed ${
-                            isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                          }`}
-                        >
-                          {activeSlide.desc}
-                        </p>
-                      </div>
-
-                      <div className="flex flex-wrap items-center gap-3 shrink-0">
-                        {activeSlide.targetId === 'repair-section' ? (
+                      {adNetworkSlides.length > 1 && (
+                        <div className="absolute bottom-3 left-3 flex items-center gap-1.5">
                           <button
                             type="button"
-                            onClick={openRepairSection}
-                            className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition cursor-pointer"
+                            onClick={() =>
+                              setSlideIndex(
+                                (prev) =>
+                                  (prev - 1 + adNetworkSlides.length) %
+                                  adNetworkSlides.length
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-black cursor-pointer hover:bg-black"
                           >
-                            {activeSlide.cta}
+                            {lang === 'ar' ? 'السابق' : 'Prev'}
                           </button>
-                        ) : (
-                          <a
-                            href={`#${activeSlide.targetId}`}
-                            className="px-5 py-2.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm shadow-xs transition"
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSlideIndex(
+                                (prev) => (prev + 1) % adNetworkSlides.length
+                              )
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-black/70 text-white text-xs font-black cursor-pointer hover:bg-black"
                           >
-                            {activeSlide.cta}
-                          </a>
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSlideIndex(
-                              (prev) =>
-                                (prev - 1 + headerBannerSlides.length) %
-                                headerBannerSlides.length
-                            )
-                          }
-                          className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                            isDarkMode
-                              ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                              : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                          }`}
-                        >
-                          {lang === 'ar' ? 'السابق' : 'Prev'}
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setSlideIndex(
-                              (prev) => (prev + 1) % headerBannerSlides.length
-                            )
-                          }
-                          className={`px-3 py-1.5 rounded-lg border text-xs font-bold cursor-pointer ${
-                            isDarkMode
-                              ? 'bg-[#1e293b] border-slate-700 text-white hover:bg-slate-700'
-                              : 'bg-[#f8fafc] border-slate-300 text-slate-900 hover:bg-slate-100'
-                          }`}
-                        >
-                          {lang === 'ar' ? 'التالي' : 'Next'}
-                        </button>
-                      </div>
+                            {lang === 'ar' ? 'التالي' : 'Next'}
+                          </button>
+                        </div>
+                      )}
                     </div>
 
-                    {/* شريط مصغرات البنرات الإعلانية فقط */}
-                    <div
-                      className={`flex gap-3 overflow-x-auto pb-1 pt-3 border-t ${
-                        isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                      }`}
-                    >
-                      {headerBannerSlides.map((item, idx) => {
-                        const isCurrent = idx === safeIndex;
-                        return (
-                          <button
-                            key={`banner-thumb-${item.id}`}
-                            type="button"
-                            onClick={() => setSlideIndex(idx)}
-                            className={`shrink-0 w-52 rounded-xl p-2 text-start border transition cursor-pointer flex items-center gap-2.5 ${
-                              isCurrent
-                                ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
-                                : isDarkMode
-                                ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
-                                : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
-                            }`}
-                          >
-                            <div className="w-16 h-11 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
-                              {item.imageUrl ? (
-                                <img
-                                  src={item.imageUrl}
-                                  alt={item.title}
-                                  className="w-full h-full object-cover"
-                                />
-                              ) : (
-                                <span>
-                                  {item.tag ||
-                                    (lang === 'ar' ? 'بنر' : 'Banner')}
-                                </span>
-                              )}
-                            </div>
-                            <div className="min-w-0">
-                              <p className="text-xs font-black truncate">
-                                {item.title}
-                              </p>
-                              <p className="text-[11px] text-[#16a34a] font-bold truncate">
-                                {item.badge}
-                              </p>
-                            </div>
-                          </button>
-                        );
-                      })}
+                    <div className="lg:col-span-5 grid grid-cols-2 gap-3.5">
+                      {adNetworkSlides.slice(0, 4).map((banner, idx) => (
+                        <button
+                          key={`noon-ad-tile-${banner.id}-${idx}`}
+                          type="button"
+                          onClick={() => setSlideIndex(idx)}
+                          className={`group h-28 sm:h-[134px] lg:h-[152px] rounded-2xl border overflow-hidden relative text-start cursor-pointer transition ${
+                            slideIndex === idx
+                              ? 'border-[#16a34a] ring-2 ring-[#16a34a]/40'
+                              : isDarkMode
+                              ? 'bg-[#0f172a] border-slate-700 hover:border-[#16a34a]'
+                              : 'bg-[#f8fafc] border-slate-200 hover:border-[#16a34a]'
+                          }`}
+                        >
+                          {banner.imageUrl && (
+                            <img
+                              src={banner.imageUrl}
+                              alt={banner.title}
+                              className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
+                            />
+                          )}
+                          <span className="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/75 text-white text-[10px] font-black">
+                            {brandShortName}
+                          </span>
+                        </button>
+                      ))}
                     </div>
                   </div>
                 </section>
@@ -3060,553 +3533,12 @@ export default function StoreHomePage() {
                     })}
                   </div>
                 </section>
-
-                {/* قسم خدمة تقييم الهواتف بالذكاء الاصطناعي */}
-                <section
-                  id="ai-phone-evaluator-section"
-                  className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
-                    isDarkMode
-                      ? 'bg-[#111827] border-slate-800'
-                      : 'bg-white border-slate-200'
-                  }`}
-                >
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
-                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                    }`}
-                  >
-                    <div>
-                      <span className="inline-block px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-[#16a34a] text-xs font-black mb-1">
-                        {lang === 'ar'
-                          ? '🤖 مقيم الهواتف بالذكاء الاصطناعي'
-                          : '🤖 AI Phone Evaluator'}
-                      </span>
-                      <h2 className="text-lg sm:text-2xl font-black">
-                        {lang === 'ar'
-                          ? 'تقييم فوري لهاتفك المستعمل بالذكاء الاصطناعي'
-                          : 'Instant AI Valuation for Your Used Phone'}
-                      </h2>
-                    </div>
-                    <span className="text-xs font-bold text-[#16a34a]">
-                      {lang === 'ar'
-                        ? 'ممتاز: 70%–75% • أقل: 50%–55%'
-                        : 'Clean: 70%–75% • Lower: 50%–55%'}
-                    </span>
-                  </div>
-
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
-                    <div className="lg:col-span-2 space-y-4">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs sm:text-sm font-bold mb-1">
-                            {lang === 'ar'
-                              ? 'اختر الموديل من هواتف المتجر'
-                              : 'Select Model from Store Phones'}
-                          </label>
-                          <select
-                            value={aiSelectedProductId}
-                            onChange={(e) => {
-                              setAiSelectedProductId(e.target.value);
-                              setAiEvaluated(true);
-                            }}
-                            className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                              isDarkMode
-                                ? 'bg-[#1e293b] border-slate-700 text-white'
-                                : 'bg-[#f8fafc] border-slate-300 text-slate-900'
-                            }`}
-                          >
-                            <option value="">
-                              {lang === 'ar'
-                                ? '-- إدخال موديل وسعر جديد يدوياً --'
-                                : '-- Enter model & new price manually --'}
-                            </option>
-                            {evaluablePhones.map((phone) => (
-                              <option
-                                key={`ai-phone-${phone.id}`}
-                                value={String(phone.id)}
-                              >
-                                {phone.name} ({Number(phone.price).toLocaleString()}{' '}
-                                {currencyLabel})
-                              </option>
-                            ))}
-                          </select>
-                        </div>
-
-                        <div>
-                          <label className="block text-xs sm:text-sm font-bold mb-1">
-                            {lang === 'ar'
-                              ? 'حالة الهاتف الحالية'
-                              : 'Current Phone Condition'}
-                          </label>
-                          <select
-                            value={aiCondition}
-                            onChange={(e) => {
-                              setAiCondition(e.target.value as AiPhoneCondition);
-                              setAiEvaluated(true);
-                            }}
-                            className={`w-full px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                              isDarkMode
-                                ? 'bg-[#1e293b] border-slate-700 text-white'
-                                : 'bg-[#f8fafc] border-slate-300 text-slate-900'
-                            }`}
-                          >
-                            <option value="excellent">
-                              {lang === 'ar'
-                                ? 'ممتازة بدون خدوش (72% - 75%)'
-                                : 'Excellent No Scratches (72% - 75%)'}
-                            </option>
-                            <option value="good">
-                              {lang === 'ar'
-                                ? 'نظيفة / حالة جيدة جداً (70% - 72%)'
-                                : 'Very Good Clean (70% - 72%)'}
-                            </option>
-                            <option value="fair">
-                              {lang === 'ar'
-                                ? 'حالة متوسطة / استهلاك واضح (53% - 55%)'
-                                : 'Fair / Noticeable Wear (53% - 55%)'}
-                            </option>
-                            <option value="needs_repair">
-                              {lang === 'ar'
-                                ? 'تحتاج صيانة أو عطل (50% - 53%)'
-                                : 'Needs Repair / Fault (50% - 53%)'}
-                            </option>
-                          </select>
-                        </div>
-                      </div>
-
-                      {!aiSelectedProductId && (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          <input
-                            type="text"
-                            value={aiCustomModelName}
-                            onChange={(e) =>
-                              setAiCustomModelName(e.target.value)
-                            }
-                            placeholder={
-                              lang === 'ar'
-                                ? 'اكتب موديل الهاتف (مثال: iPhone 13)'
-                                : 'Enter phone model (e.g. iPhone 13)'
-                            }
-                            className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                              isDarkMode
-                                ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                            }`}
-                          />
-                          <input
-                            type="number"
-                            min={0}
-                            value={aiCustomNewPrice}
-                            onChange={(e) =>
-                              setAiCustomNewPrice(e.target.value)
-                            }
-                            placeholder={
-                              lang === 'ar'
-                                ? `سعر الجهاز الجديد (${currencyLabel})`
-                                : `New price (${currencyLabel})`
-                            }
-                            className={`px-3.5 py-2.5 rounded-xl border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                              isDarkMode
-                                ? 'bg-[#1e293b] border-slate-700 text-white placeholder:text-slate-400'
-                                : 'bg-[#f8fafc] border-slate-300 text-slate-900 placeholder:text-slate-400'
-                            }`}
-                          />
-                        </div>
-                      )}
-
-                      <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-bold">
-                        <label className="inline-flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={aiHasBoxAndCharger}
-                            onChange={(e) => {
-                              setAiHasBoxAndCharger(e.target.checked);
-                              setAiEvaluated(true);
-                            }}
-                            className="accent-[#16a34a] w-4 h-4"
-                          />
-                          <span>
-                            {lang === 'ar'
-                              ? 'الكرتونة والشاحن الأصلي متوفران'
-                              : 'Original box & charger included'}
-                          </span>
-                        </label>
-
-                        <label className="inline-flex items-center gap-2 cursor-pointer">
-                          <input
-                            type="checkbox"
-                            checked={aiHasReceipt}
-                            onChange={(e) => {
-                              setAiHasReceipt(e.target.checked);
-                              setAiEvaluated(true);
-                            }}
-                            className="accent-[#16a34a] w-4 h-4"
-                          />
-                          <span>
-                            {lang === 'ar'
-                              ? 'فاتورة الشراء متوفرة'
-                              : 'Purchase receipt available'}
-                          </span>
-                        </label>
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() => setAiEvaluated(true)}
-                        className="px-5 py-2.5 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
-                      >
-                        {lang === 'ar'
-                          ? 'احسب التقييم الآن بالذكاء الاصطناعي'
-                          : 'Calculate AI Valuation'}
-                      </button>
-                    </div>
-
-                    <div
-                      className={`rounded-2xl border p-4 sm:p-5 flex flex-col justify-between space-y-3 ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700'
-                          : 'bg-[#f8fafc] border-slate-200'
-                      }`}
-                    >
-                      <div className="space-y-1.5">
-                        <span className="text-xs font-black text-[#16a34a]">
-                          {lang === 'ar'
-                            ? 'نتيجة التقدير بالـ AI'
-                            : 'AI Valuation Estimate'}
-                        </span>
-                        <h3 className="text-base font-black">
-                          {aiValuationResult.modelLabel}
-                        </h3>
-                        {aiValuationResult.estimatedMax > 0 ? (
-                          <p className="text-xl sm:text-2xl font-black text-[#16a34a]">
-                            {aiValuationResult.estimatedMin.toLocaleString()} –{' '}
-                            {aiValuationResult.estimatedMax.toLocaleString()}{' '}
-                            {currencyLabel}
-                          </p>
-                        ) : (
-                          <p className="text-sm font-bold text-slate-500">
-                            {lang === 'ar'
-                              ? 'اختر هاتفاً من القائمة أو أدخل سعر الجديد لحساب النطاق التقديري.'
-                              : 'Select a phone or enter a new price to estimate.'}
-                          </p>
-                        )}
-                        <p className="text-xs font-bold text-sky-600">
-                          {lang === 'ar'
-                            ? `نسبة التقييم المطبقة: ${aiValuationResult.minPct}% – ${aiValuationResult.maxPct}% من سعر الجديد`
-                            : `Applied valuation ratio: ${aiValuationResult.minPct}% – ${aiValuationResult.maxPct}% of new price`}
-                        </p>
-                        <p
-                          className={`text-xs leading-relaxed ${
-                            isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                          }`}
-                        >
-                          {lang === 'ar'
-                            ? aiValuationResult.condConfig.noteAr
-                            : aiValuationResult.condConfig.noteEn}
-                        </p>
-                        {aiEvaluated && aiValuationResult.estimatedMax > 0 && (
-                          <p className="text-[11px] font-bold text-emerald-600">
-                            {lang === 'ar'
-                              ? 'تم تحديث التقدير الفوري بناءً على اختياراتك.'
-                              : 'Estimate updated based on your selection.'}
-                          </p>
-                        )}
-                      </div>
-
-                      <a
-                        href={buildWhatsAppUrl(aiWhatsAppMessage)}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="w-full py-2.5 px-4 rounded-xl bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs text-center transition"
-                      >
-                        {lang === 'ar'
-                          ? 'إرسال نتيجة التقييم للواتساب'
-                          : 'Send Valuation on WhatsApp'}
-                      </a>
-                    </div>
-                  </div>
-                </section>
-
-                <section
-                  className={`rounded-2xl border p-5 sm:p-7 shadow-xs space-y-5 transition-colors ${
-                    isDarkMode
-                      ? 'bg-[#111827] border-slate-800'
-                      : 'bg-white border-slate-200'
-                  }`}
-                >
-                  <div
-                    className={`flex flex-wrap items-center justify-between gap-2 border-b pb-3 ${
-                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                    }`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="inline-block w-2.5 h-2.5 rounded-full bg-[#16a34a] animate-ping" />
-                      <span className="text-xs sm:text-sm font-black">
-                        {lang === 'ar'
-                          ? 'إدارة بنرات الصور الإعلانية — '
-                          : 'Promotional Image Banners — '}
-                        <span className={brandHighlightClass}>
-                          {brandShortName}
-                        </span>
-                      </span>
-                    </div>
-
-                    {isAdminUser && (
-                      <div className="flex items-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setShowPromoUploader((prev) => !prev)
-                          }
-                          className="px-3.5 py-1.5 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white text-xs font-black transition cursor-pointer"
-                        >
-                          {showPromoUploader
-                            ? lang === 'ar'
-                              ? 'إغلاق رفع صورة الإعلان'
-                              : 'Close Promo Uploader'
-                            : lang === 'ar'
-                            ? '+ رفع / إضافة صورة إعلان (أدمن)'
-                            : '+ Add Promo Slide (Admin)'}
-                        </button>
-                      </div>
-                    )}
-                  </div>
-
-                  {isAdminUser && showPromoUploader && (
-                    <form
-                      onSubmit={handleAddPromoSlide}
-                      className={`rounded-xl border p-4 space-y-3 ${
-                        isDarkMode
-                          ? 'bg-[#1e293b] border-slate-700'
-                          : 'bg-[#f8fafc] border-slate-200'
-                      }`}
-                    >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="text-xs sm:text-sm font-black">
-                          {lang === 'ar'
-                            ? 'إضافة أو رفع صورة إعلان جديدة إلى الشريط المتحرك'
-                            : 'Add or upload a new promo banner slide'}
-                        </p>
-                        {customPromos.length > 0 && (
-                          <span
-                            className={`text-xs font-medium ${
-                              isDarkMode ? 'text-slate-300' : 'text-slate-600'
-                            }`}
-                          >
-                            {lang === 'ar'
-                              ? `الإعلانات المضافة: ${customPromos.length}`
-                              : `Custom slides: ${customPromos.length}`}
-                          </span>
-                        )}
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
-                        <input
-                          type="text"
-                          required
-                          value={promoTitle}
-                          onChange={(e) => setPromoTitle(e.target.value)}
-                          placeholder={
-                            lang === 'ar'
-                              ? 'عنوان العرض أو الإعلان *'
-                              : 'Promo title *'
-                          }
-                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                          }`}
-                        />
-                        <input
-                          type="text"
-                          value={promoBadge}
-                          onChange={(e) => setPromoBadge(e.target.value)}
-                          placeholder={
-                            lang === 'ar'
-                              ? 'شارة العرض (مثال: خصم خاص)'
-                              : 'Badge label'
-                          }
-                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                          }`}
-                        />
-                        <input
-                          type="text"
-                          value={promoImageUrl}
-                          onChange={(e) => setPromoImageUrl(e.target.value)}
-                          placeholder={
-                            lang === 'ar'
-                              ? 'رابط صورة الإعلان (URL)'
-                              : 'Image URL'
-                          }
-                          className={`px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                          }`}
-                        />
-                        <label className="px-3 py-2 rounded-lg bg-[#16a34a]/10 border border-dashed border-[#16a34a] text-[#16a34a] text-xs font-black flex items-center justify-center cursor-pointer hover:bg-[#16a34a]/20 transition">
-                          <span>
-                            {lang === 'ar'
-                              ? '📁 رفع صورة من الجهاز'
-                              : '📁 Upload Image'}
-                          </span>
-                          <input
-                            type="file"
-                            accept="image/*"
-                            onChange={handlePromoFileChange}
-                            className="hidden"
-                          />
-                        </label>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <input
-                          type="text"
-                          value={promoDesc}
-                          onChange={(e) => setPromoDesc(e.target.value)}
-                          placeholder={
-                            lang === 'ar'
-                              ? 'وصف مختصر للإعلان أو السعر...'
-                              : 'Short promo description...'
-                          }
-                          className={`sm:col-span-2 px-3 py-2 rounded-lg border text-xs sm:text-sm focus:outline-none focus:border-[#16a34a] ${
-                            isDarkMode
-                              ? 'bg-[#0f172a] border-slate-700 text-white placeholder:text-slate-400'
-                              : 'bg-white border-slate-300 text-slate-900 placeholder:text-slate-400'
-                          }`}
-                        />
-                        <button
-                          type="submit"
-                          disabled={promoSaving}
-                          className="py-2 px-4 rounded-lg bg-[#16a34a] hover:bg-[#15803d] text-white font-black text-xs sm:text-sm transition cursor-pointer"
-                        >
-                          {promoSaving
-                            ? lang === 'ar'
-                              ? 'جاري النشر...'
-                              : 'Publishing...'
-                            : lang === 'ar'
-                            ? 'نشر صورة الإعلان'
-                            : 'Publish Slide'}
-                        </button>
-                      </div>
-
-                      {promoImageUrl && (
-                        <div className="flex items-center gap-3 pt-1">
-                          <img
-                            src={promoImageUrl}
-                            alt={
-                              lang === 'ar'
-                                ? 'معاينة الإعلان'
-                                : 'Promo preview'
-                            }
-                            className="w-20 h-20 rounded-xl object-contain border border-slate-300 bg-white p-1"
-                          />
-                          <span className="text-xs text-[#16a34a] font-bold">
-                            {lang === 'ar'
-                              ? 'معاينة صورة الإعلان جاهزة للنشر'
-                              : 'Promo image preview ready'}
-                          </span>
-                        </div>
-                      )}
-
-                      {promoFeedback && (
-                        <p
-                          className={`text-xs sm:text-sm font-bold ${
-                            promoFeedbackIsError
-                              ? 'text-rose-500'
-                              : 'text-[#16a34a]'
-                          }`}
-                        >
-                          {promoFeedback}
-                        </p>
-                      )}
-
-                      {customPromos.length > 0 && (
-                        <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200/40">
-                          {customPromos.map((item) => (
-                            <span
-                              key={item.id}
-                              className={`inline-flex items-center gap-2 px-2.5 py-1 rounded-lg border text-xs font-bold ${
-                                isDarkMode
-                                  ? 'bg-[#0f172a] border-slate-700 text-slate-200'
-                                  : 'bg-white border-slate-200 text-slate-800'
-                              }`}
-                            >
-                              <span>{item.title}</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  handleDeleteCustomPromo(item.id)
-                                }
-                                className="text-rose-500 hover:text-rose-700 font-black cursor-pointer"
-                                title={
-                                  lang === 'ar' ? 'حذف العرض' : 'Delete slide'
-                                }
-                              >
-                                ×
-                              </button>
-                            </span>
-                          ))}
-                        </div>
-                      )}
-                    </form>
-                  )}
-
-                  <div
-                    className={`flex gap-3 overflow-x-auto pb-2 pt-1 ${
-                      isDarkMode ? 'border-slate-800' : 'border-slate-100'
-                    }`}
-                  >
-                    {headerBannerSlides.map((item, idx) => {
-                      const isCurrent = idx === safeIndex;
-                      return (
-                        <button
-                          key={`strip-${item.id}`}
-                          type="button"
-                          onClick={() => setSlideIndex(idx)}
-                          className={`shrink-0 w-48 rounded-xl p-2.5 text-start border transition cursor-pointer flex items-center gap-2.5 ${
-                            isCurrent
-                              ? 'bg-emerald-500/15 border-[#16a34a] shadow-xs'
-                              : isDarkMode
-                              ? 'bg-[#1e293b] border-slate-700 hover:border-slate-500'
-                              : 'bg-[#f8fafc] border-slate-200 hover:border-slate-300'
-                          }`}
-                        >
-                          <div className="w-12 h-12 rounded-lg bg-white border border-slate-200 flex items-center justify-center overflow-hidden shrink-0 text-[11px] font-black text-slate-900">
-                            {item.imageUrl ? (
-                              <img
-                                src={item.imageUrl}
-                                alt={item.title}
-                                className="w-full h-full object-contain"
-                              />
-                            ) : (
-                              <span>
-                                {item.tag || (lang === 'ar' ? 'عرض' : 'Offer')}
-                              </span>
-                            )}
-                          </div>
-                          <div className="min-w-0">
-                            <p className="text-xs font-black truncate">
-                              {item.title}
-                            </p>
-                            <p className="text-[11px] text-[#16a34a] font-bold truncate">
-                              {item.badge}
-                            </p>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </section>
               </>
             )}
 
             <section
               id="products-section"
-              className={`rounded-2xl border p-5 sm:p-6 space-y-5 shadow-xs transition-colors ${
+              className={`rounded-2xl border p-4 sm:p-6 space-y-5 shadow-xs transition-colors ${
                 isDarkMode
                   ? 'bg-[#111827] border-slate-800'
                   : 'bg-white border-slate-200'
@@ -3699,8 +3631,8 @@ export default function StoreHomePage() {
               </div>
 
               {loadingProducts ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
-                  {[1, 2, 3].map((n) => (
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
+                  {[1, 2, 3, 4].map((n) => (
                     <div
                       key={n}
                       className={`h-80 rounded-xl border animate-pulse p-6 ${
@@ -3740,7 +3672,7 @@ export default function StoreHomePage() {
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4">
                   {filteredProducts.map((product, index) => {
                     const productKey = String(product.id);
                     const productImages = getAllProductImages(product);
@@ -4645,8 +4577,8 @@ export default function StoreHomePage() {
         </a>
       </div>
 
-      <footer className="mt-10 bg-[#2b2f36] text-slate-200 rounded-t-3xl">
-        <div className="max-w-7xl mx-auto px-4 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-xs sm:text-[13px]">
+      <footer className="mt-10 w-full bg-[#2b2f36] text-slate-200 rounded-t-3xl">
+        <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 text-xs sm:text-[13px]">
           <div className="space-y-2">
             <p className="text-base font-black text-white flex flex-wrap items-center gap-1.5">
               <span className="text-black bg-white px-2 py-0.5 rounded font-black">
@@ -4712,7 +4644,7 @@ export default function StoreHomePage() {
         </div>
 
         <div className="border-t border-white/10">
-          <div className="max-w-7xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div className="w-full max-w-[1600px] mx-auto px-3 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
             <span>
               © {currentYear}{' '}
               <strong className="text-white font-black">{brandShortName}</strong>{' '}
