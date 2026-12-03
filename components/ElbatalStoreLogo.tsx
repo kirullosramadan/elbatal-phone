@@ -1,12 +1,14 @@
 'use client';
 
 import React from 'react';
+import Link from 'next/link';
 
 interface ElbatalStoreLogoProps {
   lang?: 'ar' | 'en';
   isDarkMode?: boolean;
   size?: 'sm' | 'md' | 'lg';
   showSubtitle?: boolean;
+  href?: string;
 }
 
 export function ElbatalStoreLogo({
@@ -14,78 +16,89 @@ export function ElbatalStoreLogo({
   isDarkMode = false,
   size = 'md',
   showSubtitle = false,
+  href = '/',
 }: ElbatalStoreLogoProps) {
-  const isArabic = lang === 'ar';
+  const shieldDims =
+    size === 'sm'
+      ? 'w-8 h-9'
+      : size === 'lg'
+      ? 'w-11 h-12'
+      : 'w-9 h-10 sm:w-10 sm:h-11';
 
-  const dimensions = {
-    sm: { shield: 28, text: 'text-base sm:text-lg', sub: 'text-[10px]' },
-    md: { shield: 36, text: 'text-xl sm:text-2xl', sub: 'text-[11px]' },
-    lg: { shield: 44, text: 'text-2xl sm:text-3xl', sub: 'text-xs' },
-  }[size];
+  const titleClasses =
+    size === 'sm'
+      ? 'text-base sm:text-lg'
+      : size === 'lg'
+      ? 'text-xl sm:text-2xl'
+      : 'text-lg sm:text-2xl';
 
-  // ألوان متناسقة ومقروءة بوضوح في الوضعين النهاري والليلي
-  const firstWordColor = isDarkMode ? 'text-[#f5b727]' : 'text-[#d99306]';
-  const secondWordColor = isDarkMode ? 'text-[#38bdf8]' : 'text-[#1d4ed8]';
-  const shieldStroke = isDarkMode ? '#f5b727' : '#d99306';
-  const starFill = isDarkMode ? '#f5b727' : '#d99306';
+  const firstWord = lang === 'ar' ? 'البطل' : 'ELBATAL';
+  const secondWord = lang === 'ar' ? 'ستور' : 'STORE';
 
-  return (
-    <div className="inline-flex items-center gap-2.5 select-none shrink-0">
-      <div className="leading-none">
-        <div
-          className={`flex items-baseline gap-1.5 font-black tracking-tight ${dimensions.text}`}
+  const firstWordColor = isDarkMode ? 'text-white' : 'text-[#0c1d37]';
+  const secondWordColor = isDarkMode ? 'text-[#f5b82e]' : 'text-[#b57c00]';
+  const shieldFill = isDarkMode ? '#0b1120' : '#0c1d37';
+  const shieldStroke = isDarkMode ? '#f5b82e' : '#e5a920';
+  const starFill = isDarkMode ? '#f5b82e' : '#f5b92b';
+
+  const content = (
+    <span className="inline-flex items-center gap-2.5 select-none shrink-0">
+      <svg
+        viewBox="0 0 44 50"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={`${shieldDims} shrink-0`}
+        aria-hidden="true"
+      >
+        <path
+          d="M22 2.5L40.5 9.5V23.5C40.5 35.1 32.6 44.2 22 47.5C11.4 44.2 3.5 35.1 3.5 23.5V9.5L22 2.5Z"
+          fill={shieldFill}
+          stroke={shieldStroke}
+          strokeWidth="3.4"
+          strokeLinejoin="round"
+        />
+        <path
+          d="M22 12.2L24.85 18.1L31.35 19.05L26.67 23.6L27.78 30.05L22 27L16.22 30.05L17.33 23.6L12.65 19.05L19.15 18.1L22 12.2Z"
+          fill={starFill}
+        />
+      </svg>
+
+      <span className="inline-flex flex-col justify-center">
+        <span
+          className={`${titleClasses} font-black tracking-tight leading-none inline-flex items-baseline gap-1.5`}
         >
-          {isArabic ? (
-            <>
-              <span className={firstWordColor}>البطل</span>
-              <span className={secondWordColor}>ستور</span>
-            </>
-          ) : (
-            <>
-              <span className={firstWordColor}>ELBATAL</span>
-              <span className={secondWordColor}>STORE</span>
-            </>
-          )}
-        </div>
+          <span className={firstWordColor}>{firstWord}</span>
+          <span className={secondWordColor}>{secondWord}</span>
+        </span>
 
         {showSubtitle && (
           <span
-            className={`block mt-1 font-bold ${dimensions.sub} ${
-              isDarkMode ? 'text-slate-400' : 'text-slate-600'
+            className={`text-[11px] font-bold mt-1 leading-none ${
+              isDarkMode ? 'text-slate-400' : 'text-slate-500'
             }`}
           >
-            {isArabic
+            {lang === 'ar'
               ? 'القنطرة غرب • الإسماعيلية'
               : 'El Qantara Gharb • Ismailia'}
           </span>
         )}
-      </div>
-
-      {/* رمز الدرع الذهبي والنجمة SVG */}
-      <svg
-        width={dimensions.shield}
-        height={dimensions.shield}
-        viewBox="0 0 48 52"
-        fill="none"
-        xmlns="http://www.w3.org/2000/svg"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        <path
-          d="M24 3L6 10.2V24.6C6 36.1 13.7 46.5 24 49.5C34.3 46.5 42 36.1 42 24.6V10.2L24 3Z"
-          fill={isDarkMode ? 'rgba(245, 183, 39, 0.12)' : 'rgba(217, 147, 6, 0.10)'}
-          stroke={shieldStroke}
-          strokeWidth="3.5"
-          strokeLinejoin="round"
-        />
-        <path
-          d="M24 14.5L26.85 20.3L33.25 21.23L28.62 25.74L29.71 32.11L24 29.1L18.29 32.11L19.38 25.74L14.75 21.23L21.15 20.3L24 14.5Z"
-          fill={starFill}
-          stroke={starFill}
-          strokeWidth="1.2"
-          strokeLinejoin="round"
-        />
-      </svg>
-    </div>
+      </span>
+    </span>
   );
+
+  if (href) {
+    return (
+      <Link
+        href={href}
+        aria-label={lang === 'ar' ? 'البطل ستور' : 'ELBATAL STORE'}
+        className="inline-flex items-center focus:outline-none"
+      >
+        {content}
+      </Link>
+    );
+  }
+
+  return content;
 }
+
+export default ElbatalStoreLogo;
