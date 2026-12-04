@@ -1047,7 +1047,7 @@ export default function StoreHomePage() {
   const [slideIndex, setSlideIndex] = useState(0);
   const [bannerHovered, setBannerHovered] = useState(false);
 
-  // نافذة/لوحة تقييم الهواتف بالذكاء الاصطناعي (تفتح عند الضغط على زر "قيّم الآن")
+  // لوحة تقييم الهواتف بالذكاء الاصطناعي (تفتح عند الضغط على زر "قيّم الآن")
   const [aiBarOpen, setAiBarOpen] = useState(false);
   const [aiSelectedProductId, setAiSelectedProductId] = useState<string>('');
   const [aiCustomModelName, setAiCustomModelName] = useState<string>('');
@@ -1065,7 +1065,9 @@ export default function StoreHomePage() {
   const [promoTitle, setPromoTitle] = useState('');
   const [promoDesc, setPromoDesc] = useState('');
   const [promoBadge, setPromoBadge] = useState('عرض حصري');
-  const [promoSlot, setPromoSlot] = useState<'carousel' | 'top-offer' | 'ai-card'>('carousel');
+  const [promoSlot, setPromoSlot] = useState<
+    'carousel' | 'top-offer' | 'ai-card'
+  >('carousel');
   const [promoImageUrl, setPromoImageUrl] = useState('');
   const [promoTargetId] = useState('products-section');
   const [promoSaving, setPromoSaving] = useState(false);
@@ -1448,7 +1450,7 @@ export default function StoreHomePage() {
     return {
       id: 'ai-card-default',
       badge: 'تقييم فوري',
-      title: 'تقييم الهواتف بالذكاء الاصطناعي',
+      title: 'اعرف سعر هاتفك المستعمل فوراً بالذكاء الاصطناعي',
       desc: 'احسب السعر التقديري لهاتفك المستعمل',
       cta: 'قيّم الآن',
       targetId: 'ai-evaluator-panel',
@@ -2979,7 +2981,7 @@ export default function StoreHomePage() {
           <>
             {isViewingAllCatalog && (
               <>
-                {/* اليافطة الإعلانية بنظام نون: 3 بطاقات طولية متحركة + عمود جانبي من صورتين ثابتتين */}
+                {/* اليافطة الإعلانية بنظام نون: 3 بطاقات طولية متحركة في اليمين + عمود جانبي من صورتين ثابتتين في اليسار */}
                 <section
                   aria-label={
                     lang === 'ar'
@@ -3270,70 +3272,13 @@ export default function StoreHomePage() {
                     </form>
                   )}
 
-                  {/* الشبكة الرئيسية لليافطة: عمود جانبي من صورتين ثابتتين + 3 بطاقات طولية متحركة */}
+                  {/* الشبكة الرئيسية لليافطة: 3 بطاقات طولية متحركة في اليمين + عمود جانبي ثابت في اليسار */}
                   <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-stretch">
-                    {/* العمود الجانبي الثابت: مستطيل علوي للعروض + مربع سفلي ثابت لخدمة التقييم */}
-                    <div className="lg:col-span-4 flex flex-col gap-3.5 order-2 lg:order-1">
-                      {/* 1) الصورة المستطيلة العلوية الثابتة (عروض / تقسيط من الأدمن - تدعم صورة أو نص) */}
-                      <a
-                        href={`#${topOfferBanner.targetId || 'products-section'}`}
-                        className="group relative block w-full h-32 sm:h-36 lg:h-[166px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-gradient-to-l from-amber-500 via-orange-500 to-yellow-400 shadow-xs transition"
-                      >
-                        {topOfferBanner.imageUrl ? (
-                          <img
-                            src={topOfferBanner.imageUrl}
-                            alt={topOfferBanner.title}
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
-                          />
-                        ) : (
-                          <div className="w-full h-full p-4 flex flex-col justify-between text-slate-950">
-                            <span className="inline-flex w-fit items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black">
-                              {topOfferBanner.badge ||
-                                (lang === 'ar'
-                                  ? 'عروض وتقسيط'
-                                  : 'Offers & Installments')}
-                            </span>
-                            <div>
-                              <p className="text-base sm:text-lg font-black leading-snug line-clamp-1">
-                                {topOfferBanner.title}
-                              </p>
-                              {topOfferBanner.desc && (
-                                <p className="text-xs font-bold text-slate-900/85 line-clamp-1 mt-0.5">
-                                  {topOfferBanner.desc}
-                                </p>
-                              )}
-                            </div>
-                          </div>
-                        )}
-                      </a>
-
-                      {/* 2) المربع السفلي الثابت لخدمة التقييم: صورة + زر أبيض بسيط "قيّم الآن" فقط */}
-                      <div className="relative w-full h-56 sm:h-64 lg:h-[262px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-900 shadow-xs">
-                        {aiCardBanner.imageUrl ? (
-                          <img
-                            src={aiCardBanner.imageUrl}
-                            alt={aiCardBanner.title}
-                            className="w-full h-full object-cover"
-                          />
-                        ) : (
-                          <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950" />
-                        )}
-
-                        <button
-                          type="button"
-                          onClick={openEvaluatorPanel}
-                          className="absolute bottom-3.5 start-3.5 z-10 rounded-lg bg-white hover:bg-slate-100 text-slate-900 px-4 py-2 text-xs sm:text-sm font-black shadow-md transition active:scale-[0.98] cursor-pointer"
-                        >
-                          {lang === 'ar' ? 'قيّم الآن' : 'Evaluate Now'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {/* الجزء المتحرك: 3 بطاقات طولية متجاورة + سهمان يظهران عند مرور الماوس فقط */}
+                    {/* الجزء المتحرك: 3 بطاقات طولية متجاورة في اليمين + سهمان يظهران عند مرور الماوس فقط */}
                     <div
                       onMouseEnter={() => setBannerHovered(true)}
                       onMouseLeave={() => setBannerHovered(false)}
-                      className="lg:col-span-8 relative order-1 lg:order-2 rounded-2xl overflow-hidden"
+                      className="lg:col-span-8 relative order-1 rounded-2xl overflow-hidden"
                     >
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 h-full">
                         {visibleThreeCarouselCards.map((banner, idx) => {
@@ -3412,6 +3357,63 @@ export default function StoreHomePage() {
                         </button>
                       )}
                     </div>
+
+                    {/* العمود الجانبي الثابت في اليسار: مستطيل علوي للعروض + مربع سفلي ثابت لخدمة التقييم */}
+                    <div className="lg:col-span-4 flex flex-col gap-3.5 order-2">
+                      {/* 1) الصورة المستطيلة العلوية الثابتة (عروض / تقسيط من الأدمن) */}
+                      <a
+                        href={`#${topOfferBanner.targetId || 'products-section'}`}
+                        className="group relative block w-full h-32 sm:h-36 lg:h-[166px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-gradient-to-l from-amber-500 via-orange-500 to-yellow-400 shadow-xs transition"
+                      >
+                        {topOfferBanner.imageUrl ? (
+                          <img
+                            src={topOfferBanner.imageUrl}
+                            alt={topOfferBanner.title}
+                            className="w-full h-full object-cover group-hover:scale-[1.03] transition duration-500"
+                          />
+                        ) : (
+                          <div className="w-full h-full p-4 flex flex-col justify-between text-slate-950">
+                            <span className="inline-flex w-fit items-center rounded-full bg-white/90 px-2.5 py-0.5 text-[11px] font-black">
+                              {topOfferBanner.badge ||
+                                (lang === 'ar'
+                                  ? 'عروض وتقسيط'
+                                  : 'Offers & Installments')}
+                            </span>
+                            <div>
+                              <p className="text-base sm:text-lg font-black leading-snug line-clamp-1">
+                                {topOfferBanner.title}
+                              </p>
+                              {topOfferBanner.desc && (
+                                <p className="text-xs font-bold text-slate-900/85 line-clamp-1 mt-0.5">
+                                  {topOfferBanner.desc}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+                        )}
+                      </a>
+
+                      {/* 2) المربع السفلي الثابت لخدمة التقييم: صورة + زر أبيض بسيط "قيّم الآن" فقط */}
+                      <div className="relative w-full h-56 sm:h-64 lg:h-[262px] rounded-2xl overflow-hidden border border-slate-200/80 dark:border-slate-700 bg-slate-900 shadow-xs">
+                        {aiCardBanner.imageUrl ? (
+                          <img
+                            src={aiCardBanner.imageUrl}
+                            alt={aiCardBanner.title}
+                            className="w-full h-full object-cover"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-gradient-to-br from-slate-900 via-slate-800 to-emerald-950" />
+                        )}
+
+                        <button
+                          type="button"
+                          onClick={openEvaluatorPanel}
+                          className="absolute bottom-3.5 start-3.5 z-10 rounded-lg bg-white hover:bg-slate-100 text-slate-900 px-4 py-2 text-xs sm:text-sm font-black shadow-md transition active:scale-[0.98] cursor-pointer"
+                        >
+                          {lang === 'ar' ? 'قيّم الآن' : 'Evaluate Now'}
+                        </button>
+                      </div>
+                    </div>
                   </div>
                 </section>
 
@@ -3424,8 +3426,8 @@ export default function StoreHomePage() {
                     <div className="flex items-center justify-between gap-3 border-b border-emerald-500/25 pb-3">
                       <h2 className="text-base sm:text-xl font-black text-white">
                         {lang === 'ar'
-                          ? 'تقييم الهواتف بالذكاء الاصطناعي'
-                          : 'AI Phone Valuation'}
+                          ? 'اعرف سعر هاتفك المستعمل فوراً بالذكاء الاصطناعي'
+                          : 'Know Your Used Phone Price Instantly with AI'}
                       </h2>
                       <button
                         type="button"
